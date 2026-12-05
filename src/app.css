@@ -1,0 +1,67 @@
+:root {
+  /* brand */
+  --mint: #15705e;
+  --mint-soft: #e3f0ec;
+
+  /* surfaces & text */
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --text: #1d2b27;
+  --text-muted: #5f6f6a;
+  --accent: var(--mint);
+
+  /* type */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --weight-light: 300;
+  --weight-normal: 400;
+
+  /* spacing & shape */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 2rem;
+  --radius: 12px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1a17;
+    --surface: #16241f;
+    --text: #e6efec;
+    --text-muted: #9fb3ad;
+    --accent: #4fb59b;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+body {
+  font-family: var(--font);
+  font-weight: var(--weight-normal);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-light);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
