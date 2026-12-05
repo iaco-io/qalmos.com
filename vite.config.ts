@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     sveltekit({
       adapter: adapter({
-        fallback: 'index.html'
+        fallback: '404.html'
       })
     })
   ]
