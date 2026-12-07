@@ -6,10 +6,12 @@
 
   const GRACE = 96;
   const SLOTS = 96;
+  const FIRST = 16;
+  const LAST = 95;
 
   const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-  const slot = $derived(Math.round(fraction * (SLOTS - 1)));
+  const slot = $derived(FIRST + Math.round(fraction * (LAST - FIRST)));
   const time = $derived(`${twoDigits(Math.floor(slot / 4))}:${twoDigits((slot % 4) * 15)}`);
   const percent = $derived(twoDigits(Math.round((slot / SLOTS) * 100)));
 </script>
