@@ -12,6 +12,7 @@
   --field-border: var(--border);
   --accent: var(--mint);
   --accent-soft: var(--mint-soft);
+  --accent-border: rgb(21 112 94 / 0.35);
 
   /* glass */
   --glass: rgb(255 255 255 / 0.55);
@@ -40,9 +41,10 @@
     --text: #e6efec;
     --text-muted: #7c8f89;
     --border: #22352f;
-    --field-border: rgb(79 181 155 / 0.4);
+    --field-border: var(--accent-border);
     --accent: #4fb59b;
     --accent-soft: #1c3a32;
+    --accent-border: rgb(79 181 155 / 0.4);
     --glass: rgb(22 36 31 / 0.55);
     --glass-accent: rgb(28 58 50 / 0.6);
   }

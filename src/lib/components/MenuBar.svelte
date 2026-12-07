@@ -106,7 +106,7 @@
     left: 0;
     width: 2rem;
     height: 2rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border: 1px solid var(--accent-border);
     border-radius: 50%;
     background: var(--glass-accent);
     -webkit-backdrop-filter: var(--glass-blur);
