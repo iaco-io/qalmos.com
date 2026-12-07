@@ -49,6 +49,7 @@
     <a
       href={item.href}
       title={item.label}
+      draggable="false"
       aria-current={page.url.pathname === item.href ? 'page' : undefined}
     >
       <span class="icon">
@@ -68,6 +69,8 @@
     background: var(--surface);
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   a {

@@ -64,6 +64,7 @@ body {
 
 a {
   -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 
 h1,
