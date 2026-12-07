@@ -73,6 +73,7 @@
   .app {
     height: 100dvh;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto auto;
     grid-template-areas: 'main' 'input' 'nav';
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
@@ -96,7 +97,7 @@
 
   @media (min-width: 768px) {
     .app {
-      grid-template-columns: auto 1fr;
+      grid-template-columns: auto minmax(0, 1fr);
       grid-template-rows: 1fr auto;
       grid-template-areas:
         'nav main'

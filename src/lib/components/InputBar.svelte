@@ -82,7 +82,7 @@
     align-items: center;
     gap: var(--space-1);
     height: 2.5rem;
-    padding: 0 var(--space-3);
+    padding: 0 0.75rem;
     border-radius: 999px;
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
@@ -113,10 +113,11 @@
 
   .field {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     height: 2.5rem;
-    padding: 0 0.25rem 0 var(--space-3);
+    padding: 0 0.25rem 0 0.5rem;
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
@@ -147,6 +148,8 @@
   }
 
   .send {
+    width: 2.75rem;
+    border-radius: 999px;
     background: var(--accent);
     color: var(--surface);
   }
