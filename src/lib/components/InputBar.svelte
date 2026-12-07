@@ -7,8 +7,8 @@
   let viewWidth = $state(0);
   let viewHeight = $state(0);
 
-  const GRACE = 70;
-  const THRESHOLD = 24;
+  const GRACE = 96;
+  const THRESHOLD = 48;
 
   let start: { x: number; y: number } | null = null;
   let slide = $state<{ x: number; y: number } | null>(null);

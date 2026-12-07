@@ -4,7 +4,7 @@
 
   let { fraction, cancel, title }: { fraction: number; cancel: boolean; title: string } = $props();
 
-  const GRACE = 70;
+  const GRACE = 96;
   const SLOTS = 96;
 
   const twoDigits = (value: number) => String(value).padStart(2, '0');
