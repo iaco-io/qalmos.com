@@ -117,7 +117,7 @@
     display: flex;
     align-items: center;
     height: 2.5rem;
-    padding: 0 0.25rem 0 0.5rem;
+    padding: 0 0.25rem;
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);

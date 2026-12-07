@@ -29,6 +29,17 @@
   });
 
   $effect(() => {
+    const stopPanOutsideMain = (event: TouchEvent) => {
+      if (!(event.target instanceof Element && event.target.closest('main'))) {
+        event.preventDefault();
+      }
+    };
+
+    app.addEventListener('touchmove', stopPanOutsideMain, { passive: false });
+    return () => app.removeEventListener('touchmove', stopPanOutsideMain);
+  });
+
+  $effect(() => {
     const blurWhenHidden = () => {
       if (document.hidden && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();

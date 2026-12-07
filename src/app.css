@@ -56,6 +56,16 @@
   box-sizing: border-box;
 }
 
+@media (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 html,
 body {
   margin: 0;
