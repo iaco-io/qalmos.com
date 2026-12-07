@@ -5,9 +5,50 @@
   import InputBar from '#lib/components/InputBar.svelte';
 
   let { children }: { children: Snippet } = $props();
+
+  let app: HTMLElement;
+  let overlap = $state(0);
+  let height = $state<number>();
+
+  $effect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    const fit = () => {
+      if (viewport.scale !== 1) return;
+      height = viewport.height;
+      window.scrollTo(0, 0);
+    };
+
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  });
+
+  $effect(() => {
+    const main = app.querySelector('main')!;
+    const form = app.querySelector('form')!;
+    const nav = app.querySelector('nav')!;
+
+    const measure = () => {
+      overlap = main.getBoundingClientRect().bottom - form.getBoundingClientRect().top;
+    };
+
+    const observer = new ResizeObserver(measure);
+    [main, form, nav].forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  });
 </script>
 
-<div class="app">
+<div
+  class="app"
+  bind:this={app}
+  style:height={height ? `${height}px` : undefined}
+  style:--overlap="{overlap}px"
+>
   <main>
     <div class="content">
       {@render children()}
@@ -28,7 +69,8 @@
   }
 
   main {
-    grid-area: main;
+    grid-column: main;
+    grid-row: 1 / -1;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -38,6 +80,7 @@
     display: grid;
     place-items: center;
     padding: var(--space-3);
+    padding-bottom: calc(var(--overlap) + 150px);
   }
 
   @media (min-width: 768px) {

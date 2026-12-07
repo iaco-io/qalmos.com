@@ -7,6 +7,12 @@
   const shownCount = $derived(Math.min(inboxCount, 99));
   const hasText = $derived(title.trim() !== '');
 
+  function keepFocus(event: PointerEvent) {
+    if (event.target instanceof Element && event.target.closest('button')) {
+      event.preventDefault();
+    }
+  }
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!hasText) return;
@@ -14,7 +20,7 @@
   }
 </script>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} onpointerdown={keepFocus}>
   <button
     type={hasText ? 'submit' : 'button'}
     class="inbox"
@@ -92,7 +98,7 @@
 
   .count {
     display: grid;
-    place-items: center start;
+    place-items: center;
     width: max(2ch, 1rem);
   }
 
@@ -114,7 +120,7 @@
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 999px;
   }
 

@@ -129,6 +129,12 @@
     }
   }
 
+  @media (max-width: 767px) {
+    :global(.app:has(input:focus)) nav {
+      display: none;
+    }
+  }
+
   @media (min-width: 768px) {
     nav {
       grid-template-columns: none;
