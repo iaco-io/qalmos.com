@@ -2,6 +2,7 @@
   import '../app.css';
   import type { Snippet } from 'svelte';
   import MenuBar from '#lib/components/MenuBar.svelte';
+  import InputBar from '#lib/components/InputBar.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>
@@ -12,6 +13,7 @@
       {@render children()}
     </div>
   </main>
+  <InputBar />
   <MenuBar />
 </div>
 
@@ -19,8 +21,8 @@
   .app {
     height: 100dvh;
     display: grid;
-    grid-template-rows: 1fr auto;
-    grid-template-areas: 'main' 'nav';
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas: 'main' 'input' 'nav';
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
       env(safe-area-inset-left);
   }
@@ -41,8 +43,10 @@
   @media (min-width: 768px) {
     .app {
       grid-template-columns: auto 1fr;
-      grid-template-rows: 1fr;
-      grid-template-areas: 'nav main';
+      grid-template-rows: 1fr auto;
+      grid-template-areas:
+        'nav main'
+        'nav input';
     }
   }
 </style>

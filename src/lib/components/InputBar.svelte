@@ -1,0 +1,150 @@
+<script lang="ts">
+  import { Inbox, AudioLines, ArrowUp, Plus } from '@lucide/svelte';
+
+  let title = $state('');
+
+  const inboxCount = 0;
+  const shownCount = $derived(Math.min(inboxCount, 99));
+  const hasText = $derived(title.trim() !== '');
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!hasText) return;
+    title = '';
+  }
+</script>
+
+<form onsubmit={submit}>
+  <button
+    type={hasText ? 'submit' : 'button'}
+    class="inbox"
+    class:ready={hasText}
+    aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
+  >
+    <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
+    <span class="count">
+      {#if hasText}
+        <Plus size={16} strokeWidth={2} aria-hidden="true" />
+      {:else}
+        <span class="number">{shownCount}</span>
+      {/if}
+    </span>
+  </button>
+
+  <div class="field">
+    <input
+      bind:value={title}
+      placeholder="add a task"
+      aria-label="new task"
+      autocomplete="off"
+      enterkeyhint="send"
+    />
+
+    {#if hasText}
+      <button type="submit" class="action send" aria-label="add task">
+        <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+    {:else}
+      <button type="button" class="action" aria-label="voice input">
+        <AudioLines size={20} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+    {/if}
+  </div>
+</form>
+
+<style>
+  form {
+    grid-area: input;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .inbox {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 2.5rem;
+    padding: 0 var(--space-3);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+
+  .count {
+    display: grid;
+    place-items: center start;
+    width: 2ch;
+  }
+
+  .number {
+    translate: 0 0.125em;
+  }
+
+  .inbox.ready {
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  .field {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 0.25rem 0 var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .action {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: var(--text-muted);
+  }
+
+  .send {
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  @media (min-width: 768px) {
+    form {
+      width: min(100%, 40rem);
+      justify-self: center;
+      padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    }
+  }
+</style>
