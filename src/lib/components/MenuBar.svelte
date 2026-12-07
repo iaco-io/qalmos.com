@@ -1,0 +1,147 @@
+<script lang="ts">
+  import { untrack, type Component } from 'svelte';
+  import { page } from '$app/state';
+  import { resolve } from '$app/paths';
+  import { HeartHandshake, HeartPlus, BookOpen, User, Wind } from '@lucide/svelte';
+
+  const items: { href: string; label: string; icon: Component }[] = [
+    { href: resolve('/ohana'), label: 'ohana', icon: HeartHandshake },
+    { href: resolve('/care'), label: 'care', icon: HeartPlus },
+    { href: resolve('/agenda'), label: 'agenda', icon: BookOpen },
+    { href: resolve('/me'), label: 'me', icon: User },
+    { href: resolve('/focus'), label: 'focus', icon: Wind }
+  ];
+
+  let nav: HTMLElement;
+  let x = $state(0);
+  let y = $state(0);
+  let visible = $state(false);
+  let glide = $state(false);
+
+  function place(animate: boolean) {
+    const icon = nav.querySelector<HTMLElement>('[aria-current="page"] .icon');
+    visible = icon !== null;
+    if (!icon) return;
+
+    const navBox = nav.getBoundingClientRect();
+    const iconBox = icon.getBoundingClientRect();
+    glide = animate;
+    x = iconBox.left - navBox.left - nav.clientLeft;
+    y = iconBox.top - navBox.top - nav.clientTop;
+  }
+
+  $effect(() => {
+    page.url.pathname;
+    place(untrack(() => visible));
+  });
+
+  $effect(() => {
+    const observer = new ResizeObserver(() => place(false));
+    observer.observe(nav);
+    return () => observer.disconnect();
+  });
+</script>
+
+<nav bind:this={nav}>
+  <span class="indicator" class:visible class:glide style:translate="{x}px {y}px"></span>
+
+  {#each items as item (item.href)}
+    <a
+      href={item.href}
+      title={item.label}
+      aria-current={page.url.pathname === item.href ? 'page' : undefined}
+    >
+      <span class="icon">
+        <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+      <span class="label">{item.label}</span>
+    </a>
+  {/each}
+</nav>
+
+<style>
+  nav {
+    grid-area: nav;
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    padding: var(--space-1) 0;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    transition: color 0.3s;
+  }
+
+  a[aria-current='page'] {
+    color: var(--accent);
+  }
+
+  .icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .indicator.visible {
+    opacity: 1;
+  }
+
+  .indicator.glide {
+    transition: translate 0.45s cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .indicator.glide {
+      transition: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    nav {
+      top: 0;
+      height: 100dvh;
+      grid-template-columns: none;
+      grid-auto-rows: min-content;
+      align-content: center;
+      gap: var(--space-2);
+      padding: var(--space-2);
+      border-top: none;
+      border-right: 1px solid var(--border);
+    }
+
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

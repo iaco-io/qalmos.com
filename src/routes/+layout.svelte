@@ -1,8 +1,40 @@
 <script lang="ts">
   import '../app.css';
   import type { Snippet } from 'svelte';
+  import MenuBar from '#lib/components/MenuBar.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>
 
-{@render children()}
+<div class="app">
+  <main>
+    {@render children()}
+  </main>
+  <MenuBar />
+</div>
+
+<style>
+  .app {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    grid-template-areas: 'main' 'nav';
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+      env(safe-area-inset-left);
+  }
+
+  main {
+    grid-area: main;
+    display: grid;
+    place-items: center;
+    padding: var(--space-3);
+  }
+
+  @media (min-width: 768px) {
+    .app {
+      grid-template-columns: auto 1fr;
+      grid-template-rows: 1fr;
+      grid-template-areas: 'nav main';
+    }
+  }
+</style>
