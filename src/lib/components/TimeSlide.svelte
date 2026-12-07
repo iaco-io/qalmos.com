@@ -17,7 +17,7 @@
 <div class="overlay" transition:fade={{ duration: 150 }}>
   <div class="fill" style:height="calc({GRACE}px + {fraction} * (100% - {GRACE * 2}px))">
     <div class="label">
-      <span class="time">{time} — {percent}<span class="unit">%</span></span>
+      <span class="time">{percent}<span class="unit">%</span> — {time}</span>
       <span class="title">{title}</span>
     </div>
   </div>
