@@ -62,8 +62,7 @@
 <style>
   nav {
     grid-area: nav;
-    position: sticky;
-    bottom: 0;
+    position: relative;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     background: var(--surface);
@@ -124,8 +123,6 @@
 
   @media (min-width: 768px) {
     nav {
-      top: 0;
-      height: 100dvh;
       grid-template-columns: none;
       grid-auto-rows: min-content;
       align-content: center;

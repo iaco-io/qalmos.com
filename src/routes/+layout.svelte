@@ -8,14 +8,16 @@
 
 <div class="app">
   <main>
-    {@render children()}
+    <div class="content">
+      {@render children()}
+    </div>
   </main>
   <MenuBar />
 </div>
 
 <style>
   .app {
-    min-height: 100dvh;
+    height: 100dvh;
     display: grid;
     grid-template-rows: 1fr auto;
     grid-template-areas: 'main' 'nav';
@@ -25,6 +27,12 @@
 
   main {
     grid-area: main;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .content {
+    min-height: calc(100% + 1px);
     display: grid;
     place-items: center;
     padding: var(--space-3);
