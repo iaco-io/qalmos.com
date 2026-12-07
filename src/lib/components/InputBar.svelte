@@ -7,7 +7,7 @@
   let viewWidth = $state(0);
   let viewHeight = $state(0);
 
-  const GRACE = 48;
+  const GRACE = 70;
   const THRESHOLD = 24;
 
   let start: { x: number; y: number } | null = null;
