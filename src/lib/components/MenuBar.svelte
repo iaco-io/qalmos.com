@@ -66,7 +66,9 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    background: var(--surface);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
     user-select: none;
@@ -104,8 +106,11 @@
     left: 0;
     width: 2rem;
     height: 2rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
     border-radius: 50%;
-    background: var(--accent-soft);
+    background: var(--glass-accent);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     opacity: 0;
     pointer-events: none;
   }

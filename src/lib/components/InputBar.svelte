@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, ArrowUp, Plus } from '@lucide/svelte';
+  import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
 
   let title = $state('');
 
@@ -24,7 +24,7 @@
     <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
     <span class="count">
       {#if hasText}
-        <Plus size={16} strokeWidth={2} aria-hidden="true" />
+        <Undo size={16} strokeWidth={2} aria-hidden="true" />
       {:else}
         <span class="number">{shownCount}</span>
       {/if}
@@ -78,6 +78,9 @@
     height: 2.5rem;
     padding: 0 var(--space-3);
     border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     color: var(--text-muted);
     font-size: 0.85rem;
     line-height: 1;
@@ -90,7 +93,7 @@
   .count {
     display: grid;
     place-items: center start;
-    width: 2ch;
+    width: max(2ch, 1rem);
   }
 
   .number {
@@ -108,7 +111,9 @@
     align-items: center;
     height: 2.5rem;
     padding: 0 0.25rem 0 var(--space-3);
-    background: var(--surface);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border: 1px solid var(--border);
     border-radius: 999px;
   }

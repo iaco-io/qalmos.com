@@ -12,6 +12,11 @@
   --accent: var(--mint);
   --accent-soft: var(--mint-soft);
 
+  /* glass */
+  --glass: rgb(255 255 255 / 0.55);
+  --glass-accent: rgb(227 240 236 / 0.6);
+  --glass-blur: blur(16px) saturate(180%);
+
   /* type */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --weight-light: 300;
@@ -36,6 +41,8 @@
     --border: #22352f;
     --accent: #4fb59b;
     --accent-soft: #1c3a32;
+    --glass: rgb(22 36 31 / 0.55);
+    --glass-accent: rgb(28 58 50 / 0.6);
   }
 }
 
