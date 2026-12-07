@@ -8,7 +8,7 @@
   let viewHeight = $state(0);
 
   const GRACE = 48;
-  const THRESHOLD = 16;
+  const THRESHOLD = 24;
 
   let start: { x: number; y: number } | null = null;
   let slide = $state<{ x: number; y: number } | null>(null);
@@ -17,7 +17,7 @@
   const fraction = $derived(
     slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
   );
-  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.2);
+  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.3);
 
   function slideStart(event: PointerEvent) {
     start = { x: event.clientX, y: event.clientY };
