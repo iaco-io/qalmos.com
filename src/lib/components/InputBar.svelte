@@ -1,7 +1,52 @@
 <script lang="ts">
   import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
+  import TimeSlide from './TimeSlide.svelte';
 
   let title = $state('');
+  let input: HTMLInputElement;
+  let viewWidth = $state(0);
+  let viewHeight = $state(0);
+
+  const GRACE = 48;
+  const THRESHOLD = 16;
+
+  let start: { x: number; y: number } | null = null;
+  let slide = $state<{ x: number; y: number } | null>(null);
+  let slid = false;
+
+  const fraction = $derived(
+    slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
+  );
+  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.2);
+
+  function slideStart(event: PointerEvent) {
+    start = { x: event.clientX, y: event.clientY };
+    slid = false;
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+  }
+
+  function slideMove(event: PointerEvent) {
+    if (!start) return;
+    if (!slide && Math.hypot(event.clientX - start.x, event.clientY - start.y) < THRESHOLD) return;
+    if (!slide) input.blur();
+    slide = { x: event.clientX, y: event.clientY };
+  }
+
+  function slideEnd() {
+    if (slide) {
+      slid = true;
+      if (!cancel) send();
+      input.focus();
+    }
+    start = null;
+    slide = null;
+  }
+
+  function sendClick(event: MouseEvent) {
+    if (!slid) return;
+    event.preventDefault();
+    slid = false;
+  }
 
   const inboxCount = 0;
   const shownCount = $derived(Math.min(inboxCount, 99));
@@ -13,10 +58,13 @@
     }
   }
 
+  function send() {
+    title = '';
+  }
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (!hasText) return;
-    title = '';
+    if (hasText) send();
   }
 </script>
 
@@ -39,6 +87,7 @@
 
   <div class="field">
     <input
+      bind:this={input}
       bind:value={title}
       placeholder="add a task"
       aria-label="new task"
@@ -47,7 +96,16 @@
     />
 
     {#if hasText}
-      <button type="submit" class="action send" aria-label="add task">
+      <button
+        type="submit"
+        class="action send"
+        aria-label="add task"
+        onpointerdown={slideStart}
+        onpointermove={slideMove}
+        onpointerup={slideEnd}
+        onpointercancel={slideEnd}
+        onclick={sendClick}
+      >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
       </button>
     {:else}
@@ -57,6 +115,12 @@
     {/if}
   </div>
 </form>
+
+<svelte:window bind:innerWidth={viewWidth} bind:innerHeight={viewHeight} />
+
+{#if slide}
+  <TimeSlide {fraction} {cancel} title={title.trim()} />
+{/if}
 
 <style>
   form {
@@ -148,6 +212,7 @@
   }
 
   .send {
+    touch-action: none;
     width: 2.75rem;
     border-radius: 999px;
     background: var(--accent);

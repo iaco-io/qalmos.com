@@ -1,0 +1,100 @@
+<script lang="ts">
+  import { fade } from 'svelte/transition';
+  import { X } from '@lucide/svelte';
+
+  let { fraction, cancel, title }: { fraction: number; cancel: boolean; title: string } = $props();
+
+  const GRACE = 48;
+  const SLOTS = 96;
+
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+  const slot = $derived(Math.round(fraction * (SLOTS - 1)));
+  const time = $derived(`${twoDigits(Math.floor(slot / 4))}:${twoDigits((slot % 4) * 15)}`);
+  const percent = $derived(twoDigits(Math.round((slot / SLOTS) * 100)));
+</script>
+
+<div class="overlay" transition:fade={{ duration: 150 }}>
+  <div class="fill" style:height="calc({GRACE}px + {fraction} * (100% - {GRACE * 2}px))">
+    <div class="label">
+      <span class="time">{time} — {percent}<span class="unit">%</span></span>
+      <span class="title">{title}</span>
+    </div>
+  </div>
+
+  <span class="cancel" class:active={cancel}>
+    <X size={22} strokeWidth={1.5} aria-hidden="true" />
+  </span>
+</div>
+
+<style>
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .fill {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: center;
+    background: rgb(21 112 94 / 0.82);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 80%;
+    padding-top: var(--space-3);
+    color: #f6f5f1;
+    font-weight: var(--weight-light);
+    text-align: center;
+  }
+
+  .time {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .unit {
+    font-size: 0.8em;
+  }
+
+  .title {
+    font-size: 0.9rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .cancel {
+    position: absolute;
+    top: 50%;
+    left: 10%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--accent-border);
+    border-radius: 50%;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    color: var(--text-muted);
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+
+  .cancel.active {
+    background: var(--accent);
+    color: var(--surface);
+  }
+</style>
