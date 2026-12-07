@@ -60,6 +60,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+a {
+  -webkit-touch-callout: none;
+}
+
 h1,
 h2,
 h3 {
