@@ -103,7 +103,7 @@
   }
 
   .number {
-    translate: 0 0.125em;
+    text-box: trim-both cap alphabetic;
   }
 
   .inbox.ready {

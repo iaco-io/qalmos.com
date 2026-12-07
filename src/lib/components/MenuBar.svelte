@@ -130,7 +130,7 @@
   }
 
   @media (max-width: 767px) {
-    :global(.app:has(input:focus)) nav {
+    :global(.app:has(:is(input, textarea, [contenteditable]):focus)) nav {
       display: none;
     }
   }

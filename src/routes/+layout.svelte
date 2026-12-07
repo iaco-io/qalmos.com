@@ -29,6 +29,17 @@
   });
 
   $effect(() => {
+    const blurWhenHidden = () => {
+      if (document.hidden && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    };
+
+    document.addEventListener('visibilitychange', blurWhenHidden);
+    return () => document.removeEventListener('visibilitychange', blurWhenHidden);
+  });
+
+  $effect(() => {
     const main = app.querySelector('main')!;
     const form = app.querySelector('form')!;
     const nav = app.querySelector('nav')!;
