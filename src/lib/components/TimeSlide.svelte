@@ -8,6 +8,10 @@
   const SLOTS = 96;
   const FIRST = 16;
   const LAST = 95;
+  const NOON = 48;
+
+  const fill = (at: number) => `calc(${GRACE}px + ${at} * (100% - ${GRACE * 2}px))`;
+  const noon = (NOON - FIRST) / (LAST - FIRST);
 
   const twoDigits = (value: number) => String(value).padStart(2, '0');
 
@@ -17,14 +21,14 @@
 </script>
 
 <div class="overlay" transition:fade={{ duration: 150 }}>
-  <div class="fill" style:height="calc({GRACE}px + {fraction} * (100% - {GRACE * 2}px))">
+  <div class="fill" style:height={fill(fraction)}>
     <div class="label">
       <span class="time">{percent}<span class="unit">%</span> — {time}</span>
       <span class="title">{title}</span>
     </div>
   </div>
 
-  <span class="cancel" class:active={cancel}>
+  <span class="cancel" class:active={cancel} style:bottom={fill(noon)}>
     <X size={22} strokeWidth={1.5} aria-hidden="true" />
   </span>
 </div>
@@ -77,9 +81,8 @@
 
   .cancel {
     position: absolute;
-    top: 50%;
     left: 15%;
-    translate: -50% -50%;
+    translate: -50% 50%;
     display: grid;
     place-items: center;
     width: 3rem;
