@@ -13,6 +13,8 @@
   --accent: var(--mint);
   --accent-soft: var(--mint-soft);
   --accent-border: rgb(21 112 94 / 0.35);
+  --forest: #0c3d32;
+  --on-forest: #e3f0ec;
 
   /* action colors */
   --purple: #8a6fc4;
@@ -50,6 +52,7 @@
     --accent: #4fb59b;
     --accent-soft: #1c3a32;
     --accent-border: rgb(79 181 155 / 0.4);
+    --on-forest: #cfe9e1;
     --purple: #b4a2e6;
     --orange: #f0a35c;
     --green: #7cc596;

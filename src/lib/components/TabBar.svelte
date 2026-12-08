@@ -66,7 +66,7 @@
     padding-top: 0.35rem;
     border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--glass);
+    background: color-mix(in srgb, var(--glass) 25%, transparent);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     font-weight: var(--weight-light);
@@ -94,8 +94,9 @@
   }
 
   .day[aria-selected='true'] .pill {
-    background: var(--accent);
-    color: var(--surface);
+    border-color: transparent;
+    background: var(--forest);
+    color: var(--on-forest);
   }
 
   @media (hover: hover) {
@@ -104,7 +105,7 @@
     }
 
     .day[aria-selected='true']:hover .pill {
-      background: var(--accent);
+      background: var(--forest);
     }
   }
 </style>
