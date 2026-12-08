@@ -37,8 +37,8 @@
   // a long press opens a loupe above the finger that magnifies what is right under the loupe
   // (so the finger never hides it); the day in its centre is picked when the finger lifts
   const HOLD = 400; // ms
-  const LOUPE = 96; // px, its size
-  const ZOOM = 2;
+  const LOUPE = 120; // px, its size
+  const ZOOM = 2.5;
   const LIFT = 32; // px between the finger and the loupe
   const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' });
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
@@ -114,7 +114,10 @@
       class:today={date !== null && sameDay(date, day.today)}
       class:selected={date !== null && selected(date)}
       class:hovered={date !== null && hovered(date)}
-      data-day={pickable ? date?.getDate() : undefined}>{date?.getDate() ?? ''}</span
+      data-day={pickable ? date?.getDate() : undefined}
+      >{date?.getDate() ?? ''}{#if date !== null && hovered(date)}<span class="letter"
+          >{weekdayLetter(date.getDay())}</span
+        >{/if}</span
     >
   {/each}
 {/snippet}
@@ -218,7 +221,16 @@
     box-shadow: 0 0 0 1.5px var(--accent);
   }
 
+  .letter {
+    display: none;
+  }
+
   .lens .hovered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     background: var(--forest);
     box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent);
     color: var(--on-forest);
@@ -238,6 +250,11 @@
 
   .label:empty {
     visibility: hidden;
+  }
+
+  .lens .hovered .letter {
+    display: block;
+    font-size: 0.4rem;
   }
 
   @keyframes loupe-in {
