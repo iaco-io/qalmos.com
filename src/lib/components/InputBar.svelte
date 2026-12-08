@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
+  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff } from '@lucide/svelte';
   import TimeSlide from './TimeSlide.svelte';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
@@ -19,14 +19,18 @@
 
   let speechReady = $state(false);
   let recognition = $state<Dictation | null>(null);
-  let speechLog = $state('');
+  let speechStatus = $state<{ lang: string; local: boolean } | null>(null);
   let speechHint = $state('');
   let keepKeyboard = false;
 
+  $effect(() => {
+    if (!speechHint) return;
+    const timer = setTimeout(() => (speechHint = ''), 5000);
+    return () => clearTimeout(timer);
+  });
+
   function stayFocused() {
-    if (!recognition || !keepKeyboard) return;
-    speechLog += ' → keyboard closed';
-    input.focus();
+    if (recognition && keepKeyboard) input.focus();
   }
 
   $effect(() => {
@@ -38,10 +42,10 @@
     if (recognition) {
       recognition.stop();
       recognition = null;
+      speechStatus = null;
       return;
     }
 
-    speechLog = '';
     speechHint = '';
     keepKeyboard = document.activeElement === input;
     const before = title.trim() ? `${title.trim()} ` : '';
@@ -49,10 +53,11 @@
       (text) => (title = before + text),
       (error) => {
         recognition = null;
+        speechStatus = null;
         if (error === 'no-language') speechReady = false;
         if (error === 'try again') speechHint = 'try again';
       },
-      (message) => (speechLog += (speechLog ? ' → ' : '') + message)
+      (lang, local) => (speechStatus = { lang, local })
     );
   }
 
@@ -166,8 +171,20 @@
       </button>
     {/if}
   </div>
-  {#if speechLog || speechHint}
-    <p class="speech-log">{[speechLog, speechHint].filter(Boolean).join(' — ')}</p>
+  {#if speechStatus}
+    <p class="speech-status">
+      {speechStatus.lang}
+      {#if speechStatus.local}
+        <CloudOff size={12} strokeWidth={1.5} aria-hidden="true" /> only local processing…
+      {:else}
+        <Cloud size={12} strokeWidth={1.5} aria-hidden="true" /> cloud processing…
+      {/if}
+    </p>
+  {:else if speechHint}
+    <p class="speech-status">
+      <AudioLinesX size={12} strokeWidth={1.5} aria-hidden="true" />
+      {speechHint}
+    </p>
   {/if}
 </form>
 
@@ -267,15 +284,18 @@
     color: var(--text-muted);
   }
 
-  .speech-log {
+  .speech-status {
     position: absolute;
     bottom: 100%;
     left: var(--space-3);
     right: var(--space-3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-1);
     margin: 0;
     font-size: 0.7rem;
     color: var(--text-muted);
-    text-align: center;
   }
 
   .listening {
@@ -291,17 +311,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .speech-log {
-    position: absolute;
-    bottom: 100%;
-    left: var(--space-3);
-    right: var(--space-3);
-    margin: 0;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-  }
-
-  .listening {
+    .listening {
       animation: none;
       background: var(--accent-soft);
     }

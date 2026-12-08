@@ -10,9 +10,6 @@ export interface Recognition {
   onresult: ((event: { results: ArrayLike<Result> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: { error: string }) => void) | null;
-  onstart: (() => void) | null;
-  onaudiostart: (() => void) | null;
-  onspeechstart: (() => void) | null;
   start(): void;
   stop(): void;
   abort(): void;
@@ -74,7 +71,7 @@ export type Dictation = { stop(): void };
 export async function dictate(
   onText: (text: string) => void,
   onEnd: (error?: string) => void,
-  onLog: (message: string) => void
+  onStatus: (lang: string, local: boolean) => void
 ): Promise<Dictation | null> {
   let current: Recognition | null = null;
   let stopped = false;
@@ -109,12 +106,8 @@ export async function dictate(
     recognition.onresult = ({ results }) => {
       onText(Array.from(results, (result) => result[0].transcript).join(''));
     };
-    recognition.onend = () => {
-      onLog('end');
-      finish();
-    };
+    recognition.onend = () => finish();
     recognition.onerror = ({ error }) => {
-      onLog(`error: ${error}`);
       if (LANGUAGE_ERRORS.has(error) && !stopped) {
         failed.add(lang);
         done = true;
@@ -123,10 +116,7 @@ export async function dictate(
       }
       finish(retrying ? 'try again' : error);
     };
-    recognition.onstart = () => onLog('start');
-    recognition.onaudiostart = () => onLog('audio start');
-    recognition.onspeechstart = () => onLog('speech start');
-    onLog(`${Local ? 'on-device' : 'cloud'} · ${lang}`);
+    onStatus(lang.split('-')[0], Local !== undefined);
     recognition.start();
     current = recognition;
     return true;
