@@ -2,6 +2,7 @@
   import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
   import TimeSlide from './TimeSlide.svelte';
   import { droplet } from '#lib/droplet.ts';
+  import { canDictate, dictate, type Recognition } from '#lib/speech.ts';
 
   let title = $state('');
   let input: HTMLInputElement;
@@ -15,6 +16,24 @@
   let slide = $state<{ x: number; y: number } | null>(null);
   let slid = false;
   let cancelCircle = $state<HTMLElement>();
+
+  let speechReady = $state(false);
+  let recognition = $state<Recognition | null>(null);
+
+  $effect(() => {
+    canDictate().then((ready) => (speechReady = ready));
+  });
+
+  async function toggleDictation(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    droplet(event.currentTarget);
+    if (recognition) return recognition.stop();
+
+    const before = title.trim() ? `${title.trim()} ` : '';
+    recognition = await dictate(
+      (text) => (title = before + text),
+      () => (recognition = null)
+    );
+  }
 
   const fraction = $derived(
     slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
@@ -99,7 +118,7 @@
       enterkeyhint="send"
     />
 
-    {#if hasText}
+    {#if hasText && !recognition}
       <button
         type="submit"
         class="action send"
@@ -112,8 +131,15 @@
       >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
       </button>
-    {:else}
-      <button type="button" class="action" aria-label="voice input">
+    {:else if speechReady}
+      <button
+        type="button"
+        class="action"
+        class:listening={recognition}
+        aria-label={recognition ? 'stop dictation' : 'dictate a task'}
+        aria-pressed={recognition !== null}
+        onclick={toggleDictation}
+      >
         <AudioLines size={20} strokeWidth={1.5} aria-hidden="true" />
       </button>
     {/if}
@@ -213,6 +239,25 @@
     height: 2rem;
     border-radius: 50%;
     color: var(--text-muted);
+  }
+
+  .listening {
+    color: var(--accent);
+    animation: listen 1.2s ease-in-out infinite;
+  }
+
+  @keyframes listen {
+    50% {
+      background: var(--accent-soft);
+      scale: 1.08;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .listening {
+      animation: none;
+      background: var(--accent-soft);
+    }
   }
 
   .send {
