@@ -138,7 +138,8 @@
   style:--overlap-top="{overlapTop}px"
 >
   <!-- iOS 26+ home screen apps blur whatever sits at the top edge,
-       unless an opaque fixed bar covers it -->
+       unless an opaque fixed bar covers it; this one is clipped to (no) text,
+       so iOS accepts it but nothing is painted -->
   <div class="edge"></div>
 
   {#if isAgenda}
@@ -173,7 +174,6 @@
 
 <style>
   .app {
-    --edge: 0.75rem; /* taller than 10px, so iOS accepts it */
     height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -217,8 +217,10 @@
     left: 0;
     z-index: 10;
     width: 100%;
-    height: var(--edge);
+    height: 11px; /* taller than 10px, so iOS accepts it */
     background: var(--bg);
+    -webkit-background-clip: text;
+    background-clip: text;
     pointer-events: none;
   }
 
@@ -228,7 +230,7 @@
     z-index: 1;
     justify-self: center;
     width: min(100%, calc(40rem + 2 * var(--space-2)));
-    padding: var(--edge) var(--space-2) 0;
+    padding: 4px var(--space-2) 0;
     /* solid down to the middle of the tabbar, then fades so content shows through */
     background: linear-gradient(var(--bg) calc(100% - 1.375rem), transparent);
   }
