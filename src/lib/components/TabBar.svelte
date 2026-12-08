@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CARE_DAYS, weekdayLetter, weekIndex } from '#lib/week.ts';
-  import { day, today, sameDay, shiftDay } from '#lib/selected.svelte.ts';
+  import { day, sameDay, shiftDay } from '#lib/selected.svelte.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -51,7 +51,7 @@
             role="tab"
             class="day"
             class:care
-            class:today={sameDay(date, today)}
+            class:today={sameDay(date, day.today)}
             aria-selected={sameDay(date, day.selected)}
             onclick={(event) => {
               droplet(event.currentTarget.querySelector('.pill')!);

@@ -7,7 +7,7 @@
   import InputBar from '#lib/components/InputBar.svelte';
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
-  import { shiftDay } from '#lib/selected.svelte.ts';
+  import { shiftDay, keepToday } from '#lib/selected.svelte.ts';
   import { EDGE } from '#lib/swipe.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
 
@@ -90,6 +90,8 @@
     document.addEventListener('click', openOutside, true);
     return () => document.removeEventListener('click', openOutside, true);
   });
+
+  $effect(keepToday);
 
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();

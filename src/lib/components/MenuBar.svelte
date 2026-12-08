@@ -4,13 +4,13 @@
   import { resolve } from '$app/paths';
   import { HeartHandshake, HeartPlus, BookOpen, User, Wind } from '@lucide/svelte';
   import { droplet } from '#lib/droplet.ts';
-  import { day, today } from '#lib/selected.svelte.ts';
+  import { day } from '#lib/selected.svelte.ts';
 
   // again: what tapping the item does when its page is already open
   const items: { href: string; label: string; icon: Component; again?: () => void }[] = [
     { href: resolve('/ohana'), label: 'ohana', icon: HeartHandshake },
     { href: resolve('/care'), label: 'care', icon: HeartPlus },
-    { href: resolve('/agenda'), label: 'agenda', icon: BookOpen, again: () => (day.selected = today) },
+    { href: resolve('/agenda'), label: 'agenda', icon: BookOpen, again: () => (day.selected = day.today) },
     { href: resolve('/me'), label: 'me', icon: User },
     { href: resolve('/focus'), label: 'focus', icon: Wind }
   ];

@@ -76,6 +76,11 @@ export class Carousel {
     };
   };
 
+  // forget the current touch, so another gesture can take over
+  cancel = () => {
+    this.#start = null;
+  };
+
   // call from the track's transitionend
   settle = (event: TransitionEvent) => {
     if (event.target !== event.currentTarget || !this.sliding) return;

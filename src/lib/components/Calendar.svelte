@@ -1,6 +1,6 @@
 <script lang="ts">
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekIndex } from '#lib/week.ts';
-  import { day, today, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
+  import { day, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
   import GlideIndicator from './GlideIndicator.svelte';
   import { Carousel } from '#lib/carousel.svelte.ts';
@@ -33,9 +33,75 @@
 
   // sliding the months with a finger
   const carousel = new Carousel(shiftMonth);
+
+  // a long press opens a loupe above the finger; sliding picks the exact day
+  const HOLD = 400; // ms
+  const LOUPE = 56; // px, its size
+  const LIFT = 32; // px between the finger and the loupe
+  let loupe = $state<{ left: number; top: number; date: Date } | null>(null);
+
+  function pick(x: number, y: number) {
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
+    if (cell) {
+      const { selected } = day;
+      const date = new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day));
+      if (!sameDay(date, selected)) day.selected = date;
+    }
+    // above the finger, or beside it when the screen edge is too close
+    const above = y - LIFT - LOUPE >= 4;
+    loupe = {
+      left: above ? x - LOUPE / 2 : x + LIFT,
+      top: above ? y - LIFT - LOUPE : Math.max(4, y - LOUPE / 2),
+      date: day.selected,
+    };
+  }
+
+  function longPress(element: HTMLElement) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let start = { x: 0, y: 0 };
+
+    const touchStart = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.touches[0];
+      start = { x, y };
+      timer = setTimeout(() => {
+        carousel.cancel();
+        pick(x, y);
+      }, HOLD);
+    };
+
+    const touchMove = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.touches[0];
+      if (loupe) pick(x, y);
+      else if (Math.hypot(x - start.x, y - start.y) > 8) clearTimeout(timer);
+    };
+
+    const touchEnd = () => {
+      clearTimeout(timer);
+      loupe = null;
+    };
+
+    element.addEventListener('touchstart', touchStart, { passive: true });
+    element.addEventListener('touchmove', touchMove, { passive: true });
+    element.addEventListener('touchend', touchEnd);
+    element.addEventListener('touchcancel', touchEnd);
+    return () => {
+      clearTimeout(timer);
+      element.removeEventListener('touchstart', touchStart);
+      element.removeEventListener('touchmove', touchMove);
+      element.removeEventListener('touchend', touchEnd);
+      element.removeEventListener('touchcancel', touchEnd);
+    };
+  }
 </script>
 
-<div class="calendar" class:moving={carousel.moving} {@attach carousel.attach}>
+<div class="calendar" class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
+  {#if loupe}
+    <div class="loupe" style:left="{loupe.left}px" style:top="{loupe.top}px" aria-hidden="true">
+      <span class="loupe-day">{loupe.date.getDate()}</span>
+      <span class="loupe-weekday">{weekdayLetter(loupe.date.getDay())}</span>
+    </div>
+  {/if}
+
   <div
     class="track"
     class:sliding={carousel.sliding}
@@ -62,8 +128,9 @@
             <span
               class="date"
               class:care={CARE_DAYS.has(weekdays[index % 7].day)}
-              class:today={date !== null && sameDay(date, today)}
+              class:today={date !== null && sameDay(date, day.today)}
               class:selected={shift === 0 && date !== null && sameDay(date, day.selected)}
+              data-day={shift === 0 ? date?.getDate() : undefined}
               >{date?.getDate() ?? ''}</span
             >
           {/each}
@@ -77,6 +144,8 @@
   .calendar {
     width: 150px;
     flex-shrink: 0;
+    -webkit-user-select: none;
+    user-select: none;
     overflow: hidden;
     touch-action: pan-y;
   }
@@ -85,6 +154,51 @@
   .calendar.moving {
     -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  }
+
+  /* floats above the finger, so the day under it stays readable */
+  .loupe {
+    position: fixed;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--accent-border);
+    border-radius: 50%;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    color: var(--text);
+    line-height: 1;
+    pointer-events: none;
+    animation: loupe-in 0.15s ease-out;
+  }
+
+  .loupe-day {
+    font-size: 1.3rem;
+    font-weight: var(--weight-light);
+  }
+
+  .loupe-weekday {
+    font-size: 0.65rem;
+    opacity: 0.6;
+  }
+
+  @keyframes loupe-in {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loupe {
+      animation: none;
+    }
   }
 
   /* three months side by side: previous, current, next */
