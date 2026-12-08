@@ -100,6 +100,7 @@
     place-items: center;
     width: 2rem;
     height: 2rem;
+    border-radius: 50%;
   }
 
   .indicator {
