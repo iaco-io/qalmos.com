@@ -4,6 +4,7 @@
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
+  import GlideIndicator from './GlideIndicator.svelte';
 
   function weekOf(shift: number) {
     const { selected } = day;
@@ -41,14 +42,7 @@
           glide.follow('[aria-selected="true"] .pill', () => day.selected)}
       >
         {#if week.shift === 0}
-          <span
-            class="indicator"
-            class:visible={glide.visible}
-            class:glide={glide.animate}
-            style:width="{glide.width}px"
-            style:height="{glide.height}px"
-            style:translate="{glide.x}px {glide.y}px"
-          ></span>
+          <GlideIndicator {glide} />
         {/if}
 
         {#each week.days as { date, letter, care } (date.getTime())}
@@ -100,30 +94,6 @@
     flex: 1;
     gap: var(--space-1);
     padding: 0 calc(var(--space-1) / 2);
-  }
-
-  .indicator {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: 999px;
-    background: var(--forest);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .indicator.visible {
-    opacity: 1;
-  }
-
-  .indicator.glide {
-    transition: translate 0.45s cubic-bezier(0.34, 1.3, 0.64, 1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .indicator.glide {
-      transition: none;
-    }
   }
 
   .day {

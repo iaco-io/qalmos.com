@@ -2,6 +2,7 @@
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekIndex } from '#lib/week.ts';
   import { day, today, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
+  import GlideIndicator from './GlideIndicator.svelte';
   import { Carousel } from '#lib/carousel.svelte.ts';
 
   const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short' });
@@ -29,7 +30,6 @@
 
   // one deep forest circle that glides to the selected day
   const glide = new Glide();
-  const size = $derived(Math.min(glide.width, glide.height));
 
   // sliding the months with a finger
   const carousel = new Carousel(shiftMonth);
@@ -51,15 +51,7 @@
           {@attach shift === 0 && glide.follow('.selected', () => day.selected)}
         >
           {#if shift === 0}
-            <span
-              class="indicator"
-              class:visible={glide.visible}
-              class:glide={glide.animate}
-              style:width="{size}px"
-              style:height="{size}px"
-              style:translate="{glide.x + (glide.width - size) / 2}px {glide.y +
-                (glide.height - size) / 2}px"
-            ></span>
+            <GlideIndicator {glide} circle />
           {/if}
 
           {#each weekdays as { day: weekday, name } (weekday)}
@@ -130,30 +122,6 @@
     position: relative;
     display: grid;
     place-items: center;
-  }
-
-  .indicator {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: 50%;
-    background: var(--forest);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .indicator.visible {
-    opacity: 1;
-  }
-
-  .indicator.glide {
-    transition: translate 0.45s cubic-bezier(0.34, 1.3, 0.64, 1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .indicator.glide {
-      transition: none;
-    }
   }
 
   .weekday {

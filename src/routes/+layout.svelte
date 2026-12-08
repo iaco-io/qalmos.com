@@ -40,78 +40,48 @@
     };
   });
 
+  // touch gestures for the whole app:
+  // - only main pans; everything else stays put
+  // - sideways moves that start at an edge never reach the browser (history back/forward)
+  // - on agenda, sliding in from the left or right edge changes the day
   $effect(() => {
-    const stopPanOutsideMain = (event: TouchEvent) => {
-      if (!(event.target instanceof Element && event.target.closest('main'))) {
-        event.preventDefault();
-      }
-    };
-
-    app.addEventListener('touchmove', stopPanOutsideMain, { passive: false });
-    return () => app.removeEventListener('touchmove', stopPanOutsideMain);
-  });
-
-  // block the browser's own edge swipe (history back/forward) everywhere in the app:
-  // only sideways moves that start at an edge are blocked, so taps and scrolling still work
-  $effect(() => {
-    let start: { x: number; y: number } | null = null;
-
-    const touchStart = (event: TouchEvent) => {
-      const { clientX: x, clientY: y } = event.touches[0];
-      start = x < EDGE || x > innerWidth - EDGE ? { x, y } : null;
-    };
-
-    const touchMove = (event: TouchEvent) => {
-      if (!start) return;
-      const dx = event.touches[0].clientX - start.x;
-      const dy = event.touches[0].clientY - start.y;
-      if (Math.abs(dx) > Math.abs(dy)) event.preventDefault();
-    };
-
-    const touchEnd = () => (start = null);
-
-    document.addEventListener('touchstart', touchStart, { passive: true });
-    document.addEventListener('touchmove', touchMove, { passive: false });
-    document.addEventListener('touchend', touchEnd);
-    document.addEventListener('touchcancel', touchEnd);
-    return () => {
-      document.removeEventListener('touchstart', touchStart);
-      document.removeEventListener('touchmove', touchMove);
-      document.removeEventListener('touchend', touchEnd);
-      document.removeEventListener('touchcancel', touchEnd);
-    };
-  });
-
-  // on agenda, sliding in from the left or right edge changes the day
-  $effect(() => {
-    if (!isAgenda) return;
-
     let start: { x: number; y: number; side: -1 | 1 } | null = null;
+
+    const delta = (touch: Touch) => {
+      const dx = touch.clientX - start!.x;
+      const dy = touch.clientY - start!.y;
+      return { dx, dy, sideways: Math.abs(dx) > Math.abs(dy) };
+    };
 
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
       start = x < EDGE ? { x, y, side: -1 } : x > innerWidth - EDGE ? { x, y, side: 1 } : null;
     };
 
+    const touchMove = (event: TouchEvent) => {
+      const outsideMain = !(event.target instanceof Element && event.target.closest('main'));
+      if (outsideMain || (start && delta(event.touches[0]).sideways)) event.preventDefault();
+    };
+
     const touchEnd = (event: TouchEvent) => {
-      if (!start) return;
-      const { clientX, clientY } = event.changedTouches[0];
-      const dx = clientX - start.x;
-      const dy = clientY - start.y;
-      const inward = Math.sign(dx) === -start.side;
-      if (inward && Math.abs(dx) > DISTANCE && Math.abs(dx) > Math.abs(dy)) shiftDay(start.side);
+      if (start && isAgenda) {
+        const { dx, sideways } = delta(event.changedTouches[0]);
+        if (sideways && Math.sign(dx) === -start.side && Math.abs(dx) > DISTANCE) shiftDay(start.side);
+      }
       start = null;
     };
 
     const touchCancel = () => (start = null);
 
-    window.addEventListener('touchstart', touchStart, { passive: true });
-    window.addEventListener('touchend', touchEnd);
-    window.addEventListener('touchcancel', touchCancel);
+    document.addEventListener('touchstart', touchStart, { passive: true });
+    document.addEventListener('touchmove', touchMove, { passive: false });
+    document.addEventListener('touchend', touchEnd);
+    document.addEventListener('touchcancel', touchCancel);
     return () => {
-      window.removeEventListener('touchstart', touchStart);
-      window.removeEventListener('touchend', touchEnd);
-      window.removeEventListener('touchcancel', touchCancel);
+      document.removeEventListener('touchstart', touchStart);
+      document.removeEventListener('touchmove', touchMove);
+      document.removeEventListener('touchend', touchEnd);
+      document.removeEventListener('touchcancel', touchCancel);
     };
   });
 
