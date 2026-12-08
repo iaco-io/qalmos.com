@@ -9,6 +9,7 @@
   let app: HTMLElement;
   let overlap = $state(0);
   let height = $state<number>();
+  let offset = $state(0);
 
   $effect(() => {
     const viewport = window.visualViewport;
@@ -17,7 +18,7 @@
     const fit = () => {
       if (viewport.scale !== 1) return;
       height = viewport.height;
-      window.scrollTo(0, 0);
+      offset = viewport.offsetTop;
     };
 
     viewport.addEventListener('resize', fit);
@@ -76,6 +77,7 @@
   class="app"
   bind:this={app}
   style:height={height ? `${height}px` : undefined}
+  style:translate={offset ? `0 ${offset}px` : undefined}
   style:--overlap="{overlap}px"
 >
   <main>
