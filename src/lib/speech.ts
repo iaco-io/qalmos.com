@@ -32,14 +32,9 @@ const browser = globalThis as {
 
 const FALLBACK = 'en-US';
 
-// languages apple's speech recognition supports (base codes)
-const APPLE = new Set([
-  'ar', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'he', 'hi', 'hr', 'hu', 'id',
-  'it', 'ja', 'ko', 'ms', 'nb', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tr',
-  'uk', 'vi', 'yue', 'zh'
-]);
-
 const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+const candidates = [...new Set([...preferred, FALLBACK])];
+const failed = new Set<string>();
 
 // on-device recognition, wherever the browser can guarantee it
 const Local =
@@ -56,63 +51,90 @@ const Cloud = /iPhone/.test(navigator.userAgent)
 
 const local = (lang: string): Options => ({ langs: [lang], processLocally: true });
 
-let lang: string | null = null;
-
 async function pickLanguage(): Promise<string | null> {
+  const untried = candidates.filter((candidate) => !failed.has(candidate));
   if (Local) {
-    for (const candidate of [...preferred, FALLBACK]) {
+    for (const candidate of untried) {
       if ((await Local.available!(local(candidate))) !== 'unavailable') return candidate;
     }
     return null;
   }
-  if (Cloud) {
-    return preferred.find((candidate) => APPLE.has(candidate.split('-')[0])) ?? FALLBACK;
-  }
-  return null;
+  return Cloud ? (untried[0] ?? null) : null;
 }
 
 export async function canDictate(): Promise<boolean> {
-  lang = await pickLanguage();
-  return lang !== null;
+  return (await pickLanguage()) !== null;
 }
+
+export type Dictation = { stop(): void };
 
 export async function dictate(
   onText: (text: string) => void,
   onEnd: (error?: string) => void,
   onLog: (message: string) => void
-) {
-  if (!lang) return null;
-  let recognition: Recognition;
+): Promise<Dictation | null> {
+  let current: Recognition | null = null;
+  let stopped = false;
 
-  if (Local) {
-    const ready =
-      (await Local.available!(local(lang))) === 'available' || (await Local.install!(local(lang)));
-    if (!ready) return null;
-    recognition = new Local();
-    recognition.processLocally = true;
-  } else if (Cloud) {
-    recognition = new Cloud();
-  } else {
-    return null;
+  async function run(retrying: boolean): Promise<boolean> {
+    const lang = await pickLanguage();
+    let recognition: Recognition;
+
+    if (lang && Local) {
+      const ready =
+        (await Local.available!(local(lang))) === 'available' || (await Local.install!(local(lang)));
+      if (!ready) failed.add(lang);
+      if (!ready) return run(retrying);
+      recognition = new Local();
+      recognition.processLocally = true;
+    } else if (lang && Cloud) {
+      recognition = new Cloud();
+    } else {
+      onEnd('no-language');
+      return false;
+    }
+
+    let done = false;
+    const finish = (error?: string) => {
+      if (done) return;
+      done = true;
+      onEnd(error);
+    };
+
+    recognition.lang = lang;
+    recognition.interimResults = true;
+    recognition.onresult = ({ results }) => {
+      onText(Array.from(results, (result) => result[0].transcript).join(''));
+    };
+    recognition.onend = () => {
+      onLog('end');
+      finish();
+    };
+    recognition.onerror = ({ error }) => {
+      onLog(`error: ${error}`);
+      if (error === 'language-not-supported' && !stopped) {
+        failed.add(lang);
+        done = true;
+        run(true);
+        return;
+      }
+      finish(retrying && error !== 'service-not-allowed' ? 'try again' : error);
+    };
+    recognition.onstart = () => onLog('start');
+    recognition.onaudiostart = () => onLog('audio start');
+    recognition.onspeechstart = () => onLog('speech start');
+    onLog(`${Local ? 'on-device' : 'cloud'} · ${lang}`);
+    recognition.start();
+    current = recognition;
+    return true;
   }
 
-  recognition.lang = lang;
-  recognition.interimResults = true;
-  recognition.onresult = ({ results }) => {
-    onText(Array.from(results, (result) => result[0].transcript).join(''));
+  if (!(await run(false))) return null;
+
+  return {
+    stop() {
+      stopped = true;
+      current?.stop();
+    }
   };
-  recognition.onend = () => {
-    onLog('end');
-    onEnd();
-  };
-  recognition.onerror = ({ error }) => {
-    onLog(`error: ${error}`);
-    onEnd(error);
-  };
-  recognition.onstart = () => onLog('start');
-  recognition.onaudiostart = () => onLog('audio start');
-  recognition.onspeechstart = () => onLog('speech start');
-  onLog(`${Local ? 'on-device' : 'cloud'} · ${lang}`);
-  recognition.start();
-  return recognition;
 }

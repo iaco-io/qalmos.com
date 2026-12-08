@@ -2,7 +2,7 @@
   import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
   import TimeSlide from './TimeSlide.svelte';
   import { droplet } from '#lib/droplet.ts';
-  import { canDictate, dictate, type Recognition } from '#lib/speech.ts';
+  import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
 
   let title = $state('');
   let input: HTMLInputElement;
@@ -18,8 +18,9 @@
   let cancelCircle = $state<HTMLElement>();
 
   let speechReady = $state(false);
-  let recognition = $state<Recognition | null>(null);
+  let recognition = $state<Dictation | null>(null);
   let speechLog = $state('');
+  let speechHint = $state('');
 
   $effect(() => {
     canDictate().then((ready) => (speechReady = ready));
@@ -34,12 +35,14 @@
     }
 
     speechLog = '';
+    speechHint = '';
     const before = title.trim() ? `${title.trim()} ` : '';
     recognition = await dictate(
       (text) => (title = before + text),
       (error) => {
         recognition = null;
-        if (error === 'service-not-allowed') speechReady = false;
+        if (error === 'service-not-allowed' || error === 'no-language') speechReady = false;
+        if (error === 'try again') speechHint = 'try again';
       },
       (message) => (speechLog += (speechLog ? ' → ' : '') + message)
     );
@@ -154,8 +157,8 @@
       </button>
     {/if}
   </div>
-  {#if speechLog}
-    <p class="speech-log">{speechLog}</p>
+  {#if speechLog || speechHint}
+    <p class="speech-log">{[speechLog, speechHint].filter(Boolean).join(' — ')}</p>
   {/if}
 </form>
 
@@ -263,6 +266,7 @@
     margin: 0;
     font-size: 0.7rem;
     color: var(--text-muted);
+    text-align: center;
   }
 
   .listening {
