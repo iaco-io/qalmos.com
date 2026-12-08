@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { HeartHandshake, HeartPlus, BookOpen, User, Wind } from '@lucide/svelte';
+  import { droplet } from '#lib/droplet.ts';
 
   const items: { href: string; label: string; icon: Component }[] = [
     { href: resolve('/ohana'), label: 'ohana', icon: HeartHandshake },
@@ -51,6 +52,7 @@
       title={item.label}
       draggable="false"
       aria-current={page.url.pathname === item.href ? 'page' : undefined}
+      onclick={(event) => droplet(event.currentTarget.querySelector('.icon')!)}
     >
       <span class="icon">
         <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />

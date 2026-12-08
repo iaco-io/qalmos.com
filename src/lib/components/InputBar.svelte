@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Inbox, AudioLines, ArrowUp, Undo } from '@lucide/svelte';
   import TimeSlide from './TimeSlide.svelte';
+  import { droplet } from '#lib/droplet.ts';
 
   let title = $state('');
   let input: HTMLInputElement;
@@ -13,6 +14,7 @@
   let start: { x: number; y: number } | null = null;
   let slide = $state<{ x: number; y: number } | null>(null);
   let slid = false;
+  let cancelCircle = $state<HTMLElement>();
 
   const fraction = $derived(
     slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
@@ -35,6 +37,7 @@
   function slideEnd() {
     if (slide) {
       slid = true;
+      if (cancel && cancelCircle) droplet(cancelCircle);
       if (!cancel) send();
       input.focus();
     }
@@ -42,8 +45,8 @@
     slide = null;
   }
 
-  function sendClick(event: MouseEvent) {
-    if (!slid) return;
+  function sendClick(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    if (!slid) return droplet(event.currentTarget);
     event.preventDefault();
     slid = false;
   }
@@ -74,6 +77,7 @@
     class="inbox"
     class:ready={hasText}
     aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
+    onclick={(event) => droplet(event.currentTarget)}
   >
     <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
     <span class="count">
@@ -119,7 +123,7 @@
 <svelte:window bind:innerWidth={viewWidth} bind:innerHeight={viewHeight} />
 
 {#if slide}
-  <TimeSlide {fraction} {cancel} title={title.trim()} />
+  <TimeSlide {fraction} {cancel} title={title.trim()} bind:cancelCircle />
 {/if}
 
 <style>

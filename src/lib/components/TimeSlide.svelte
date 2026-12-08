@@ -2,7 +2,12 @@
   import { fade } from 'svelte/transition';
   import { X } from '@lucide/svelte';
 
-  let { fraction, cancel, title }: { fraction: number; cancel: boolean; title: string } = $props();
+  let {
+    fraction,
+    cancel,
+    title,
+    cancelCircle = $bindable()
+  }: { fraction: number; cancel: boolean; title: string; cancelCircle?: HTMLElement } = $props();
 
   const GRACE = 96;
   const SLOTS = 96;
@@ -28,7 +33,7 @@
     </div>
   </div>
 
-  <span class="cancel" class:active={cancel} style:bottom={fill(noon)}>
+  <span bind:this={cancelCircle} class="cancel" class:active={cancel} style:bottom={fill(noon)}>
     <X size={22} strokeWidth={1.5} aria-hidden="true" />
   </span>
 </div>
