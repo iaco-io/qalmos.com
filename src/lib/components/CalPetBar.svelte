@@ -3,6 +3,15 @@
   import Muscle from '#lib/icons/Muscle.svelte';
   import Calendar from './Calendar.svelte';
   import { droplet } from '#lib/droplet.ts';
+  import { day } from '#lib/selected.svelte.ts';
+
+  // day of the year of the selected day, always 3 digits: 001 … 366
+  const ordinal = $derived.by(() => {
+    const { selected } = day;
+    const first = new Date(selected.getFullYear(), 0, 1);
+    const days = Math.round((selected.getTime() - first.getTime()) / 86_400_000) + 1;
+    return String(days).padStart(3, '0');
+  });
 
   // placeholder numbers until there is real data
   const random = () => 100 + Math.floor(Math.random() * 900);
@@ -18,7 +27,11 @@
   <Calendar />
 
   <div class="pet-side">
-    <div class="pet"></div>
+    <div class="pet-area">
+      <!-- behind the pet, at the top centre of the area above the line -->
+      <p class="ordinal" aria-label="day {Number(ordinal)} of the year">{ordinal}</p>
+      <div class="pet"></div>
+    </div>
     <hr />
     <div class="actions">
       {#each actions as action (action.label)}
@@ -52,10 +65,42 @@
     justify-content: center;
   }
 
+  .pet-area {
+    position: relative;
+    isolation: isolate; /* keeps the number just behind the pet, not behind the page */
+    flex: 1; /* fills everything above the line, so the number sits at its very top */
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+  }
+
   .pet {
-    width: 100px;
-    height: 100px;
+    /* the largest square that keeps the bar as short as the calendar */
+    width: 130px;
+    height: 130px;
     border: 1.5px solid var(--accent);
+  }
+
+  .ordinal {
+    position: absolute;
+    top: 0.25rem;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    margin: 0;
+    font-size: 5.25rem;
+    font-weight: 100;
+    /* thinner than the font's thinnest weight: a background-colored outline trims each stroke */
+    -webkit-text-stroke: 0.5px var(--bg);
+    font-stretch: 90%; /* slightly narrower digits */
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    text-indent: 0.03em; /* balances the space letter-spacing adds after the last digit */
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+    text-align: center;
+    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
   }
 
   hr {

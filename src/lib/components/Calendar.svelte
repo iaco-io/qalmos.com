@@ -275,9 +275,10 @@
 
   .title {
     margin: 0 0 var(--space-1);
-    font-size: 0.8rem;
+    font-size: 1.15rem;
+    font-weight: var(--weight-light);
     text-align: center;
-    color: var(--text);
+    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
   }
 
   .grid {
