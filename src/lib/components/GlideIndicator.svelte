@@ -1,8 +1,13 @@
 <script lang="ts">
   import type { Glide } from '#lib/glide.svelte.ts';
 
-  // the deep forest highlight behind the selected item; circle keeps it round and centered
-  let { glide, circle = false }: { glide: Glide; circle?: boolean } = $props();
+  // the deep forest highlight behind the selected item; circle keeps it round and centered,
+  // nudge drags it towards a neighbour (1 = one item to the right) while a finger is moving
+  let {
+    glide,
+    circle = false,
+    nudge = 0,
+  }: { glide: Glide; circle?: boolean; nudge?: number } = $props();
 
   const width = $derived(circle ? Math.min(glide.width, glide.height) : glide.width);
   const height = $derived(circle ? width : glide.height);
@@ -11,10 +16,11 @@
 <span
   class="indicator"
   class:visible={glide.visible}
-  class:glide={glide.animate}
+  class:glide={glide.animate && nudge === 0}
   style:width="{width}px"
   style:height="{height}px"
-  style:translate="{glide.x + (glide.width - width) / 2}px {glide.y + (glide.height - height) / 2}px"
+  style:translate="calc({glide.x + (glide.width - width) / 2}px + {nudge} * ({glide.width}px + var(--space-1)))
+    {glide.y + (glide.height - height) / 2}px"
 ></span>
 
 <style>

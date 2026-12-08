@@ -1,4 +1,4 @@
-import { EDGE, DISTANCE } from './swipe.ts';
+import { DISTANCE } from './swipe.ts';
 
 // three panels side by side (previous, current, next) that follow the finger
 // and slide into place; onChange(1) / onChange(-1) runs once a slide finishes
@@ -22,7 +22,7 @@ export class Carousel {
   attach = (element: HTMLElement) => {
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
-      this.#start = this.sliding || x < EDGE || x > innerWidth - EDGE ? null : { x, y, dragging: false };
+      this.#start = this.sliding ? null : { x, y, dragging: false };
     };
 
     const touchMove = (event: TouchEvent) => {

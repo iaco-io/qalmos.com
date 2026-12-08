@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CARE_DAYS, weekdayLetter, weekIndex } from '#lib/week.ts';
-  import { day, today, sameDay, shiftDay } from '#lib/selected.svelte.ts';
+  import { day, today, sameDay, shiftDay, edgeSwipe } from '#lib/selected.svelte.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -42,7 +42,7 @@
           glide.follow('[aria-selected="true"] .pill', () => day.selected)}
       >
         {#if week.shift === 0}
-          <GlideIndicator {glide} />
+          <GlideIndicator {glide} nudge={edgeSwipe.progress} />
         {/if}
 
         {#each week.days as { date, letter, care } (date.getTime())}

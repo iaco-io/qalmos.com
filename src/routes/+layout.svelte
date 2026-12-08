@@ -7,7 +7,7 @@
   import InputBar from '#lib/components/InputBar.svelte';
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
-  import { shiftDay } from '#lib/selected.svelte.ts';
+  import { shiftDay, edgeSwipe } from '#lib/selected.svelte.ts';
   import { EDGE, DISTANCE } from '#lib/swipe.ts';
 
   let { children }: { children: Snippet } = $props();
@@ -44,8 +44,9 @@
   // - only main pans; everything else stays put
   // - sideways moves that start at an edge never reach the browser (history back/forward)
   // - on agenda, sliding in from the left or right edge changes the day
+  //   (except on the tabbar and calendar, which slide whole weeks and months)
   $effect(() => {
-    let start: { x: number; y: number; side: -1 | 1 } | null = null;
+    let start: { x: number; y: number; side: -1 | 1; day: boolean } | null = null;
 
     const delta = (touch: Touch) => {
       const dx = touch.clientX - start!.x;
@@ -55,23 +56,34 @@
 
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
-      start = x < EDGE ? { x, y, side: -1 } : x > innerWidth - EDGE ? { x, y, side: 1 } : null;
+      const side = x < EDGE ? -1 : x > innerWidth - EDGE ? 1 : 0;
+      const onCarousel = event.target instanceof Element && event.target.closest('.tabbar, .calendar');
+      start = side ? { x, y, side, day: isAgenda && !onCarousel } : null;
     };
 
     const touchMove = (event: TouchEvent) => {
       const outsideMain = !(event.target instanceof Element && event.target.closest('main'));
-      if (outsideMain || (start && delta(event.touches[0]).sideways)) event.preventDefault();
+      const { dx, sideways } = start ? delta(event.touches[0]) : { dx: 0, sideways: false };
+      if (outsideMain || sideways) event.preventDefault();
+      // the selected pill follows the finger, at half its speed, one day at most
+      if (start?.day && sideways) {
+        const inward = Math.max(0, -start.side * dx);
+        edgeSwipe.progress = start.side * Math.min(inward / (2 * DISTANCE), 1);
+      }
     };
 
     const touchEnd = (event: TouchEvent) => {
-      if (start && isAgenda) {
+      if (start?.day) {
         const { dx, sideways } = delta(event.changedTouches[0]);
         if (sideways && Math.sign(dx) === -start.side && Math.abs(dx) > DISTANCE) shiftDay(start.side);
       }
-      start = null;
+      touchCancel();
     };
 
-    const touchCancel = () => (start = null);
+    const touchCancel = () => {
+      start = null;
+      edgeSwipe.progress = 0;
+    };
 
     document.addEventListener('touchstart', touchStart, { passive: true });
     document.addEventListener('touchmove', touchMove, { passive: false });
