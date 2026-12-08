@@ -27,6 +27,7 @@
         <button
           type="button"
           class="chip"
+          style:--chip-color={action.color}
           aria-label={action.label}
           aria-pressed={pressed === action.label}
           onclick={(event) => {
@@ -76,7 +77,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 2px;
+    gap: var(--space-1);
   }
 
   .value {
