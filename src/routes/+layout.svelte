@@ -40,6 +40,13 @@
   });
 
   $effect(() => {
+    const stopPinch = (event: Event) => event.preventDefault();
+
+    document.addEventListener('gesturestart', stopPinch);
+    return () => document.removeEventListener('gesturestart', stopPinch);
+  });
+
+  $effect(() => {
     const blurWhenHidden = () => {
       if (document.hidden && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
