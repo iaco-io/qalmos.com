@@ -73,8 +73,8 @@
   /* the visible window; a little vertical room so pressed pills aren't clipped */
   .tabbar {
     overflow: hidden;
-    margin: -3px calc(-1 * var(--space-1) / 2);
-    padding: 3px 0;
+    margin: -4px calc(-1 * var(--space-1) / 2);
+    padding: 4px 0;
     touch-action: pan-y;
   }
 

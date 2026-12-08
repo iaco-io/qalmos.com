@@ -3,8 +3,8 @@ export function droplet(element: Element) {
 
   const box = element.getBoundingClientRect();
 
-  element.animate([{ scale: '1' }, { scale: '1.08' }, { scale: '1' }], {
-    duration: 280,
+  element.animate([{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], {
+    duration: 320,
     easing: 'ease-out'
   });
 
@@ -27,7 +27,7 @@ export function droplet(element: Element) {
     width: `${box.width}px`,
     height: `${box.height}px`,
     borderRadius: getComputedStyle(element).borderRadius,
-    outline: '1.5px solid var(--accent)',
+    outline: '2px solid var(--accent)',
     pointerEvents: 'none',
     zIndex: '20'
   });
@@ -36,10 +36,10 @@ export function droplet(element: Element) {
   ring
     .animate(
       [
-        { outlineOffset: '-2px', opacity: 0.6 },
-        { outlineOffset: '14px', opacity: 0 }
+        { outlineOffset: '-2px', opacity: 0.9 },
+        { outlineOffset: '22px', opacity: 0 }
       ],
-      { duration: 450, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' }
+      { duration: 600, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' }
     )
     .finished.then(() => ring.remove());
 }
