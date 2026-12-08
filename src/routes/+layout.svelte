@@ -1,10 +1,14 @@
 <script lang="ts">
   import '../app.css';
   import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
+  import { resolve } from '$app/paths';
   import MenuBar from '#lib/components/MenuBar.svelte';
   import InputBar from '#lib/components/InputBar.svelte';
 
   let { children }: { children: Snippet } = $props();
+
+  const showInput = $derived(page.url.pathname === resolve('/agenda'));
 
   let app: HTMLElement;
   let overlap = $state(0);
@@ -59,16 +63,19 @@
   });
 
   $effect(() => {
+    showInput; // measure again when the input bar appears or disappears
+
     const main = app.querySelector('main')!;
-    const form = app.querySelector('form')!;
-    const nav = app.querySelector('nav')!;
+    const bars = [app.querySelector('form'), app.querySelector('nav')].filter((bar) => bar !== null);
 
     const measure = () => {
-      overlap = main.getBoundingClientRect().bottom - form.getBoundingClientRect().top;
+      const box = main.getBoundingClientRect();
+      const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((top) => top > box.top);
+      overlap = tops.length ? box.bottom - Math.min(...tops) : 0;
     };
 
     const observer = new ResizeObserver(measure);
-    [main, form, nav].forEach((element) => observer.observe(element));
+    [main, ...bars].forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   });
 </script>
@@ -85,7 +92,9 @@
       {@render children()}
     </div>
   </main>
-  <InputBar />
+  {#if showInput}
+    <InputBar />
+  {/if}
   <MenuBar />
 </div>
 

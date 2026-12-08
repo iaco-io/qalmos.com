@@ -119,7 +119,7 @@
 <form onsubmit={submit} onpointerdown={keepFocus}>
   <button
     type={hasText ? 'submit' : 'button'}
-    class="inbox"
+    class="chip inbox"
     class:ready={hasText}
     aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
     onclick={(event) => droplet(event.currentTarget)}
@@ -204,33 +204,9 @@
     padding: var(--space-2) var(--space-3);
   }
 
-  button {
-    display: grid;
-    place-items: center;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
   .inbox {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    height: 2.5rem;
-    padding: 0 0.75rem;
-    border-radius: 999px;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    color: var(--text-muted);
     font-size: 0.85rem;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
-    transition:
-      background 0.2s,
-      color 0.2s;
   }
 
   .count {
@@ -278,10 +254,16 @@
   }
 
   .action {
+    display: grid;
+    place-items: center;
     width: 2rem;
     height: 2rem;
+    border: none;
     border-radius: 50%;
+    background: none;
     color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
   }
 
   .speech-status {
