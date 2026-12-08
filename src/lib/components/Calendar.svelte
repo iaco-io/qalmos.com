@@ -34,28 +34,25 @@
   // sliding the months with a finger
   const carousel = new Carousel(shiftMonth);
 
-  // a long press opens a loupe above the finger; sliding picks the exact day
+  // a long press opens a loupe above the finger that magnifies the calendar under it;
+  // sliding moves it, and the day under the finger is picked only when the finger lifts
   const HOLD = 400; // ms
-  const LOUPE = 56; // px, its size
+  const LOUPE = 96; // px, its size
+  const ZOOM = 2;
   const LIFT = 32; // px between the finger and the loupe
-  let loupe = $state<{ left: number; top: number; date: Date } | null>(null);
+  const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' });
+  let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
   function pick(x: number, y: number) {
     const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
-    if (cell) {
-      const { selected } = day;
-      const date = new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day));
-      if (!sameDay(date, selected)) day.selected = date;
-    }
-    // above the finger, or beside it when the screen edge is too close
-    const above = y - LIFT - LOUPE >= 4;
-    loupe = {
-      left: above ? x - LOUPE / 2 : x + LIFT,
-      top: above ? y - LIFT - LOUPE : Math.max(4, y - LOUPE / 2),
-      date: day.selected,
-    };
+    const grid = loupe?.grid ?? cell?.parentElement?.getBoundingClientRect();
+    if (!grid) return;
+    const { selected } = day;
+    const hovered = cell
+      ? new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day))
+      : null;
+    loupe = { x, y, grid, hovered };
   }
-
   function longPress(element: HTMLElement) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start = { x: 0, y: 0 };
@@ -77,6 +74,7 @@
 
     const touchEnd = () => {
       clearTimeout(timer);
+      if (loupe?.hovered) day.selected = loupe.hovered;
       loupe = null;
     };
 
@@ -94,11 +92,43 @@
   }
 </script>
 
+{#snippet dates(cells: (Date | null)[], selected: (date: Date) => boolean, pickable: boolean)}
+  {#each weekdays as { day: weekday, name } (weekday)}
+    <span class="weekday" class:care={CARE_DAYS.has(weekday)}>{name}</span>
+  {/each}
+
+  {#each cells as date, index (index)}
+    <span
+      class="date"
+      class:care={CARE_DAYS.has(weekdays[index % 7].day)}
+      class:today={date !== null && sameDay(date, day.today)}
+      class:selected={date !== null && selected(date)}
+      data-day={pickable ? date?.getDate() : undefined}>{date?.getDate() ?? ''}</span
+    >
+  {/each}
+{/snippet}
+
 <div class="calendar" class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
   {#if loupe}
-    <div class="loupe" style:left="{loupe.left}px" style:top="{loupe.top}px" aria-hidden="true">
-      <span class="loupe-day">{loupe.date.getDate()}</span>
-      <span class="loupe-weekday">{weekdayLetter(loupe.date.getDay())}</span>
+    {@const { x, y, grid, hovered } = loupe}
+    <div
+      class="loupe"
+      style:left="{x - LOUPE / 2}px"
+      style:top="{Math.max(4, y - LIFT - LOUPE)}px"
+      style:--size="{LOUPE}px"
+      aria-hidden="true"
+    >
+      <div class="lens">
+        <div
+          class="grid"
+          style:width="{grid.width}px"
+          style:translate="{LOUPE / 2 - (x - grid.left) * ZOOM}px {LOUPE / 2 - (y - grid.top) * ZOOM}px"
+          style:scale={ZOOM}
+        >
+          {@render dates(months[1].cells, (date) => hovered !== null && sameDay(date, hovered), false)}
+        </div>
+      </div>
+      <p class="label">{hovered ? dayFormat.format(hovered).toLowerCase() : ''}</p>
     </div>
   {/if}
 
@@ -120,20 +150,7 @@
             <GlideIndicator {glide} circle />
           {/if}
 
-          {#each weekdays as { day: weekday, name } (weekday)}
-            <span class="weekday" class:care={CARE_DAYS.has(weekday)}>{name}</span>
-          {/each}
-
-          {#each cells as date, index (index)}
-            <span
-              class="date"
-              class:care={CARE_DAYS.has(weekdays[index % 7].day)}
-              class:today={date !== null && sameDay(date, day.today)}
-              class:selected={shift === 0 && date !== null && sameDay(date, day.selected)}
-              data-day={shift === 0 ? date?.getDate() : undefined}
-              >{date?.getDate() ?? ''}</span
-            >
-          {/each}
+          {@render dates(cells, (date) => shift === 0 && sameDay(date, day.selected), shift === 0)}
         </div>
       </div>
     {/each}
@@ -156,36 +173,47 @@
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
   }
 
-  /* floats above the finger, so the day under it stays readable */
+  /* floats above the finger: a magnified view of the calendar, the picked day below it */
   .loupe {
     position: fixed;
     z-index: 20;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15rem;
-    width: 56px;
-    height: 56px;
-    border: 1px solid var(--accent-border);
-    border-radius: 50%;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    color: var(--text);
-    line-height: 1;
+    width: var(--size);
     pointer-events: none;
     animation: loupe-in 0.15s ease-out;
   }
 
-  .loupe-day {
-    font-size: 1.3rem;
-    font-weight: var(--weight-light);
+  .lens {
+    width: var(--size);
+    height: var(--size);
+    overflow: hidden;
+    border: 1px solid var(--accent-border);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
   }
 
-  .loupe-weekday {
-    font-size: 0.65rem;
-    opacity: 0.6;
+  .lens .grid {
+    transform-origin: 0 0;
+  }
+
+  .lens .selected {
+    border-radius: 50%;
+    background: var(--forest);
+  }
+
+  .label {
+    width: max-content;
+    margin: var(--space-1) auto 0;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: var(--bg);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+    font-size: 0.75rem;
+    color: var(--text);
+  }
+
+  .label:empty {
+    visibility: hidden;
   }
 
   @keyframes loupe-in {
