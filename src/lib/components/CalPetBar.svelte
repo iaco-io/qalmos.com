@@ -12,8 +12,6 @@
     { label: 'food', icon: Carrot, color: 'var(--orange)', value: random() },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: random() }
   ];
-
-  let pressed = $state<string | null>(null);
 </script>
 
 <section class="calpetbar">
@@ -29,11 +27,7 @@
           class="chip"
           style:--chip-color={action.color}
           aria-label={action.label}
-          aria-pressed={pressed === action.label}
-          onclick={(event) => {
-            droplet(event.currentTarget);
-            pressed = pressed === action.label ? null : action.label;
-          }}
+          onclick={(event) => droplet(event.currentTarget)}
         >
           <action.icon size={20} strokeWidth={1.5} color={action.color} aria-hidden="true" />
           <span class="value">{action.value}</span>
