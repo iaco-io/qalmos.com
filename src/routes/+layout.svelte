@@ -71,7 +71,10 @@
     };
 
     const touchEnd = () => {
-      if (tap && !tap.moved) (document.elementFromPoint(tap.x, tap.y) as HTMLElement | null)?.click();
+      if (tap && !tap.moved) {
+        const below = document.elementsFromPoint(tap.x, tap.y).find((el) => !el.classList.contains('guard'));
+        (below as HTMLElement | undefined)?.click();
+      }
       tap = null;
     };
 
@@ -194,11 +197,14 @@
     <InputBar />
   {/if}
 
+  <div class="guard left" aria-hidden="true"></div>
+  <div class="guard right" aria-hidden="true"></div>
+
   {#if glow}
     <div
       class="glow"
       class:right={glow.side === 1}
-      style:opacity={glow.strength * 0.6}
+      style:opacity={glow.strength * 0.3}
       transition:fade={{ duration: 200 }}
     ></div>
   {/if}
@@ -230,6 +236,31 @@
     padding: var(--space-3);
     padding-top: max(var(--space-3), var(--overlap-top));
     padding-bottom: calc(var(--overlap) + 150px);
+  }
+
+  /* invisible strips that keep edge swipes away from the browser */
+  .guard {
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    width: 24px;
+    touch-action: none;
+  }
+
+  .guard.left {
+    left: 0;
+  }
+
+  .guard.right {
+    right: 0;
+  }
+
+  @media (pointer: coarse) {
+    .guard {
+      display: block;
+    }
   }
 
   .glow {
