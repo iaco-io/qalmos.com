@@ -34,7 +34,7 @@
   // sliding the months with a finger
   const carousel = new Carousel(shiftMonth);
 
-  // a long press opens a loupe above the finger that magnifies what is right under the loupe
+  // a long press opens a loupe up and left of the finger that magnifies what is right under the loupe
   // (so the finger never hides it); the day in its centre is picked when the finger lifts
   const HOLD = 400; // ms
   const LOUPE = 120; // px, its size
@@ -44,12 +44,12 @@
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
   function pick(fingerX: number, fingerY: number) {
-    // the loupe's centre: above the finger, kept on screen
-    const x = fingerX;
-    const y = Math.max(4, fingerY - LIFT - LOUPE) + LOUPE / 2;
+    // the loupe's centre: diagonally up and to the left of the finger, kept on screen
+    const shift = (LIFT + LOUPE / 2) / Math.SQRT2;
+    const x = Math.max(4 + LOUPE / 2, fingerX - shift);
+    const y = Math.max(4 + LOUPE / 2, fingerY - shift);
     const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
-    const grid = loupe?.grid ?? cell?.parentElement?.getBoundingClientRect();
-    if (!grid) return;
+    const grid = loupe?.grid ?? calendar.querySelector('[data-day]')!.parentElement!.getBoundingClientRect();
     const { selected } = day;
     const hovered = cell
       ? new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day))
@@ -58,7 +58,10 @@
   }
   const isHovered = (date: Date) => loupe?.hovered != null && sameDay(date, loupe.hovered);
 
+  let calendar: HTMLElement;
+
   function longPress(element: HTMLElement) {
+    calendar = element;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start = { x: 0, y: 0 };
 

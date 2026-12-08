@@ -45,7 +45,7 @@
           <GlideIndicator {glide} />
         {/if}
 
-        {#each week.days as { date, letter, care } (date.getTime())}
+        {#each week.days as { date, letter, care }, index (index)}
           <button
             type="button"
             role="tab"
