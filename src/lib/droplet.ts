@@ -3,7 +3,7 @@ export function droplet(element: Element) {
 
   const box = element.getBoundingClientRect();
 
-  element.animate([{ scale: '1' }, { scale: '1.14' }, { scale: '1' }], {
+  element.animate([{ scale: '1' }, { scale: '1.11' }, { scale: '1' }], {
     duration: 320,
     easing: 'ease-out'
   });
@@ -37,7 +37,7 @@ export function droplet(element: Element) {
     .animate(
       [
         { outlineOffset: '-2px', opacity: 0.9 },
-        { outlineOffset: '22px', opacity: 0 }
+        { outlineOffset: '16px', opacity: 0 }
       ],
       { duration: 600, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' }
     )

@@ -161,7 +161,10 @@
     border-color: var(--accent-border);
   }
 
+  /* the droplet scales the pill, which lifts it into a layer of its own;
+     the selected pill's glass is clear, so it can safely sit above the indicator */
   .day[aria-selected='true'] .pill {
+    z-index: 2;
     color: var(--on-forest);
   }
 
