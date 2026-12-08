@@ -9,8 +9,13 @@ export interface Recognition {
   processLocally: boolean;
   onresult: ((event: { results: ArrayLike<Result> }) => void) | null;
   onend: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onstart: (() => void) | null;
+  onaudiostart: (() => void) | null;
+  onspeechstart: (() => void) | null;
   start(): void;
   stop(): void;
+  abort(): void;
 }
 
 interface RecognitionClass {
@@ -46,7 +51,11 @@ export async function canDictate(): Promise<boolean> {
   return Cloud !== undefined;
 }
 
-export async function dictate(onText: (text: string) => void, onEnd: () => void) {
+export async function dictate(
+  onText: (text: string) => void,
+  onEnd: () => void,
+  onLog: (message: string) => void
+) {
   let recognition: Recognition;
 
   if (Local) {
@@ -66,7 +75,15 @@ export async function dictate(onText: (text: string) => void, onEnd: () => void)
   recognition.onresult = ({ results }) => {
     onText(Array.from(results, (result) => result[0].transcript).join(''));
   };
-  recognition.onend = onEnd;
+  recognition.onend = () => {
+    onLog('end');
+    onEnd();
+  };
+  recognition.onerror = ({ error }) => onLog(`error: ${error}`);
+  recognition.onstart = () => onLog('start');
+  recognition.onaudiostart = () => onLog('audio start');
+  recognition.onspeechstart = () => onLog('speech start');
+  onLog(`${Local ? 'on-device' : 'cloud'} · ${lang}`);
   recognition.start();
   return recognition;
 }

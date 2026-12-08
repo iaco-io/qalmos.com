@@ -19,6 +19,7 @@
 
   let speechReady = $state(false);
   let recognition = $state<Recognition | null>(null);
+  let speechLog = $state('');
 
   $effect(() => {
     canDictate().then((ready) => (speechReady = ready));
@@ -26,12 +27,18 @@
 
   async function toggleDictation(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
     droplet(event.currentTarget);
-    if (recognition) return recognition.stop();
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
+      return;
+    }
 
+    speechLog = '';
     const before = title.trim() ? `${title.trim()} ` : '';
     recognition = await dictate(
       (text) => (title = before + text),
-      () => (recognition = null)
+      () => (recognition = null),
+      (message) => (speechLog += (speechLog ? ' → ' : '') + message)
     );
   }
 
@@ -144,6 +151,9 @@
       </button>
     {/if}
   </div>
+  {#if speechLog}
+    <p class="speech-log">{speechLog}</p>
+  {/if}
 </form>
 
 <svelte:window bind:innerWidth={viewWidth} bind:innerHeight={viewHeight} />
@@ -154,6 +164,7 @@
 
 <style>
   form {
+    position: relative;
     grid-area: input;
     display: flex;
     align-items: center;
@@ -241,6 +252,16 @@
     color: var(--text-muted);
   }
 
+  .speech-log {
+    position: absolute;
+    bottom: 100%;
+    left: var(--space-3);
+    right: var(--space-3);
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
   .listening {
     color: var(--accent);
     animation: listen 1.2s ease-in-out infinite;
@@ -254,7 +275,17 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .listening {
+    .speech-log {
+    position: absolute;
+    bottom: 100%;
+    left: var(--space-3);
+    right: var(--space-3);
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .listening {
       animation: none;
       background: var(--accent-soft);
     }
