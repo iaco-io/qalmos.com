@@ -5,13 +5,18 @@
   import { resolve } from '$app/paths';
   import MenuBar from '#lib/components/MenuBar.svelte';
   import InputBar from '#lib/components/InputBar.svelte';
+  import CalPetBar from '#lib/components/CalPetBar.svelte';
+  import TabBar from '#lib/components/TabBar.svelte';
 
   let { children }: { children: Snippet } = $props();
 
-  const showInput = $derived(page.url.pathname === resolve('/agenda'));
+  const isAgenda = $derived(page.url.pathname === resolve('/agenda'));
+
+  const FADE = 32; // px of fade below the top bar
 
   let app: HTMLElement;
   let overlap = $state(0);
+  let overlapTop = $state(0);
   let height = $state<number>();
   let offset = $state(0);
 
@@ -63,19 +68,21 @@
   });
 
   $effect(() => {
-    showInput; // measure again when the input bar appears or disappears
+    isAgenda; // measure again when the agenda bars appear or disappear
 
     const main = app.querySelector('main')!;
+    const top = app.querySelector<HTMLElement>('.top');
     const bars = [app.querySelector('form'), app.querySelector('nav')].filter((bar) => bar !== null);
 
     const measure = () => {
       const box = main.getBoundingClientRect();
-      const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((top) => top > box.top);
+      const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((y) => y > box.top);
       overlap = tops.length ? box.bottom - Math.min(...tops) : 0;
+      overlapTop = top ? top.getBoundingClientRect().bottom - box.top + FADE : 0;
     };
 
     const observer = new ResizeObserver(measure);
-    [main, ...bars].forEach((element) => observer.observe(element));
+    [main, ...bars, ...(top ? [top] : [])].forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   });
 </script>
@@ -86,13 +93,21 @@
   style:height={height ? `${height}px` : undefined}
   style:translate={offset ? `0 ${offset}px` : undefined}
   style:--overlap="{overlap}px"
+  style:--overlap-top="{overlapTop}px"
+  style:--fade="{FADE}px"
 >
+  {#if isAgenda}
+    <header class="top">
+      <CalPetBar />
+      <TabBar />
+    </header>
+  {/if}
   <main>
     <div class="content">
       {@render children()}
     </div>
   </main>
-  {#if showInput}
+  {#if isAgenda}
     <InputBar />
   {/if}
   <MenuBar />
@@ -103,8 +118,8 @@
     height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
-    grid-template-areas: 'main' 'input' 'nav';
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas: 'top' 'main' 'input' 'nav';
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
       env(safe-area-inset-left);
   }
@@ -121,14 +136,37 @@
     display: grid;
     place-items: center;
     padding: var(--space-3);
+    padding-top: max(var(--space-3), var(--overlap-top));
     padding-bottom: calc(var(--overlap) + 150px);
+  }
+
+  .top {
+    grid-area: top;
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: min(100%, calc(40rem + 2 * var(--space-2)));
+    padding: var(--space-3) var(--space-2) 0;
+    background: var(--bg);
+  }
+
+  .top::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: var(--fade);
+    background: linear-gradient(var(--bg), transparent);
+    pointer-events: none;
   }
 
   @media (min-width: 768px) {
     .app {
       grid-template-columns: auto minmax(0, 1fr);
-      grid-template-rows: 1fr auto;
+      grid-template-rows: auto 1fr auto;
       grid-template-areas:
+        'nav top'
         'nav main'
         'nav input';
     }

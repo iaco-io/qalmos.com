@@ -1,22 +1,18 @@
 <script lang="ts">
-  const FIRST_DAY = 6; // saturday
-  const CARE_DAYS = new Set([6, 0]); // saturday, sunday
+  import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekIndex } from '#lib/week.ts';
 
-  const locale = navigator.language;
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();
 
   const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(today).toLowerCase();
-  const weekdayName = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
 
-  // 4 jan 2026 is a sunday, so 4 + day gives a date on that weekday
   const weekdays = Array.from({ length: 7 }, (_, index) => {
     const day = (FIRST_DAY + index) % 7;
-    return { day, name: weekdayName.format(new Date(2026, 0, 4 + day)).toLowerCase() };
+    return { day, name: weekdayLetter(day) };
   });
 
-  const offset = (new Date(year, month, 1).getDay() - FIRST_DAY + 7) % 7;
+  const offset = weekIndex(new Date(year, month, 1));
   const length = new Date(year, month + 1, 0).getDate();
   const cells = Array.from({ length: 42 }, (_, index) => {
     const date = index - offset + 1;
