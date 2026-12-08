@@ -43,7 +43,6 @@
   .tabbar {
     display: flex;
     gap: var(--space-1);
-    padding-top: var(--space-1);
   }
 
   .day {

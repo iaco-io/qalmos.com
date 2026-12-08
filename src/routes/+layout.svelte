@@ -12,7 +12,7 @@
 
   const isAgenda = $derived(page.url.pathname === resolve('/agenda'));
 
-  const FADE = 32; // px of fade below the top bar
+  const GAP = 16; // px between the top bar and the content, at rest
 
   let app: HTMLElement;
   let overlap = $state(0);
@@ -78,7 +78,7 @@
       const box = main.getBoundingClientRect();
       const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((y) => y > box.top);
       overlap = tops.length ? box.bottom - Math.min(...tops) : 0;
-      overlapTop = top ? top.getBoundingClientRect().bottom - box.top + FADE : 0;
+      overlapTop = top ? top.getBoundingClientRect().bottom - box.top + GAP : 0;
     };
 
     const observer = new ResizeObserver(measure);
@@ -94,7 +94,6 @@
   style:translate={offset ? `0 ${offset}px` : undefined}
   style:--overlap="{overlap}px"
   style:--overlap-top="{overlapTop}px"
-  style:--fade="{FADE}px"
 >
   {#if isAgenda}
     <header class="top">
@@ -147,18 +146,8 @@
     justify-self: center;
     width: min(100%, calc(40rem + 2 * var(--space-2)));
     padding: var(--space-3) var(--space-2) 0;
-    background: var(--bg);
-  }
-
-  .top::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: var(--fade);
-    background: linear-gradient(var(--bg), transparent);
-    pointer-events: none;
+    /* solid down to the middle of the tabbar, then fades so content shows through */
+    background: linear-gradient(var(--bg) calc(100% - 1.375rem), transparent);
   }
 
   @media (min-width: 768px) {
