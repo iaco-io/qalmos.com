@@ -37,7 +37,10 @@
     const before = title.trim() ? `${title.trim()} ` : '';
     recognition = await dictate(
       (text) => (title = before + text),
-      () => (recognition = null),
+      (error) => {
+        recognition = null;
+        if (error === 'service-not-allowed') speechReady = false;
+      },
       (message) => (speechLog += (speechLog ? ' → ' : '') + message)
     );
   }

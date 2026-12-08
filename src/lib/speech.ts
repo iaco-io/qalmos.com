@@ -30,8 +30,16 @@ const browser = globalThis as {
   webkitSpeechRecognition?: RecognitionClass;
 };
 
-const lang = navigator.language;
-const options: Options = { langs: [lang], processLocally: true };
+const FALLBACK = 'en-US';
+
+// languages apple's speech recognition supports (base codes)
+const APPLE = new Set([
+  'ar', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'he', 'hi', 'hr', 'hu', 'id',
+  'it', 'ja', 'ko', 'ms', 'nb', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tr',
+  'uk', 'vi', 'yue', 'zh'
+]);
+
+const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
 
 // on-device recognition, wherever the browser can guarantee it
 const Local =
@@ -46,21 +54,39 @@ const Cloud = /iPhone/.test(navigator.userAgent)
   ? (browser.SpeechRecognition ?? browser.webkitSpeechRecognition)
   : undefined;
 
+const local = (lang: string): Options => ({ langs: [lang], processLocally: true });
+
+let lang: string | null = null;
+
+async function pickLanguage(): Promise<string | null> {
+  if (Local) {
+    for (const candidate of [...preferred, FALLBACK]) {
+      if ((await Local.available!(local(candidate))) !== 'unavailable') return candidate;
+    }
+    return null;
+  }
+  if (Cloud) {
+    return preferred.find((candidate) => APPLE.has(candidate.split('-')[0])) ?? FALLBACK;
+  }
+  return null;
+}
+
 export async function canDictate(): Promise<boolean> {
-  if (Local) return (await Local.available!(options)) !== 'unavailable';
-  return Cloud !== undefined;
+  lang = await pickLanguage();
+  return lang !== null;
 }
 
 export async function dictate(
   onText: (text: string) => void,
-  onEnd: () => void,
+  onEnd: (error?: string) => void,
   onLog: (message: string) => void
 ) {
+  if (!lang) return null;
   let recognition: Recognition;
 
   if (Local) {
     const ready =
-      (await Local.available!(options)) === 'available' || (await Local.install!(options));
+      (await Local.available!(local(lang))) === 'available' || (await Local.install!(local(lang)));
     if (!ready) return null;
     recognition = new Local();
     recognition.processLocally = true;
@@ -79,7 +105,10 @@ export async function dictate(
     onLog('end');
     onEnd();
   };
-  recognition.onerror = ({ error }) => onLog(`error: ${error}`);
+  recognition.onerror = ({ error }) => {
+    onLog(`error: ${error}`);
+    onEnd(error);
+  };
   recognition.onstart = () => onLog('start');
   recognition.onaudiostart = () => onLog('audio start');
   recognition.onspeechstart = () => onLog('speech start');
