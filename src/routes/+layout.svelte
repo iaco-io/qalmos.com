@@ -137,6 +137,10 @@
   style:--overlap="{overlap}px"
   style:--overlap-top="{overlapTop}px"
 >
+  <!-- iOS 26+ home screen apps blur whatever sits at the top edge,
+       unless an opaque fixed bar covers it -->
+  <div class="edge"></div>
+
   {#if isAgenda}
     <header class="top">
       <CalPetBar />
@@ -169,6 +173,7 @@
 
 <style>
   .app {
+    --edge: 0.75rem; /* taller than 10px, so iOS accepts it */
     height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -206,13 +211,24 @@
     padding-bottom: calc(var(--overlap) + 150px);
   }
 
+  .edge {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    width: 100%;
+    height: var(--edge);
+    background: var(--bg);
+    pointer-events: none;
+  }
+
   .top {
     grid-area: top;
     position: relative;
     z-index: 1;
     justify-self: center;
     width: min(100%, calc(40rem + 2 * var(--space-2)));
-    padding: var(--space-3) var(--space-2) 0;
+    padding: var(--edge) var(--space-2) 0;
     /* solid down to the middle of the tabbar, then fades so content shows through */
     background: linear-gradient(var(--bg) calc(100% - 1.375rem), transparent);
   }
