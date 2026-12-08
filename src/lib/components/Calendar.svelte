@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekIndex } from '#lib/week.ts';
+  import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekdayShort, weekIndex } from '#lib/week.ts';
   import { day, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
   import GlideIndicator from './GlideIndicator.svelte';
@@ -40,10 +40,6 @@
   const LOUPE = 120; // px, its size
   const ZOOM = 2.5;
   const LIFT = 32; // px between the finger and the loupe
-  // short weekday name, at most 3 letters and without dots: "thu", "jeu", "qui", "do", "tor"
-  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-  const weekdayShort = (date: Date) =>
-    weekdayFormat.format(date).replace('.', '').slice(0, 3).toLowerCase();
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
   function pick(fingerX: number, fingerY: number) {
@@ -125,7 +121,7 @@
       class:hovered={date !== null && hovered(date)}
       data-day={pickable ? date?.getDate() : undefined}
       >{date?.getDate() ?? ''}{#if date !== null && hovered(date)}<span class="letter"
-          >{weekdayShort(date)}</span
+          >{weekdayShort(date.getDay())}</span
         >{/if}</span
     >
   {/each}

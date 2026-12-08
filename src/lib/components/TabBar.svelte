@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CARE_DAYS, weekdayLetter, weekIndex } from '#lib/week.ts';
+  import { CARE_DAYS, weekdayShort, weekIndex } from '#lib/week.ts';
   import { day, sameDay, shiftDay } from '#lib/selected.svelte.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
@@ -11,7 +11,7 @@
     const start = selected.getDate() - weekIndex(selected) + shift;
     return Array.from({ length: 7 }, (_, index) => {
       const date = new Date(selected.getFullYear(), selected.getMonth(), start + index);
-      return { date, letter: weekdayLetter(date.getDay()), care: CARE_DAYS.has(date.getDay()) };
+      return { date, letter: weekdayShort(date.getDay()), care: CARE_DAYS.has(date.getDay()) };
     });
   }
 
@@ -149,7 +149,7 @@
   }
 
   .letter {
-    font-size: 0.55rem;
+    font-size: 0.65rem;
     opacity: 0.6;
   }
 

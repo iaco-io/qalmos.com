@@ -110,9 +110,11 @@
     title = '';
   }
 
+  // the keyboard key: send when there is text, otherwise return closes the keyboard
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (hasText) send();
+    else input.blur();
   }
 </script>
 
@@ -142,7 +144,7 @@
       placeholder="add a task"
       aria-label="new task"
       autocomplete="off"
-      enterkeyhint="send"
+      enterkeyhint={hasText ? 'send' : 'enter'}
     />
 
     {#if hasText && !recognition}
