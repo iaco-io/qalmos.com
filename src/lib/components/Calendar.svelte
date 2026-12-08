@@ -34,8 +34,8 @@
   // sliding the months with a finger
   const carousel = new Carousel(shiftMonth);
 
-  // a long press opens a loupe above the finger that magnifies the calendar under it;
-  // sliding moves it, and the day under the finger is picked only when the finger lifts
+  // a long press opens a loupe above the finger that magnifies what is right under the loupe
+  // (so the finger never hides it); the day in its centre is picked when the finger lifts
   const HOLD = 400; // ms
   const LOUPE = 96; // px, its size
   const ZOOM = 2;
@@ -43,7 +43,10 @@
   const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' });
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
-  function pick(x: number, y: number) {
+  function pick(fingerX: number, fingerY: number) {
+    // the loupe's centre: above the finger, kept on screen
+    const x = fingerX;
+    const y = Math.max(4, fingerY - LIFT - LOUPE) + LOUPE / 2;
     const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
     const grid = loupe?.grid ?? cell?.parentElement?.getBoundingClientRect();
     if (!grid) return;
@@ -53,6 +56,8 @@
       : null;
     loupe = { x, y, grid, hovered };
   }
+  const isHovered = (date: Date) => loupe?.hovered != null && sameDay(date, loupe.hovered);
+
   function longPress(element: HTMLElement) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start = { x: 0, y: 0 };
@@ -92,7 +97,12 @@
   }
 </script>
 
-{#snippet dates(cells: (Date | null)[], selected: (date: Date) => boolean, pickable: boolean)}
+{#snippet dates(
+  cells: (Date | null)[],
+  selected: (date: Date) => boolean,
+  pickable: boolean,
+  hovered: (date: Date) => boolean,
+)}
   {#each weekdays as { day: weekday, name } (weekday)}
     <span class="weekday" class:care={CARE_DAYS.has(weekday)}>{name}</span>
   {/each}
@@ -103,6 +113,7 @@
       class:care={CARE_DAYS.has(weekdays[index % 7].day)}
       class:today={date !== null && sameDay(date, day.today)}
       class:selected={date !== null && selected(date)}
+      class:hovered={date !== null && hovered(date)}
       data-day={pickable ? date?.getDate() : undefined}>{date?.getDate() ?? ''}</span
     >
   {/each}
@@ -114,7 +125,7 @@
     <div
       class="loupe"
       style:left="{x - LOUPE / 2}px"
-      style:top="{Math.max(4, y - LIFT - LOUPE)}px"
+      style:top="{y - LOUPE / 2}px"
       style:--size="{LOUPE}px"
       aria-hidden="true"
     >
@@ -125,7 +136,7 @@
           style:translate="{LOUPE / 2 - (x - grid.left) * ZOOM}px {LOUPE / 2 - (y - grid.top) * ZOOM}px"
           style:scale={ZOOM}
         >
-          {@render dates(months[1].cells, (date) => hovered !== null && sameDay(date, hovered), false)}
+          {@render dates(months[1].cells, () => false, false, isHovered)}
         </div>
       </div>
       <p class="label">{hovered ? dayFormat.format(hovered).toLowerCase() : ''}</p>
@@ -150,7 +161,12 @@
             <GlideIndicator {glide} circle />
           {/if}
 
-          {@render dates(cells, (date) => shift === 0 && sameDay(date, day.selected), shift === 0)}
+          {@render dates(
+            cells,
+            (date) => shift === 0 && sameDay(date, day.selected),
+            shift === 0,
+            (date) => shift === 0 && isHovered(date),
+          )}
         </div>
       </div>
     {/each}
@@ -196,9 +212,17 @@
     transform-origin: 0 0;
   }
 
-  .lens .selected {
+  /* the day that will be picked: a ring on the calendar, filled inside the loupe */
+  .hovered {
     border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+
+  .lens .hovered {
     background: var(--forest);
+    box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent);
+    color: var(--on-forest);
+    font-weight: var(--weight-regular, 400);
   }
 
   .label {
@@ -262,6 +286,7 @@
   .weekday,
   .date {
     position: relative;
+    z-index: 2;
     display: grid;
     place-items: center;
   }
