@@ -8,6 +8,17 @@ export function droplet(element: Element) {
     easing: 'ease-out'
   });
 
+  // chips keep their color for a moment, then it fades away
+  const style = getComputedStyle(element);
+  const color = style.getPropertyValue('--chip-color').trim();
+  if (color) {
+    const tint = `color-mix(in srgb, ${color} 22%, ${style.getPropertyValue('--glass').trim()})`;
+    element.animate(
+      [{ backgroundColor: tint }, { backgroundColor: tint, offset: 0.35 }, {}],
+      { duration: 1200, easing: 'ease-out' }
+    );
+  }
+
   const ring = document.createElement('span');
   Object.assign(ring.style, {
     position: 'fixed',

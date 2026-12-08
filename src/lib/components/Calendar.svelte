@@ -1,26 +1,30 @@
 <script lang="ts">
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekIndex } from '#lib/week.ts';
+  import { day, today, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
+  import { swipe } from '#lib/swipe.ts';
 
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-
-  const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(today).toLowerCase();
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short' });
 
   const weekdays = Array.from({ length: 7 }, (_, index) => {
-    const day = (FIRST_DAY + index) % 7;
-    return { day, name: weekdayLetter(day) };
+    const weekday = (FIRST_DAY + index) % 7;
+    return { day: weekday, name: weekdayLetter(weekday) };
   });
 
-  const offset = weekIndex(new Date(year, month, 1));
-  const length = new Date(year, month + 1, 0).getDate();
-  const cells = Array.from({ length: 42 }, (_, index) => {
-    const date = index - offset + 1;
-    return date >= 1 && date <= length ? date : null;
+  const year = $derived(day.selected.getFullYear());
+  const month = $derived(day.selected.getMonth());
+  const monthName = $derived(monthFormat.format(day.selected).toLowerCase());
+
+  const cells = $derived.by(() => {
+    const offset = weekIndex(new Date(year, month, 1));
+    const length = new Date(year, month + 1, 0).getDate();
+    return Array.from({ length: 42 }, (_, index) => {
+      const date = index - offset + 1;
+      return date >= 1 && date <= length ? new Date(year, month, date) : null;
+    });
   });
 </script>
 
-<div class="calendar">
+<div class="calendar" {@attach swipe(shiftMonth)}>
   <p class="title">{year} {monthName}</p>
 
   <div class="grid">
@@ -32,7 +36,9 @@
       <span
         class="date"
         class:care={CARE_DAYS.has(weekdays[index % 7].day)}
-        class:today={date === today.getDate()}>{date ?? ''}</span
+        class:today={date !== null && sameDay(date, today)}
+        class:selected={date !== null && sameDay(date, day.selected)}
+        >{date?.getDate() ?? ''}</span
       >
     {/each}
   </div>
@@ -85,9 +91,17 @@
     background: currentColor;
   }
 
-  .today {
+  .today,
+  .selected {
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--surface);
+  }
+
+  .today {
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+  }
+
+  .selected {
+    background: var(--forest);
+    color: var(--on-forest);
   }
 </style>

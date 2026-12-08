@@ -7,6 +7,8 @@
   import InputBar from '#lib/components/InputBar.svelte';
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
+  import { shiftDay } from '#lib/selected.svelte.ts';
+  import { EDGE, DISTANCE } from '#lib/swipe.ts';
 
   let { children }: { children: Snippet } = $props();
 
@@ -47,6 +49,35 @@
 
     app.addEventListener('touchmove', stopPanOutsideMain, { passive: false });
     return () => app.removeEventListener('touchmove', stopPanOutsideMain);
+  });
+
+  // on agenda, sliding in from the left or right edge changes the day
+  $effect(() => {
+    if (!isAgenda) return;
+
+    let start: { x: number; y: number; side: -1 | 1 } | null = null;
+
+    const touchStart = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.touches[0];
+      start = x < EDGE ? { x, y, side: -1 } : x > innerWidth - EDGE ? { x, y, side: 1 } : null;
+    };
+
+    const touchEnd = (event: TouchEvent) => {
+      if (!start) return;
+      const { clientX, clientY } = event.changedTouches[0];
+      const dx = clientX - start.x;
+      const dy = clientY - start.y;
+      const inward = Math.sign(dx) === -start.side;
+      if (inward && Math.abs(dx) > DISTANCE && Math.abs(dx) > Math.abs(dy)) shiftDay(start.side);
+      start = null;
+    };
+
+    window.addEventListener('touchstart', touchStart, { passive: true });
+    window.addEventListener('touchend', touchEnd);
+    return () => {
+      window.removeEventListener('touchstart', touchStart);
+      window.removeEventListener('touchend', touchEnd);
+    };
   });
 
   $effect(() => {

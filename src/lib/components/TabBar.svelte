@@ -1,39 +1,40 @@
 <script lang="ts">
   import { CARE_DAYS, weekdayLetter, weekIndex } from '#lib/week.ts';
+  import { day, today, sameDay, shiftDay } from '#lib/selected.svelte.ts';
+  import { swipe } from '#lib/swipe.ts';
   import { droplet } from '#lib/droplet.ts';
 
-  const today = new Date();
-  const todayIndex = weekIndex(today);
-
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - todayIndex + index);
-    return {
-      number: date.getDate(),
-      letter: weekdayLetter(date.getDay()),
-      care: CARE_DAYS.has(date.getDay())
-    };
+  const days = $derived.by(() => {
+    const { selected } = day;
+    const start = selected.getDate() - weekIndex(selected);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(selected.getFullYear(), selected.getMonth(), start + index);
+      return {
+        date,
+        letter: weekdayLetter(date.getDay()),
+        care: CARE_DAYS.has(date.getDay())
+      };
+    });
   });
-
-  let selected = $state(todayIndex);
 </script>
 
-<div class="tabbar" role="tablist">
-  {#each days as day, index (index)}
+<div class="tabbar" role="tablist" {@attach swipe((direction) => shiftDay(direction * 7))}>
+  {#each days as { date, letter, care } (date.getTime())}
     <button
       type="button"
       role="tab"
       class="day"
-      class:care={day.care}
-      class:today={index === todayIndex}
-      aria-selected={selected === index}
+      class:care
+      class:today={sameDay(date, today)}
+      aria-selected={sameDay(date, day.selected)}
       onclick={(event) => {
         droplet(event.currentTarget.querySelector('.pill')!);
-        selected = index;
+        day.selected = date;
       }}
     >
       <span class="pill">
-        <span class="number">{day.number}</span>
-        <span class="letter">{day.letter}</span>
+        <span class="number">{date.getDate()}</span>
+        <span class="letter">{letter}</span>
       </span>
     </button>
   {/each}
