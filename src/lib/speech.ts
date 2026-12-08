@@ -36,6 +36,9 @@ const preferred = navigator.languages?.length ? navigator.languages : [navigator
 const candidates = [...new Set([...preferred, FALLBACK])];
 const failed = new Set<string>();
 
+// errors that mean "this language doesn't work here" (safari uses service-not-allowed)
+const LANGUAGE_ERRORS = new Set(['language-not-supported', 'service-not-allowed']);
+
 // on-device recognition, wherever the browser can guarantee it
 const Local =
   browser.SpeechRecognition?.available &&
@@ -112,13 +115,13 @@ export async function dictate(
     };
     recognition.onerror = ({ error }) => {
       onLog(`error: ${error}`);
-      if (error === 'language-not-supported' && !stopped) {
+      if (LANGUAGE_ERRORS.has(error) && !stopped) {
         failed.add(lang);
         done = true;
         run(true);
         return;
       }
-      finish(retrying && error !== 'service-not-allowed' ? 'try again' : error);
+      finish(retrying ? 'try again' : error);
     };
     recognition.onstart = () => onLog('start');
     recognition.onaudiostart = () => onLog('audio start');

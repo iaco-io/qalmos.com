@@ -21,6 +21,13 @@
   let recognition = $state<Dictation | null>(null);
   let speechLog = $state('');
   let speechHint = $state('');
+  let keepKeyboard = false;
+
+  function stayFocused() {
+    if (!recognition || !keepKeyboard) return;
+    speechLog += ' → keyboard closed';
+    input.focus();
+  }
 
   $effect(() => {
     canDictate().then((ready) => (speechReady = ready));
@@ -36,12 +43,13 @@
 
     speechLog = '';
     speechHint = '';
+    keepKeyboard = document.activeElement === input;
     const before = title.trim() ? `${title.trim()} ` : '';
     recognition = await dictate(
       (text) => (title = before + text),
       (error) => {
         recognition = null;
-        if (error === 'service-not-allowed' || error === 'no-language') speechReady = false;
+        if (error === 'no-language') speechReady = false;
         if (error === 'try again') speechHint = 'try again';
       },
       (message) => (speechLog += (speechLog ? ' → ' : '') + message)
@@ -124,6 +132,7 @@
   <div class="field">
     <input
       bind:this={input}
+      onblur={stayFocused}
       bind:value={title}
       placeholder="add a task"
       aria-label="new task"
