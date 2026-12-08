@@ -47,17 +47,19 @@
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
   function pick(fingerX: number, fingerY: number) {
-    // the loupe's centre: diagonally up and to the left of the finger, kept on screen
-    // 30° off vertical: mostly up, a little to the left
+    // the loupe's centre: 30° off vertical (mostly up, a little left), even past the screen edge
     const distance = LIFT + LOUPE / 2;
-    const x = Math.max(4 + LOUPE / 2, fingerX - distance * 0.5);
-    const y = Math.max(4 + LOUPE / 2, fingerY - distance * 0.87);
-    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
+    const x = fingerX - distance * 0.5;
+    const y = fingerY - distance * 0.87;
+
+    // the day under that point, worked out from the grid (works off screen too):
+    // 7 columns, and 7 rows of which the first holds the weekday letters
     const grid = loupe?.grid ?? calendar.querySelector('[data-day]')!.parentElement!.getBoundingClientRect();
-    const { selected } = day;
-    const hovered = cell
-      ? new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day))
-      : null;
+    const column = Math.floor(((x - grid.left) / grid.width) * 7);
+    const row = Math.floor(((y - grid.top) / grid.height) * 7) - 1;
+    const inside = column >= 0 && column < 7 && row >= 0 && row < 6;
+    const hovered = inside ? months[1].cells[row * 7 + column] : null;
+
     loupe = { x, y, grid, hovered };
   }
   const isHovered = (date: Date) => loupe?.hovered != null && sameDay(date, loupe.hovered);
