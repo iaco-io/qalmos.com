@@ -1,11 +1,12 @@
+import { flushSync } from 'svelte';
 import { EDGE, DISTANCE } from './swipe.ts';
 
 // three panels side by side (previous, current, next) that follow the finger
-// and slide into place; onChange(1) / onChange(-1) runs once a slide finishes;
+// and slide into place; onChange(1) / onChange(-1) runs as soon as the finger lifts,
+// so everything else reacts at once while the panels finish sliding;
 // with edgeOnly, a drag must start at the left or right edge of the screen
 export class Carousel {
   offset = $state(0); // px the finger has dragged
-  slide = $state(0); // -1 previous, 1 next, 0 back to current
   sliding = $state(false); // animating after release
   moving = $state(false); // dragging or sliding
 
@@ -20,7 +21,7 @@ export class Carousel {
   }
 
   get translate() {
-    return `calc(${(-1 - this.slide) * 100} / 3 * 1% + ${this.offset}px)`;
+    return `calc(-100% / 3 + ${this.offset}px)`;
   }
 
   attach = (element: HTMLElement) => {
@@ -48,8 +49,17 @@ export class Carousel {
       const dragged = this.#start?.dragging;
       this.#start = null;
       if (!dragged) return;
-      this.slide = Math.abs(this.offset) > DISTANCE ? (this.offset < 0 ? 1 : -1) : 0;
-      if (this.slide === 0 && this.offset === 0) return void (this.moving = false);
+      if (this.offset === 0) return void (this.moving = false);
+      if (Math.abs(this.offset) > DISTANCE) {
+        // change now: the new current panel is the neighbour the finger dragged in,
+        // so jump the track by one panel to keep it exactly where it is on screen
+        const direction = this.offset < 0 ? 1 : -1;
+        flushSync(() => {
+          this.#onChange(direction);
+          this.offset += direction * element.clientWidth;
+        });
+        element.offsetWidth; // apply the jump before animating
+      }
       this.sliding = true;
       this.offset = 0;
     };
@@ -69,9 +79,7 @@ export class Carousel {
   // call from the track's transitionend
   settle = (event: TransitionEvent) => {
     if (event.target !== event.currentTarget || !this.sliding) return;
-    if (this.slide) this.#onChange(this.slide as -1 | 1);
     this.sliding = false;
     this.moving = false;
-    this.slide = 0;
   };
 }
