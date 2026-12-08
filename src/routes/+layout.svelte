@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../app.css';
   import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import MenuBar from '#lib/components/MenuBar.svelte';
@@ -51,6 +52,42 @@
     return () => app.removeEventListener('touchmove', stopPanOutsideMain);
   });
 
+  // block the browser's own edge swipe (history back/forward) everywhere in the app;
+  // taps that start at the edge still work
+  $effect(() => {
+    let tap: { x: number; y: number; moved: boolean } | null = null;
+
+    const touchStart = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.touches[0];
+      if (x >= EDGE && x <= innerWidth - EDGE) return;
+      event.preventDefault();
+      tap = { x, y, moved: false };
+    };
+
+    const touchMove = (event: TouchEvent) => {
+      if (!tap) return;
+      const { clientX, clientY } = event.touches[0];
+      if (Math.hypot(clientX - tap.x, clientY - tap.y) > 10) tap.moved = true;
+    };
+
+    const touchEnd = () => {
+      if (tap && !tap.moved) (document.elementFromPoint(tap.x, tap.y) as HTMLElement | null)?.click();
+      tap = null;
+    };
+
+    document.addEventListener('touchstart', touchStart, { passive: false });
+    document.addEventListener('touchmove', touchMove, { passive: true });
+    document.addEventListener('touchend', touchEnd);
+    return () => {
+      document.removeEventListener('touchstart', touchStart);
+      document.removeEventListener('touchmove', touchMove);
+      document.removeEventListener('touchend', touchEnd);
+    };
+  });
+
+  // green glow shown while sliding in from an edge
+  let glow = $state<{ side: -1 | 1; strength: number } | null>(null);
+
   // on agenda, sliding in from the left or right edge changes the day
   $effect(() => {
     if (!isAgenda) return;
@@ -62,6 +99,12 @@
       start = x < EDGE ? { x, y, side: -1 } : x > innerWidth - EDGE ? { x, y, side: 1 } : null;
     };
 
+    const touchMove = (event: TouchEvent) => {
+      if (!start) return;
+      const inward = (event.touches[0].clientX - start.x) * -start.side;
+      glow = { side: start.side, strength: Math.min(1, Math.max(0, inward / (innerWidth / 2))) };
+    };
+
     const touchEnd = (event: TouchEvent) => {
       if (!start) return;
       const { clientX, clientY } = event.changedTouches[0];
@@ -70,13 +113,23 @@
       const inward = Math.sign(dx) === -start.side;
       if (inward && Math.abs(dx) > DISTANCE && Math.abs(dx) > Math.abs(dy)) shiftDay(start.side);
       start = null;
+      glow = null;
+    };
+
+    const touchCancel = () => {
+      start = null;
+      glow = null;
     };
 
     window.addEventListener('touchstart', touchStart, { passive: true });
+    window.addEventListener('touchmove', touchMove, { passive: true });
     window.addEventListener('touchend', touchEnd);
+    window.addEventListener('touchcancel', touchCancel);
     return () => {
       window.removeEventListener('touchstart', touchStart);
+      window.removeEventListener('touchmove', touchMove);
       window.removeEventListener('touchend', touchEnd);
+      window.removeEventListener('touchcancel', touchCancel);
     };
   });
 
@@ -140,6 +193,15 @@
   {#if isAgenda}
     <InputBar />
   {/if}
+
+  {#if glow}
+    <div
+      class="glow"
+      class:right={glow.side === 1}
+      style:opacity={glow.strength * 0.6}
+      transition:fade={{ duration: 200 }}
+    ></div>
+  {/if}
   <MenuBar />
 </div>
 
@@ -168,6 +230,18 @@
     padding: var(--space-3);
     padding-top: max(var(--space-3), var(--overlap-top));
     padding-bottom: calc(var(--overlap) + 150px);
+  }
+
+  .glow {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: linear-gradient(to right, var(--accent), transparent 50%);
+    pointer-events: none;
+  }
+
+  .glow.right {
+    background: linear-gradient(to left, var(--accent), transparent 50%);
   }
 
   .top {
