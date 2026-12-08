@@ -18,7 +18,8 @@
 
     %sveltekit.head%
   </head>
-  <body data-sveltekit-preload-data="hover" ontouchstart="">
+  <!-- links replace the current history entry, so edge swipes have nowhere to go back or forward to -->
+  <body data-sveltekit-preload-data="hover" data-sveltekit-replacestate ontouchstart="">
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

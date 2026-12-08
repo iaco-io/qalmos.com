@@ -77,6 +77,20 @@
   // (for now the neighbouring days are copies of the current view)
   const carousel = new Carousel(shiftDay, { edgeOnly: true });
 
+  // links to other sites open in a new tab, so the app itself stays put
+  $effect(() => {
+    const openOutside = (event: MouseEvent) => {
+      const link = event.target instanceof Element && event.target.closest('a[href]');
+      if (link instanceof HTMLAnchorElement && link.origin !== location.origin) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+    };
+
+    document.addEventListener('click', openOutside, true);
+    return () => document.removeEventListener('click', openOutside, true);
+  });
+
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();
 
