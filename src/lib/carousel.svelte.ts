@@ -1,7 +1,8 @@
-import { DISTANCE } from './swipe.ts';
+import { EDGE, DISTANCE } from './swipe.ts';
 
 // three panels side by side (previous, current, next) that follow the finger
-// and slide into place; onChange(1) / onChange(-1) runs once a slide finishes
+// and slide into place; onChange(1) / onChange(-1) runs once a slide finishes;
+// with edgeOnly, a drag must start at the left or right edge of the screen
 export class Carousel {
   offset = $state(0); // px the finger has dragged
   slide = $state(0); // -1 previous, 1 next, 0 back to current
@@ -11,8 +12,11 @@ export class Carousel {
   #onChange: (direction: -1 | 1) => void;
   #start: { x: number; y: number; dragging: boolean } | null = null;
 
-  constructor(onChange: (direction: -1 | 1) => void) {
+  #edgeOnly: boolean;
+
+  constructor(onChange: (direction: -1 | 1) => void, { edgeOnly = false } = {}) {
     this.#onChange = onChange;
+    this.#edgeOnly = edgeOnly;
   }
 
   get translate() {
@@ -22,7 +26,8 @@ export class Carousel {
   attach = (element: HTMLElement) => {
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
-      this.#start = this.sliding ? null : { x, y, dragging: false };
+      const atEdge = x < EDGE || x > innerWidth - EDGE;
+      this.#start = this.sliding || (this.#edgeOnly && !atEdge) ? null : { x, y, dragging: false };
     };
 
     const touchMove = (event: TouchEvent) => {

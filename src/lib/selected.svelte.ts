@@ -5,9 +5,6 @@ export const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 // the day the agenda is showing (ui state only, nothing is saved)
 export const day = $state({ selected: today });
 
-// how far an edge swipe has dragged towards the previous (-1) or next (1) day
-export const edgeSwipe = $state({ progress: 0 });
-
 export const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 export function shiftDay(delta: number) {

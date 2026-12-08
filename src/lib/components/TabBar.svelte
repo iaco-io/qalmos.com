@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CARE_DAYS, weekdayLetter, weekIndex } from '#lib/week.ts';
-  import { day, today, sameDay, shiftDay, edgeSwipe } from '#lib/selected.svelte.ts';
+  import { day, today, sameDay, shiftDay } from '#lib/selected.svelte.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -42,7 +42,7 @@
           glide.follow('[aria-selected="true"] .pill', () => day.selected)}
       >
         {#if week.shift === 0}
-          <GlideIndicator {glide} nudge={edgeSwipe.progress} />
+          <GlideIndicator {glide} />
         {/if}
 
         {#each week.days as { date, letter, care } (date.getTime())}
@@ -108,6 +108,7 @@
   }
 
   .pill {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -116,16 +117,30 @@
     width: 100%;
     height: 2.75rem;
     padding-top: 0.35rem;
+    font-weight: var(--weight-light);
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  /* layers: pill glass (0) < gliding indicator (1) < numbers and letters (2),
+     so the indicator stays on top of every pill it slides over */
+  .pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     border: 1px solid transparent;
     border-radius: 999px;
     background: color-mix(in srgb, var(--glass) 25%, transparent);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
-    font-weight: var(--weight-light);
-    line-height: 1;
-    transition:
-      background 0.2s,
-      color 0.2s;
+    transition: background 0.2s;
+  }
+
+  .number,
+  .letter {
+    position: relative;
+    z-index: 2;
   }
 
   .number {
@@ -141,24 +156,27 @@
     color: var(--accent);
   }
 
-  .today .pill {
+  .today .pill::before {
     border-color: var(--accent-border);
   }
 
   .day[aria-selected='true'] .pill {
+    color: var(--on-forest);
+  }
+
+  .day[aria-selected='true'] .pill::before {
     border-color: transparent;
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    color: var(--on-forest);
   }
 
   @media (hover: hover) {
-    .day:hover .pill {
+    .day:hover .pill::before {
       background: color-mix(in srgb, var(--accent) 12%, var(--glass));
     }
 
-    .day[aria-selected='true']:hover .pill {
+    .day[aria-selected='true']:hover .pill::before {
       background: transparent;
     }
   }

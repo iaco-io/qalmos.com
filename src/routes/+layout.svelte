@@ -7,8 +7,9 @@
   import InputBar from '#lib/components/InputBar.svelte';
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
-  import { shiftDay, edgeSwipe } from '#lib/selected.svelte.ts';
-  import { EDGE, DISTANCE } from '#lib/swipe.ts';
+  import { shiftDay } from '#lib/selected.svelte.ts';
+  import { EDGE } from '#lib/swipe.ts';
+  import { Carousel } from '#lib/carousel.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
 
@@ -43,59 +44,38 @@
   // touch gestures for the whole app:
   // - only main pans; everything else stays put
   // - sideways moves that start at an edge never reach the browser (history back/forward)
-  // - on agenda, sliding in from the left or right edge changes the day
-  //   (except on the tabbar and calendar, which slide whole weeks and months)
   $effect(() => {
-    let start: { x: number; y: number; side: -1 | 1; day: boolean } | null = null;
-
-    const delta = (touch: Touch) => {
-      const dx = touch.clientX - start!.x;
-      const dy = touch.clientY - start!.y;
-      return { dx, dy, sideways: Math.abs(dx) > Math.abs(dy) };
-    };
+    let start: { x: number; y: number } | null = null;
 
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
-      const side = x < EDGE ? -1 : x > innerWidth - EDGE ? 1 : 0;
-      const onCarousel = event.target instanceof Element && event.target.closest('.tabbar, .calendar');
-      start = side ? { x, y, side, day: isAgenda && !onCarousel } : null;
+      start = x < EDGE || x > innerWidth - EDGE ? { x, y } : null;
     };
 
     const touchMove = (event: TouchEvent) => {
       const outsideMain = !(event.target instanceof Element && event.target.closest('main'));
-      const { dx, sideways } = start ? delta(event.touches[0]) : { dx: 0, sideways: false };
+      const { clientX, clientY } = event.touches[0];
+      const sideways = start && Math.abs(clientX - start.x) > Math.abs(clientY - start.y);
       if (outsideMain || sideways) event.preventDefault();
-      // the selected pill follows the finger, at half its speed, one day at most
-      if (start?.day && sideways) {
-        const inward = Math.max(0, -start.side * dx);
-        edgeSwipe.progress = start.side * Math.min(inward / (2 * DISTANCE), 1);
-      }
     };
 
-    const touchEnd = (event: TouchEvent) => {
-      if (start?.day) {
-        const { dx, sideways } = delta(event.changedTouches[0]);
-        if (sideways && Math.sign(dx) === -start.side && Math.abs(dx) > DISTANCE) shiftDay(start.side);
-      }
-      touchCancel();
-    };
-
-    const touchCancel = () => {
-      start = null;
-      edgeSwipe.progress = 0;
-    };
+    const touchEnd = () => (start = null);
 
     document.addEventListener('touchstart', touchStart, { passive: true });
     document.addEventListener('touchmove', touchMove, { passive: false });
     document.addEventListener('touchend', touchEnd);
-    document.addEventListener('touchcancel', touchCancel);
+    document.addEventListener('touchcancel', touchEnd);
     return () => {
       document.removeEventListener('touchstart', touchStart);
       document.removeEventListener('touchmove', touchMove);
       document.removeEventListener('touchend', touchEnd);
-      document.removeEventListener('touchcancel', touchCancel);
+      document.removeEventListener('touchcancel', touchEnd);
     };
   });
+
+  // on agenda, sliding main in from an edge drags the day with the finger
+  // (for now the neighbouring days are copies of the current view)
+  const carousel = new Carousel(shiftDay, { edgeOnly: true });
 
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();
@@ -149,9 +129,20 @@
       <TabBar />
     </header>
   {/if}
-  <main>
-    <div class="content">
-      {@render children()}
+  <main {@attach isAgenda && carousel.attach}>
+    <div
+      class="track"
+      class:sliding={carousel.sliding}
+      style:translate={carousel.translate}
+      ontransitionend={carousel.settle}
+    >
+      {#each [-1, 0, 1] as shift (shift)}
+        <div class="content" aria-hidden={shift !== 0} inert={shift !== 0}>
+          {#if shift === 0 || carousel.moving}
+            {@render children()}
+          {/if}
+        </div>
+      {/each}
     </div>
   </main>
   {#if isAgenda}
@@ -176,12 +167,24 @@
   main {
     grid-column: main;
     grid-row: 1 / -1;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
-  .content {
+  /* three days side by side: previous, current, next */
+  .track {
+    display: flex;
+    width: 300%;
     min-height: calc(100% + 1px);
+  }
+
+  .track.sliding {
+    transition: translate 0.3s ease-out;
+  }
+
+  .content {
+    flex: 1;
     display: grid;
     place-items: center;
     padding: var(--space-3);
