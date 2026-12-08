@@ -117,6 +117,7 @@
     width: 100%;
     height: 2.75rem;
     padding-top: 0.35rem;
+    border-radius: 999px; /* the droplet ring copies this shape */
     font-weight: var(--weight-light);
     line-height: 1;
     transition: color 0.2s;
