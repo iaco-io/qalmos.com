@@ -40,14 +40,18 @@
   const LOUPE = 120; // px, its size
   const ZOOM = 2.5;
   const LIFT = 32; // px between the finger and the loupe
-  const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' });
+  // short weekday name, at most 3 letters and without dots: "thu", "jeu", "qui", "do", "tor"
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const weekdayShort = (date: Date) =>
+    weekdayFormat.format(date).replace('.', '').slice(0, 3).toLowerCase();
   let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
 
   function pick(fingerX: number, fingerY: number) {
     // the loupe's centre: diagonally up and to the left of the finger, kept on screen
-    const shift = (LIFT + LOUPE / 2) / Math.SQRT2;
-    const x = Math.max(4 + LOUPE / 2, fingerX - shift);
-    const y = Math.max(4 + LOUPE / 2, fingerY - shift);
+    // 30° off vertical: mostly up, a little to the left
+    const distance = LIFT + LOUPE / 2;
+    const x = Math.max(4 + LOUPE / 2, fingerX - distance * 0.5);
+    const y = Math.max(4 + LOUPE / 2, fingerY - distance * 0.87);
     const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
     const grid = loupe?.grid ?? calendar.querySelector('[data-day]')!.parentElement!.getBoundingClientRect();
     const { selected } = day;
@@ -119,7 +123,7 @@
       class:hovered={date !== null && hovered(date)}
       data-day={pickable ? date?.getDate() : undefined}
       >{date?.getDate() ?? ''}{#if date !== null && hovered(date)}<span class="letter"
-          >{weekdayLetter(date.getDay())}</span
+          >{weekdayShort(date)}</span
         >{/if}</span
     >
   {/each}
@@ -145,7 +149,6 @@
           {@render dates(months[1].cells, () => false, false, isHovered)}
         </div>
       </div>
-      <p class="label">{hovered ? dayFormat.format(hovered).toLowerCase() : ''}</p>
     </div>
   {/if}
 
@@ -195,7 +198,7 @@
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
   }
 
-  /* floats above the finger: a magnified view of the calendar, the picked day below it */
+  /* floats above the finger: a magnified view of the calendar */
   .loupe {
     position: fixed;
     z-index: 20;
@@ -238,21 +241,6 @@
     box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent);
     color: var(--on-forest);
     font-weight: var(--weight-regular, 400);
-  }
-
-  .label {
-    width: max-content;
-    margin: var(--space-1) auto 0;
-    padding: 0.2rem 0.5rem;
-    border-radius: 999px;
-    background: var(--bg);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
-    font-size: 0.75rem;
-    color: var(--text);
-  }
-
-  .label:empty {
-    visibility: hidden;
   }
 
   .lens .hovered .letter {
