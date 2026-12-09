@@ -101,6 +101,11 @@ export class Carousel {
     // the distance they slide on; further events of the same gesture (its inertia) wait
     let quiet: ReturnType<typeof setTimeout> | undefined;
     let spent = false;
+    let last = 0; // the previous event's sideways delta
+    // after the fingers lift, the trackpad's momentum keeps sending ever smaller deltas
+    // for seconds; a new swipe shows up as a sudden jump in size, or a turn the other way
+    const isNewSwipe = (dx: number) =>
+      (Math.abs(dx) > Math.abs(last) * 2 && Math.abs(dx) > 8) || (Math.sign(dx) === -Math.sign(last) && Math.abs(dx) > 4);
     const wheel = (event: WheelEvent) => {
       // judged by what is under the pointer now, not by the event's target: after a slide
       // that element may have been replaced, and the browser keeps sending the gesture to
@@ -110,9 +115,12 @@ export class Carousel {
       const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
       if (Math.abs(dx) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
       event.preventDefault(); // also keeps the browser from going back or forward
+      if (spent && !this.sliding && isNewSwipe(dx)) spent = false;
+      last = dx;
       clearTimeout(quiet);
       quiet = setTimeout(() => {
         spent = false;
+        last = 0;
         if (this.moving && !this.sliding) release();
       }, 200);
       if (spent || this.sliding || !this.#canStart(event)) return;
