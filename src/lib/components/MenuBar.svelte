@@ -84,13 +84,18 @@
   nav::before {
     content: '';
     position: absolute;
-    inset: -1.5rem 0 0;
+    inset: -0.75rem 0 0;
     z-index: -1;
-    background: var(--glass);
+    /* frosted glass tinted with the page background (so it is invisible over empty space,
+       in light and dark), growing more opaque towards the bottom of the screen */
+    background: linear-gradient(
+      color-mix(in srgb, var(--bg) 55%, transparent),
+      color-mix(in srgb, var(--bg) 92%, transparent)
+    );
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
-    -webkit-mask-image: linear-gradient(transparent, black 1.5rem);
-    mask-image: linear-gradient(transparent, black 1.5rem);
+    -webkit-mask-image: linear-gradient(transparent, black 0.75rem);
+    mask-image: linear-gradient(transparent, black 0.75rem);
     pointer-events: none;
   }
 
@@ -168,6 +173,7 @@
     /* on the side the glass stays a plain panel */
     nav::before {
       inset: 0;
+      background: var(--glass);
       -webkit-mask-image: none;
       mask-image: none;
     }
