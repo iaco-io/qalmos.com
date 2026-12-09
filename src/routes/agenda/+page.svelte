@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { dayEntries, listEntries, ordinal, type Entry } from '#lib/data.svelte.ts';
+  import { dayEntries, listEntries, ordinal, problem, type Entry } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
 
   const forDay = dayEntries(() => ordinal(day.selected));
@@ -16,6 +16,10 @@
     return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
   }
 </script>
+
+{#if problem.message}
+  <p class="problem" role="alert">{problem.message}</p>
+{/if}
 
 <ul class="entries" data-empty-space>
   {#each entries as entry (entry.id)}
@@ -66,6 +70,18 @@
   .canceled .title {
     color: var(--text-muted);
     text-decoration: line-through;
+  }
+
+  .problem {
+    align-self: start;
+    max-width: 40rem;
+    margin: 0 var(--space-3) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, #c0392b 12%, transparent);
+    color: var(--text);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   .empty {

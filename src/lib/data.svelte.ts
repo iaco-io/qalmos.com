@@ -115,17 +115,47 @@ export async function hasData() {
 }
 export type FolderId = typeof FolderId.Output;
 
+// why the database isn't working, shown on screen (phones have no console to read)
+export const problem = $state({ message: '' });
+
+const describe = (error: unknown) =>
+  error instanceof Error ? `${error.name}: ${error.message}` : JSON.stringify(error);
+
 async function open() {
-  const run = createRun(createEvoluDeps());
-  const app = await run.orThrow(
-    createEvoluApp(Schema, {
-      appName: AppName.orThrow('qalmos'),
-      auth: { type: 'InstantStart' },
-      createFirstAppOwner: true,
-      transports: [] // only on this device for now: no sync yet
-    })
-  );
-  return app.current.get()!.evolu;
+  const timeout = setTimeout(() => {
+    problem.message ||= 'the database did not open within 10 s';
+  }, 10_000);
+  try {
+    const run = createRun(createEvoluDeps());
+    run.deps.evoluError.subscribe(() => {
+      const error = run.deps.evoluError.get();
+      if (error) problem.message = `evolu: ${describe(error)}`;
+    });
+    const app = await run.orThrow(
+      createEvoluApp(Schema, {
+        appName: AppName.orThrow('qalmos'),
+        auth: { type: 'InstantStart' },
+        createFirstAppOwner: true,
+        transports: [] // only on this device for now: no sync yet
+      })
+    );
+    const db = await app.current.get()!.evolu;
+    db.devicePersistence.then((persistence) => {
+      if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes';
+    });
+    return db;
+  } catch (error) {
+    problem.message = `could not open the database: ${describe(error)}`;
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+if (browser) {
+  // errors from inside the database's workers can surface only here
+  addEventListener('error', (event) => (problem.message ||= `error: ${event.message}`));
+  addEventListener('unhandledrejection', (event) => (problem.message ||= `rejection: ${describe(event.reason)}`));
 }
 
 const evolu = browser ? open() : new Promise<never>(() => {});
