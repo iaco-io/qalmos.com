@@ -39,7 +39,8 @@
     return () => off.forEach((remove) => remove());
   });
 
-  function keepFocus(event: PointerEvent) {
+  // some iPhone browsers move the focus on mousedown, others on pointerdown: both are held
+  function keepFocus(event: Event) {
     if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
   }
 
@@ -172,7 +173,7 @@
   </main>
   {#if isAgenda}
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
-    <div class="bottom" role="presentation" onpointerdown={keepFocus}>
+    <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
       <div class="days">
         {#if view.list}<FolderBar />{:else}<TabBar />{/if}
       </div>

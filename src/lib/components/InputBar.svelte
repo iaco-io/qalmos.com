@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus } from '@lucide/svelte';
+  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, Calendar, Undo2 } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
   import { inbox, add } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
@@ -122,7 +122,7 @@
     type="button"
     class="chip inbox"
     class:ready={hasText}
-    aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
+    aria-label={hasText ? 'add to inbox' : view.list ? 'back to the calendar' : `inbox, ${inboxCount} tasks`}
     onclick={(event) => {
       droplet(event.currentTarget);
       // with text it goes to the inbox; empty, it opens (or closes) the inbox list
@@ -130,10 +130,17 @@
       else view.list = view.list ? null : 'inbox';
     }}
   >
-    <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
+    <!-- inside a list (inbox, trash…) it leads back to the calendar -->
+    {#if view.list && !hasText}
+      <Calendar size={20} strokeWidth={1.5} aria-hidden="true" />
+    {:else}
+      <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
+    {/if}
     <span class="count">
       {#if hasText}
         <Undo size={16} strokeWidth={2} aria-hidden="true" />
+      {:else if view.list}
+        <Undo2 size={16} strokeWidth={2} aria-hidden="true" />
       {:else}
         <span class="number">{shownCount}</span>
       {/if}
