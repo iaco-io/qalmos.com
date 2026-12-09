@@ -16,11 +16,17 @@
   }
 
   const open = () => goto(resolve('/agenda'), { replaceState: true });
+  // if the check fails or takes too long (the database didn't open), greet anyway
   $effect(() => {
-    hasData().then((saved) => {
-      if (saved) goto(resolve('/agenda'), { replaceState: true });
-      else fresh = true;
-    });
+    const fallback = setTimeout(() => (fresh = true), 1500);
+    hasData()
+      .then((saved) => {
+        if (saved) goto(resolve('/agenda'), { replaceState: true });
+        else fresh = true;
+      })
+      .catch(() => (fresh = true))
+      .finally(() => clearTimeout(fallback));
+    return () => clearTimeout(fallback);
   });
 </script>
 

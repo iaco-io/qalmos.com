@@ -92,7 +92,7 @@
     right: 0;
     z-index: -1;
     margin: 0;
-    font-size: 5.25rem;
+    font-size: 4.75rem;
     font-weight: 100;
     /* thinner than the font's thinnest weight: a background-colored outline trims each stroke */
     -webkit-text-stroke: 0.75px var(--bg);
