@@ -118,7 +118,7 @@ export type FolderId = typeof FolderId.Output;
 // why saving isn't working, if it isn't, in words the user can act on
 export const problem = $state({ message: '' });
 
-const CANT_SAVE = "this browser can't keep qalmos's data. try opening qalmos.com in safari or chrome";
+const CANT_SAVE = 'sorry, qalmos does not work in here, try another browser';
 
 async function open() {
   try {
