@@ -1,5 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
+  import { droplet } from '#lib/droplet.ts';
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekdayShort, weekIndex } from '#lib/week.ts';
   import { day, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -79,6 +80,7 @@
       if (!matchMedia('(pointer: fine)').matches) return;
       const cell = (event.target as Element).closest<HTMLElement>('[data-day]');
       if (!cell) return;
+      droplet(cell);
       const { selected } = day;
       day.selected = new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day));
     });
