@@ -2,10 +2,36 @@
   import { on } from 'svelte/events';
   import { droplet } from '#lib/droplet.ts';
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekdayShort, weekIndex } from '#lib/week.ts';
-  import { day, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
+  import { day, sameDay } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
   import GlideIndicator from './GlideIndicator.svelte';
   import { Carousel } from '#lib/carousel.svelte.ts';
+
+  // a month calendar: shows the month of `selected` (circled), and gives back the day picked
+  // (a click with a mouse, a long press with the loupe, or a tap when `tap` is on);
+  // sliding sideways goes to the neighbouring months, through `onmonth` when given
+  let {
+    selected,
+    onpick,
+    onmonth,
+    tap = false,
+  }: {
+    selected: Date;
+    onpick: (date: Date) => void;
+    onmonth?: (delta: number) => void;
+    tap?: boolean;
+  } = $props();
+
+  // the month shown: follows `selected`, and can be slid away from it
+  let shown = $state(new Date());
+  $effect.pre(() => {
+    shown = new Date(selected.getFullYear(), selected.getMonth(), 1);
+  });
+
+  function slide(delta: number) {
+    if (onmonth) onmonth(delta);
+    else shown = new Date(shown.getFullYear(), shown.getMonth() + delta, 1);
+  }
 
   const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short' });
 
@@ -15,7 +41,7 @@
   });
 
   function monthOf(shift: number) {
-    const first = new Date(day.selected.getFullYear(), day.selected.getMonth() + shift, 1);
+    const first = new Date(shown.getFullYear(), shown.getMonth() + shift, 1);
     const year = first.getFullYear();
     const month = first.getMonth();
     const offset = weekIndex(first);
@@ -34,7 +60,7 @@
   const glide = new Glide();
 
   // sliding the months with a finger
-  const carousel = new Carousel(shiftMonth);
+  const carousel = new Carousel(slide);
 
   // a long press opens a loupe up and left of the finger that magnifies what is right under the loupe
   // (so the finger never hides it); the day in its centre is picked when the finger lifts
@@ -74,15 +100,14 @@
 
   let calendar: HTMLElement;
 
-  // with a mouse (desktop), clicking a day of the month opens it
+  // with a mouse (or any tap, when `tap` is on), clicking a day of the month picks it
   function clickToPick(grid: HTMLElement) {
     return on(grid, 'click', (event) => {
-      if (!matchMedia('(pointer: fine)').matches) return;
+      if (!tap && !matchMedia('(pointer: fine)').matches) return;
       const cell = (event.target as Element).closest<HTMLElement>('[data-day]');
       if (!cell) return;
       droplet(cell);
-      const { selected } = day;
-      day.selected = new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day));
+      onpick(new Date(shown.getFullYear(), shown.getMonth(), Number(cell.dataset.day)));
     });
   }
 
@@ -114,7 +139,7 @@
 
     const touchEnd = () => {
       clearTimeout(timer);
-      if (loupe?.hovered) day.selected = loupe.hovered;
+      if (loupe?.hovered) onpick(loupe.hovered);
       loupe = null;
     };
 
@@ -156,7 +181,7 @@
   {/each}
 {/snippet}
 
-<div class="calendar" class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
+<div class="calendar" class:tap class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
   {#if loupe}
     {@const { x, y, grid, far } = loupe}
     <div
@@ -192,7 +217,7 @@
 
         <div
           class="grid"
-          {@attach shift === 0 && glide.follow('.selected', () => day.selected)}
+          {@attach shift === 0 && glide.follow('.selected', () => [selected, shown])}
           {@attach shift === 0 && clickToPick}
         >
           {#if shift === 0}
@@ -201,7 +226,7 @@
 
           {@render dates(
             cells,
-            (date) => shift === 0 && sameDay(date, day.selected),
+            (date) => shift === 0 && sameDay(date, selected),
             shift === 0,
             (date) => shift === 0 && isHovered(date),
           )}
@@ -212,8 +237,9 @@
 </div>
 
 <style>
+  /* --scale makes a bigger calendar (in a dialog, say) */
   .calendar {
-    width: 150px;
+    width: calc(150px * var(--scale, 1));
     flex-shrink: 0;
     -webkit-user-select: none;
     user-select: none;
@@ -320,7 +346,7 @@
 
   .title {
     margin: 0 0 var(--space-1);
-    font-size: 1.15rem;
+    font-size: calc(1.15rem * var(--scale, 1));
     font-weight: var(--weight-light);
     text-align: center;
     color: color-mix(in srgb, var(--text-muted) 80%, transparent);
@@ -330,8 +356,8 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    grid-auto-rows: 1.35rem;
-    font-size: 0.7rem;
+    grid-auto-rows: calc(1.35rem * var(--scale, 1));
+    font-size: calc(0.7rem * var(--scale, 1));
     font-weight: var(--weight-light);
   }
 

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Archive, ArchiveRestore, Check, Trash2, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Trash2, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
+  import Calendar from '#lib/components/Calendar.svelte';
   import {
     dayEntries,
     listEntries,
@@ -126,18 +127,18 @@
     action();
   }
 
-  const HOLD = 500; // ms of pressing the archive button that ask to delete instead
+  const HOLD = 500; // ms of pressing a button that ask for more instead
 
-  // the entry asked about ("delete?"), shown in a dialog
-  let deleting = $state<Entry | null>(null);
+  // a question about an entry, shown in a dialog: delete it? which day?
+  let asking = $state<{ entry: Entry; what: 'delete' | 'day' } | null>(null);
   let dialog = $state<HTMLDialogElement>();
   $effect(() => {
-    if (deleting) dialog?.showModal();
+    if (asking) dialog?.showModal();
     else dialog?.close();
   });
 
-  // a long press on the archive button asks to delete; its click then doesn't archive
-  function holdToDelete(entry: Entry) {
+  // a long press on a button asks instead (and its click then does nothing)
+  function hold(entry: Entry, what: 'delete' | 'day') {
     return (button: HTMLElement) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       let held = false;
@@ -147,7 +148,7 @@
           timer = setTimeout(() => {
             held = true;
             opened = null;
-            deleting = entry;
+            asking = { entry, what };
           }, HOLD);
         }),
         on(button, 'pointerup', () => clearTimeout(timer)),
@@ -162,9 +163,9 @@
     };
   }
 
-  function confirmDelete() {
-    if (deleting) remove(deleting);
-    deleting = null;
+  function answer(action?: (entry: Entry) => unknown) {
+    if (asking && action) action(asking.entry);
+    asking = null;
   }
 
   const tomorrow = () => new Date(day.today.getFullYear(), day.today.getMonth(), day.today.getDate() + 1);
@@ -223,17 +224,18 @@
       >
         {#if view.list === 'trash'}
           <button type="button" class="untrash" aria-label="out of the trash" onclick={() => act(() => untrash(entry))}>
-            <Undo2 size={20} />
+            <TrashOff size={20} />
           </button>
         {:else}
           <button
             type="button"
             class="archive"
-            {@attach holdToDelete(entry)}
+            {@attach hold(entry, 'delete')}
             aria-label={entry.archived === null ? 'archive' : 'unarchive'}
             onclick={() => act(() => toggleArchived(entry))}
           >
             {#if entry.archived === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
+            <Trash2 class="hint" size={11} strokeWidth={2} aria-hidden="true" />
           </button>
         {/if}
         <button
@@ -243,14 +245,17 @@
           onclick={() => act(() => toggleCanceled(entry))}
         >
           <Wind size={20} />
+          <PiggyBank class="hint" size={11} strokeWidth={2} aria-hidden="true" />
         </button>
         <button
           type="button"
           class="tomorrow"
           aria-label="move to tomorrow"
+          {@attach hold(entry, 'day')}
           onclick={() => act(() => moveTo(entry, tomorrow()))}
         >
           <Tomorrow size={20} />
+          <CalendarDays class="hint" size={11} strokeWidth={2} aria-hidden="true" />
         </button>
       </span>
     </li>
@@ -259,12 +264,23 @@
   {/each}
 </ul>
 
-<dialog bind:this={dialog} class="ask" onclose={() => (deleting = null)} onclick={(event) => event.target === dialog && (deleting = null)}>
-  <p>delete?</p>
-  <div class="answers">
-    <button type="button" class="no" aria-label="back" onclick={() => (deleting = null)}><Undo2 size={20} /></button>
-    <button type="button" class="yes" aria-label="delete" onclick={confirmDelete}><Trash2 size={20} /></button>
-  </div>
+<dialog
+  bind:this={dialog}
+  class="ask"
+  onclose={() => (asking = null)}
+  onclick={(event) => event.target === dialog && answer()}
+>
+  {#if asking?.what === 'delete'}
+    <p>delete?</p>
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      <button type="button" class="yes" aria-label="delete" onclick={() => answer(remove)}><Trash2 size={20} /></button>
+    </div>
+  {:else if asking?.what === 'day'}
+    <div class="pick-day">
+      <Calendar selected={tomorrow()} tap onpick={(date) => answer((entry) => moveTo(entry, date))} />
+    </div>
+  {/if}
 </dialog>
 
 <style>
@@ -371,6 +387,10 @@
     font-weight: var(--weight-light);
   }
 
+  .pick-day {
+    --scale: 1.9;
+  }
+
   .answers {
     display: flex;
     gap: var(--space-2);
@@ -399,6 +419,22 @@
   .untrash {
     --color: var(--red);
     --tint: 18%;
+  }
+
+  /* a little icon in the corner hints at what holding the button does */
+  .actions button {
+    position: relative;
+  }
+
+  .actions :global(.hint) {
+    position: absolute;
+    right: 0.3rem;
+    bottom: 0.25rem;
+    opacity: 0.75;
+  }
+
+  .archive :global(.hint) {
+    color: color-mix(in srgb, var(--red) var(--ink), black);
   }
 
   .archive {

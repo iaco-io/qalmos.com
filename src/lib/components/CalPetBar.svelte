@@ -5,7 +5,7 @@
   import Calendar from './Calendar.svelte';
   import Pet from './Pet.svelte';
   import { droplet } from '#lib/droplet.ts';
-  import { day } from '#lib/selected.svelte.ts';
+  import { day, shiftMonth } from '#lib/selected.svelte.ts';
 
   // day of the year of the selected day, always 3 digits: 001 … 366
   const ordinal = $derived.by(() => {
@@ -26,7 +26,7 @@
 </script>
 
 <section class="calpetbar">
-  <Calendar />
+  <Calendar selected={day.selected} onpick={(date) => (day.selected = date)} onmonth={shiftMonth} />
 
   <div class="pet-side">
     <div class="pet-area">
