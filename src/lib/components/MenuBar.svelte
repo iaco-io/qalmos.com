@@ -72,14 +72,26 @@
     grid-area: nav;
     position: relative;
     display: grid;
+    isolation: isolate;
     grid-template-columns: repeat(5, 1fr);
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /* glass that reaches a little above the bar and fades in from transparent,
+     so the content scrolling under it melts into it, like at the top of the page */
+  nav::before {
+    content: '';
+    position: absolute;
+    inset: -1.5rem 0 0;
+    z-index: -1;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    -webkit-mask-image: linear-gradient(transparent, black 1.5rem);
+    mask-image: linear-gradient(transparent, black 1.5rem);
+    pointer-events: none;
   }
 
   a {
@@ -150,8 +162,14 @@
       align-content: center;
       gap: var(--space-2);
       padding: var(--space-2);
-      border-top: none;
       border-right: 1px solid var(--border);
+    }
+
+    /* on the side the glass stays a plain panel */
+    nav::before {
+      inset: 0;
+      -webkit-mask-image: none;
+      mask-image: none;
     }
 
     .label {
