@@ -207,6 +207,7 @@
   }
 
   .inbox {
+    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the tabbar pills */
     font-size: 0.85rem;
     line-height: 1;
   }
