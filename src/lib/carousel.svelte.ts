@@ -1,6 +1,24 @@
 import { flushSync } from 'svelte';
 import { on } from 'svelte/events';
 
+// temporary: with ?debug in the address, the trackpad handling reports what it sees
+export const debug = $state({ on: false, lines: [] as string[] });
+if (typeof location !== 'undefined' && location.search.includes('debug')) {
+  debug.on = true;
+  addEventListener(
+    'wheel',
+    (event) => {
+      const target = event.target as Element;
+      log(`wheel at window: dx ${Math.round(event.deltaX)} dy ${Math.round(event.deltaY)} on ${target.tagName?.toLowerCase()}.${target.className}${target.isConnected ? '' : ' (removed!)'}`);
+    },
+    { capture: true, passive: true }
+  );
+}
+function log(line: string) {
+  if (!debug.on) return;
+  debug.lines = [`${new Date().toISOString().slice(17, 23)} ${line}`, ...debug.lines].slice(0, 14);
+}
+
 const SLOP = 12; // px a finger may wander before a drag is decided
 const STEEP = 1.5; // a drag must be this many times more sideways than vertical
 
@@ -88,6 +106,7 @@ export class Carousel {
       // that element may have been replaced, and the browser keeps sending the gesture to
       // the old, removed one until the mouse moves
       if (!element.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+      log(`${element.className.split(' ')[0]}: spent ${spent} sliding ${this.sliding} moving ${this.moving} offset ${Math.round(this.offset)}`);
       const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
       if (Math.abs(dx) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
       event.preventDefault(); // also keeps the browser from going back or forward
@@ -122,6 +141,7 @@ export class Carousel {
 
   // call from the track's transitionend
   settle = (event: TransitionEvent) => {
+    if (event.target === event.currentTarget) log('settled');
     if (event.target !== event.currentTarget || !this.sliding) return;
     this.sliding = false;
     this.moving = false;
