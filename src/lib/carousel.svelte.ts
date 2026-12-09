@@ -17,12 +17,12 @@ export class Carousel {
   #onChange: (direction: -1 | 1) => void;
   #start: { x: number; y: number; dragging: boolean } | null = null;
 
-  #canStart: (event: TouchEvent) => boolean;
+  #canStart: (event: Event) => boolean;
   #distance: number;
 
   constructor(
     onChange: (direction: -1 | 1) => void,
-    { canStart = (_event: TouchEvent): boolean => true, distance = 48 } = {},
+    { canStart = (_event: Event): boolean => true, distance = 48 } = {},
   ) {
     this.#onChange = onChange;
     this.#canStart = canStart;
@@ -56,7 +56,11 @@ export class Carousel {
     const touchEnd = () => {
       const dragged = this.#start?.dragging;
       this.#start = null;
-      if (!dragged) return;
+      if (dragged) release();
+    };
+
+    // lets go of the panels: on to the neighbour past the distance, otherwise back
+    const release = () => {
       if (this.offset === 0) return void (this.moving = false);
       if (Math.abs(this.offset) > this.#distance) {
         // change now: the new current panel is the neighbour the finger dragged in,
@@ -75,7 +79,30 @@ export class Carousel {
       this.offset = 0;
     };
 
+    // trackpad (two fingers sideways) or shift + wheel: the panels follow, and once past
+    // the distance they slide on; further events of the same gesture (its inertia) wait
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    let spent = false;
+    const wheel = (event: WheelEvent) => {
+      const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+      if (Math.abs(dx) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
+      event.preventDefault(); // also keeps the browser from going back or forward
+      clearTimeout(quiet);
+      quiet = setTimeout(() => {
+        spent = false;
+        if (this.moving && !this.sliding) release();
+      }, 200);
+      if (spent || this.sliding || !this.#canStart(event)) return;
+      this.moving = true;
+      this.offset -= dx;
+      if (Math.abs(this.offset) > this.#distance) {
+        spent = true;
+        release();
+      }
+    };
+
     const off = [
+      on(element, 'wheel', wheel, { passive: false }),
       on(element, 'touchstart', touchStart, { passive: true }),
       on(element, 'touchmove', touchMove, { passive: true }),
       on(element, 'touchend', touchEnd),

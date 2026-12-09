@@ -81,7 +81,7 @@
     event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]'); // containers, not content
   // (not while a list such as the inbox is shown: it doesn't belong to a day)
   const carousel = new Carousel(shiftDay, {
-    canStart: (event) => !view.list && empty(event),
+    canStart: (event) => !view.list && (event.type === 'wheel' || empty(event as TouchEvent)),
     distance: 80
   });
 

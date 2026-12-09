@@ -91,14 +91,13 @@
   box-sizing: border-box;
 }
 
-@media (pointer: coarse) {
-  * {
-    scrollbar-width: none;
-  }
+/* no scrollbars anywhere: everything scrolls by touch, trackpad or wheel */
+* {
+  scrollbar-width: none;
+}
 
-  *::-webkit-scrollbar {
-    display: none;
-  }
+*::-webkit-scrollbar {
+  display: none;
 }
 
 html {
