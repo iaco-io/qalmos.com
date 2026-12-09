@@ -63,6 +63,11 @@
     opacity: 1;
   }
 
+  /* the ball's breathing animates its opacity, which would show it anyway */
+  .welcome:not(.fresh) .breath {
+    visibility: hidden;
+  }
+
   /* a soft circle that slowly breathes in and out */
   .breath {
     width: 7rem;

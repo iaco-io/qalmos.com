@@ -84,6 +84,10 @@ export class Carousel {
     let quiet: ReturnType<typeof setTimeout> | undefined;
     let spent = false;
     const wheel = (event: WheelEvent) => {
+      // judged by what is under the pointer now, not by the event's target: after a slide
+      // that element may have been replaced, and the browser keeps sending the gesture to
+      // the old, removed one until the mouse moves
+      if (!element.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
       const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
       if (Math.abs(dx) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
       event.preventDefault(); // also keeps the browser from going back or forward
@@ -102,7 +106,7 @@ export class Carousel {
     };
 
     const off = [
-      on(element, 'wheel', wheel, { passive: false }),
+      on(document, 'wheel', wheel, { passive: false }),
       on(element, 'touchstart', touchStart, { passive: true }),
       on(element, 'touchmove', touchMove, { passive: true }),
       on(element, 'touchend', touchEnd),

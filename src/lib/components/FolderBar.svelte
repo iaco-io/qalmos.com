@@ -48,13 +48,14 @@
 </div>
 
 <style>
-  /* scrolls sideways when the folders don't fit */
+  /* scrolls sideways when the folders don't fit; the extra room around it (taken back
+     by the negative margin) keeps the gliding pill's bounce and the droplet from being clipped */
   .folderbar {
     position: relative;
     display: flex;
     gap: var(--space-1);
-    margin: -4px 0;
-    padding: 4px 0;
+    margin: -4px calc(-1 * var(--space-2));
+    padding: 4px var(--space-2);
     overflow-x: auto;
     scrollbar-width: none;
   }
