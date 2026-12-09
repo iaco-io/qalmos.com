@@ -115,26 +115,22 @@ export async function hasData() {
 }
 export type FolderId = typeof FolderId.Output;
 
-// why the database isn't working, shown on screen (phones have no console to read)
+// why saving isn't working, if it isn't, in words the user can act on
 export const problem = $state({ message: '' });
 
-// errors nested inside other errors (as evolu's) are spelled out, with where they came from
-const describe = (error: unknown) =>
-  JSON.stringify(error, (_key, value) =>
-    value instanceof Error
-      ? { name: value.name, message: value.message, stack: value.stack?.split('\n').slice(0, 3).join(' | ') }
-      : value
-  );
+const CANT_SAVE = "this browser can't keep qalmos's data. try opening qalmos.com in safari or chrome";
 
 async function open() {
-  const timeout = setTimeout(() => {
-    problem.message ||= 'the database did not open within 10 s';
-  }, 10_000);
   try {
     const run = createRun(createEvoluDeps());
     run.deps.evoluError.subscribe(() => {
       const error = run.deps.evoluError.get();
-      if (error) problem.message = `evolu: ${describe(error)}`;
+      if (!error) return;
+      console.error(error);
+      problem.message =
+        error.type === 'OtherBuildRunningError' || error.type === 'DatabaseHeldError'
+          ? 'qalmos is open in another tab or window. close it, then reload this one'
+          : 'something went wrong with the data. close qalmos everywhere and open it again';
     });
     const app = await run.orThrow(
       createEvoluApp(Schema, {
@@ -150,17 +146,10 @@ async function open() {
     });
     return db;
   } catch (error) {
-    problem.message = `could not open the database: ${describe(error)}`;
+    console.error(error);
+    problem.message = CANT_SAVE;
     throw error;
-  } finally {
-    clearTimeout(timeout);
   }
-}
-
-if (browser) {
-  // errors from inside the database's workers can surface only here
-  addEventListener('error', (event) => (problem.message ||= `error: ${event.message}`));
-  addEventListener('unhandledrejection', (event) => (problem.message ||= `rejection: ${describe(event.reason)}`));
 }
 
 const evolu = browser ? open() : new Promise<never>(() => {});

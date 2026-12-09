@@ -73,6 +73,17 @@
 
   let calendar: HTMLElement;
 
+  // with a mouse (desktop), clicking a day of the month opens it
+  function clickToPick(grid: HTMLElement) {
+    return on(grid, 'click', (event) => {
+      if (!matchMedia('(pointer: fine)').matches) return;
+      const cell = (event.target as Element).closest<HTMLElement>('[data-day]');
+      if (!cell) return;
+      const { selected } = day;
+      day.selected = new Date(selected.getFullYear(), selected.getMonth(), Number(cell.dataset.day));
+    });
+  }
+
   // the loupe lives in <body>, above everything else on the page
   function toBody(node: HTMLElement) {
     document.body.append(node);
@@ -180,6 +191,7 @@
         <div
           class="grid"
           {@attach shift === 0 && glide.follow('.selected', () => day.selected)}
+          {@attach shift === 0 && clickToPick}
         >
           {#if shift === 0}
             <GlideIndicator {glide} circle />
@@ -361,5 +373,18 @@
 
   .selected {
     color: var(--on-forest);
+  }
+
+  /* with a mouse, the day under it looks selected, as a hint that a click opens it */
+  @media (hover: hover) and (pointer: fine) {
+    .date[data-day] {
+      cursor: pointer;
+    }
+
+    .date[data-day]:hover {
+      border-radius: 50%;
+      background: var(--forest);
+      color: var(--on-forest);
+    }
   }
 </style>

@@ -10,7 +10,7 @@
   import FolderBar from '#lib/components/FolderBar.svelte';
   import { shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
   import { on } from 'svelte/events';
-  import { Carousel, debug } from '#lib/carousel.svelte.ts';
+  import { Carousel } from '#lib/carousel.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
 
@@ -183,28 +183,9 @@
 
 
   {#if !isWelcome}<MenuBar />{/if}
-
-  {#if debug.on}
-    <pre class="debug">{debug.lines.join('\n')}</pre>
-  {/if}
 </div>
 
 <style>
-  .debug {
-    position: fixed;
-    top: 0;
-    right: 0;
-    z-index: 2000;
-    max-width: 30rem;
-    margin: 0;
-    padding: 0.5rem;
-    background: rgb(0 0 0 / 0.8);
-    color: #9f9;
-    font-size: 0.65rem;
-    white-space: pre-wrap;
-    pointer-events: none;
-  }
-
   .app {
     height: 100dvh;
     display: grid;
