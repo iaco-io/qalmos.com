@@ -19,7 +19,7 @@
 
   const actions = [
     { label: 'sleep', icon: BedDouble, color: 'var(--purple)', value: random() },
-    { label: 'food', icon: Carrot, color: 'var(--orange)', value: random() },
+    { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: random() },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: random() }
   ];
 </script>

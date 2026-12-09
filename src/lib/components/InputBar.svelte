@@ -141,8 +141,8 @@
       bind:this={input}
       onblur={stayFocused}
       bind:value={title}
-      placeholder="add a task"
-      aria-label="new task"
+      placeholder="+"
+      aria-label="type a title here"
       autocomplete="off"
       enterkeyhint="send"
     />
@@ -151,7 +151,7 @@
       <button
         type="submit"
         class="action send"
-        aria-label="add task"
+        aria-label="save it"
         onpointerdown={slideStart}
         onpointermove={slideMove}
         onpointerup={slideEnd}
@@ -165,7 +165,7 @@
         type="button"
         class="action"
         class:listening={recognition}
-        aria-label={recognition ? 'stop dictation' : 'dictate a task'}
+        aria-label={recognition ? 'stop dictation' : 'start dictation'}
         aria-pressed={recognition !== null}
         onclick={toggleDictation}
       >
