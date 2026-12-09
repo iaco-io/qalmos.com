@@ -254,6 +254,15 @@
 
   input::placeholder {
     color: var(--text-muted);
+    font-weight: var(--weight-light);
+  }
+
+  /* while empty the field shows only "+", which needs to be bigger to read;
+     sizing the whole field (not just the placeholder) keeps it centred */
+  input:placeholder-shown {
+    padding-left: 0.5rem;
+    font-size: 1.9rem;
+    line-height: 1;
   }
 
   .action {
