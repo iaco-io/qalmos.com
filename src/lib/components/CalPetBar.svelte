@@ -55,6 +55,7 @@
   .calpetbar {
     display: flex;
     gap: var(--space-1);
+    margin-bottom: var(--space-3);
   }
 
   .pet-side {

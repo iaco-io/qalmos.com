@@ -13,6 +13,7 @@
   const SIZE = 32;
   const TICK = 150; // ms
   const WANDER = 0.03; // chance per idle tick of strolling somewhere new
+  const IDLE_PACE = 3; // ticks per idle frame: standing still breathes slower than walking
 
   const clamp = (x: number) => Math.min(Math.max(Math.round(x), 0), WORLD - SIZE);
 
@@ -21,7 +22,11 @@
   let facing = $state(-1); // the drawings face left
   let frame = $state(0);
 
-  const src = $derived(target === null ? idle[frame % idle.length] : walk[frame % walk.length]);
+  const src = $derived(
+    target === null
+      ? idle[Math.floor(frame / IDLE_PACE) % idle.length]
+      : walk[frame % walk.length],
+  );
 
   function tick() {
     frame++;
