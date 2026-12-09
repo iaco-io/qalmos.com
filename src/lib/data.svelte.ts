@@ -118,8 +118,13 @@ export type FolderId = typeof FolderId.Output;
 // why the database isn't working, shown on screen (phones have no console to read)
 export const problem = $state({ message: '' });
 
+// errors nested inside other errors (as evolu's) are spelled out, with where they came from
 const describe = (error: unknown) =>
-  error instanceof Error ? `${error.name}: ${error.message}` : JSON.stringify(error);
+  JSON.stringify(error, (_key, value) =>
+    value instanceof Error
+      ? { name: value.name, message: value.message, stack: value.stack?.split('\n').slice(0, 3).join(' | ') }
+      : value
+  );
 
 async function open() {
   const timeout = setTimeout(() => {
