@@ -1,6 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Trash2, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Sun, Trash2, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
   import {
@@ -149,6 +149,7 @@
             held = true;
             opened = null;
             asking = { entry, what };
+            chosen = target(entry);
           }, HOLD);
         }),
         on(button, 'pointerup', () => clearTimeout(timer)),
@@ -163,12 +164,20 @@
     };
   }
 
+  // the day picked in the dialog, confirmed with its check button
+  let chosen = $state(new Date());
+
   function answer(action?: (entry: Entry) => unknown) {
     if (asking && action) action(asking.entry);
     asking = null;
   }
 
   const tomorrow = () => new Date(day.today.getFullYear(), day.today.getMonth(), day.today.getDate() + 1);
+
+  // where the day button sends an entry: to today, or to tomorrow when it's already today
+  const isToday = (entry: Entry) =>
+    entry.start !== null && Math.floor(entry.start / 100_000_000) === ordinal(day.today);
+  const target = (entry: Entry) => (isToday(entry) ? tomorrow() : day.today);
 </script>
 
 {#if problem.message}
@@ -250,11 +259,11 @@
         <button
           type="button"
           class="tomorrow"
-          aria-label="move to tomorrow"
+          aria-label={isToday(entry) ? 'move to tomorrow' : 'move to today'}
           {@attach hold(entry, 'day')}
-          onclick={() => act(() => moveTo(entry, tomorrow()))}
+          onclick={() => act(() => moveTo(entry, target(entry)))}
         >
-          <Tomorrow size={20} />
+          {#if isToday(entry)}<Tomorrow size={20} />{:else}<Sun size={20} />{/if}
           <CalendarDays class="hint" size={11} strokeWidth={2} aria-hidden="true" />
         </button>
       </span>
@@ -278,7 +287,13 @@
     </div>
   {:else if asking?.what === 'day'}
     <div class="pick-day">
-      <Calendar selected={tomorrow()} tap onpick={(date) => answer((entry) => moveTo(entry, date))} />
+      <Calendar selected={chosen} tap onpick={(date) => (chosen = date)} />
+    </div>
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      <button type="button" class="ok" aria-label="move to that day" onclick={() => answer((entry) => moveTo(entry, chosen))}
+        ><Check size={20} /></button
+      >
     </div>
   {/if}
 </dialog>
@@ -368,6 +383,7 @@
 
   /* the "delete?" question */
   .ask {
+    overflow: visible; /* the calendar's loupe may float past the edge */
     padding: var(--space-3) var(--space-3) var(--space-3);
     border: 1px solid var(--border);
     border-radius: 1.25rem;
@@ -393,13 +409,14 @@
 
   .answers {
     display: flex;
+    justify-content: center;
     gap: var(--space-2);
   }
 
   .answers button {
     display: grid;
     place-items: center;
-    width: 4.25rem;
+    width: 6rem;
     height: 2.75rem;
     border: none;
     border-radius: 999px;
@@ -409,6 +426,11 @@
   .no {
     background: color-mix(in srgb, var(--text-muted) 15%, var(--surface));
     color: var(--text-muted);
+  }
+
+  .ok {
+    background: color-mix(in srgb, var(--accent) var(--ink), black);
+    color: var(--surface);
   }
 
   .yes {

@@ -98,7 +98,7 @@
   }
   const isHovered = (date: Date) => loupe?.hovered != null && sameDay(date, loupe.hovered);
 
-  let calendar: HTMLElement;
+  let calendar = $state() as HTMLElement;
 
   // with a mouse (or any tap, when `tap` is on), clicking a day of the month picks it
   function clickToPick(grid: HTMLElement) {
@@ -111,11 +111,15 @@
     });
   }
 
-  // the loupe lives in <body>, above everything else on the page
-  function toBody(node: HTMLElement) {
-    document.body.append(node);
+  // the loupe lives above everything else on the page: in <body>, or in the dialog the calendar
+  // is in (a dialog sits above the whole page); it keeps the calendar's size
+  function toTop(node: HTMLElement) {
+    (calendar.closest('dialog') ?? document.body).append(node);
     return () => node.remove();
   }
+
+  // a bigger calendar needs less zoom to look the same in the loupe
+  const zoom = () => ZOOM / (Number(getComputedStyle(calendar).getPropertyValue('--scale')) || 1);
 
   function longPress(element: HTMLElement) {
     calendar = element;
@@ -185,19 +189,20 @@
   {#if loupe}
     {@const { x, y, grid, far } = loupe}
     <div
-      {@attach toBody}
+      {@attach toTop}
       class="loupe"
       style:left="{x - LOUPE / 2}px"
       style:top="{y - LOUPE / 2}px"
       style:--size="{LOUPE}px"
+      style:--scale={getComputedStyle(calendar).getPropertyValue('--scale') || 1}
       aria-hidden="true"
     >
       <div class="lens" class:far>
         <div
           class="grid"
           style:width="{grid.width}px"
-          style:translate="{LOUPE / 2 - (x - grid.left) * ZOOM}px {LOUPE / 2 - (y - grid.top) * ZOOM}px"
-          style:scale={ZOOM}
+          style:translate="{LOUPE / 2 - (x - grid.left) * zoom()}px {LOUPE / 2 - (y - grid.top) * zoom()}px"
+          style:scale={zoom()}
         >
           {@render dates(months[1].cells, () => false, false, isHovered)}
         </div>
@@ -367,6 +372,10 @@
     z-index: 2;
     display: grid;
     place-items: center;
+  }
+
+  .date {
+    border-radius: 50%; /* round, also for the droplet */
   }
 
   .weekday {

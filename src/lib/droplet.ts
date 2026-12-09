@@ -31,7 +31,7 @@ export function droplet(element: Element) {
     pointerEvents: 'none',
     zIndex: '20'
   });
-  document.body.append(ring);
+  (element.closest('dialog') ?? document.body).append(ring);
 
   ring
     .animate(
