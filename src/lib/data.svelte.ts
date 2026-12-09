@@ -48,12 +48,72 @@ const query = createQueryBuilder(Schema);
 const inboxQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select('id')
+    .select(['id', 'title', 'start', 'status'])
     .where('isDeleted', 'is not', sqliteTrue)
     .where('start', 'is', null)
     .where('folder', 'is', null)
     .where('status', '=', 'open')
+    .orderBy('createdAt')
 );
+
+export type Entry = typeof inboxQuery.Row;
+
+// entries starting on a day (YYYYDDD), in order of time and position
+const dayQuery = (oday: number) =>
+  query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(['id', 'title', 'start', 'status'])
+      .where('isDeleted', 'is not', sqliteTrue)
+      .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
+      .where('start', '<', NonNegativeInt.orThrow((oday + 1) * 100_000_000))
+      .orderBy('start')
+  );
+
+// entries in a folder, in their folder order
+const folderQuery = (folder: FolderId) =>
+  query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(['id', 'title', 'start', 'status'])
+      .where('isDeleted', 'is not', sqliteTrue)
+      .where('folder', '=', folder)
+      .orderBy('order')
+      .orderBy('createdAt')
+  );
+
+// deleted entries, newest first
+const trashQuery = query((db) =>
+  db
+    .selectFrom('agenda')
+    .select(['id', 'title', 'start', 'status'])
+    .where('isDeleted', 'is', sqliteTrue)
+    .orderBy('updatedAt', 'desc')
+);
+
+// task folders (not notebooks), in their order
+const foldersQuery = query((db) =>
+  db
+    .selectFrom('folder')
+    .select(['id', 'name'])
+    .where('isDeleted', 'is not', sqliteTrue)
+    .where('type', '=', 'folder')
+    .orderBy('order')
+    .orderBy('name')
+);
+
+export type Folder = typeof foldersQuery.Row;
+
+// anything at all saved on this device (deleted entries included)
+const anyQuery = query((db) => db.selectFrom('agenda').select('id').limit(1));
+const anyFolderQuery = query((db) => db.selectFrom('folder').select('id').limit(1));
+
+export async function hasData() {
+  const db = await evolu;
+  const [entries, folders] = await Promise.all([db.loadQuery(anyQuery), db.loadQuery(anyFolderQuery)]);
+  return entries.length > 0 || folders.length > 0;
+}
+export type FolderId = typeof FolderId.Output;
 
 async function open() {
   const run = createRun(createEvoluDeps());
@@ -82,8 +142,47 @@ if (browser) {
   });
 }
 
+/**
+ * rows of a query that stay up to date; the query may depend on reactive state
+ * (it's re-run when that changes). call it while a component initialises
+ */
+function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[0]) {
+  let rows: readonly R[] = $state.raw([]);
+  $effect(() => {
+    const current = observed();
+    let stop = () => {};
+    let gone = false;
+    evolu.then((db) => {
+      if (gone) return;
+      const update = () => (rows = db.getQueryRows(current) as readonly R[]);
+      stop = db.subscribeQuery(current)(update);
+      db.loadQuery(current).then(update);
+    });
+    return () => {
+      gone = true;
+      stop();
+    };
+  });
+  return {
+    get rows() {
+      return rows;
+    }
+  };
+}
+
+// what a list in the main area can show
+export type List = 'inbox' | 'trash' | FolderId;
+
+export const dayEntries = (oday: () => number) => live<Entry>(() => dayQuery(oday()));
+export const listEntries = (list: () => List) =>
+  live<Entry>(() => {
+    const current = list();
+    return current === 'inbox' ? inboxQuery : current === 'trash' ? trashQuery : folderQuery(current);
+  });
+export const folders = () => live<Folder>(() => foldersQuery);
+
 // a day as YYYYDDD: year, then day of the year
-const ordinal = (date: Date) => {
+export const ordinal = (date: Date) => {
   const first = new Date(date.getFullYear(), 0, 1);
   return date.getFullYear() * 1000 + Math.round((date.getTime() - first.getTime()) / 86_400_000) + 1;
 };

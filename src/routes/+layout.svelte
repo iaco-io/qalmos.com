@@ -7,13 +7,15 @@
   import InputBar from '#lib/components/InputBar.svelte';
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
-  import { shiftDay, keepToday } from '#lib/selected.svelte.ts';
+  import FolderBar from '#lib/components/FolderBar.svelte';
+  import { shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
   import { on } from 'svelte/events';
   import { Carousel } from '#lib/carousel.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
 
   const isAgenda = $derived(page.url.pathname === resolve('/agenda'));
+  const isWelcome = $derived(page.url.pathname === resolve('/'));
 
   const GAP = 16; // px between the top bar and the content, at rest
 
@@ -36,6 +38,10 @@
     const off = [on(viewport, 'resize', fit), on(viewport, 'scroll', fit)];
     return () => off.forEach((remove) => remove());
   });
+
+  function keepFocus(event: PointerEvent) {
+    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+  }
 
   const EDGE = 27; // px from the screen edges where the browser's own back/forward swipe starts
 
@@ -72,8 +78,12 @@
   // anything placed inside the page keeps its own touches (and swipes) to itself.
   // (for now the neighbouring days are copies of the current view)
   const empty = (event: TouchEvent) =>
-    event.target instanceof Element && event.target.matches('main, .track, .content');
-  const carousel = new Carousel(shiftDay, { canStart: empty, distance: 80 });
+    event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]'); // containers, not content
+  // (not while a list such as the inbox is shown: it doesn't belong to a day)
+  const carousel = new Carousel(shiftDay, {
+    canStart: (event) => !view.list && empty(event),
+    distance: 80
+  });
 
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
@@ -161,14 +171,17 @@
     </div>
   </main>
   {#if isAgenda}
-    <div class="bottom">
-      <div class="days"><TabBar /></div>
+    <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
+    <div class="bottom" role="presentation" onpointerdown={keepFocus}>
+      <div class="days">
+        {#if view.list}<FolderBar />{:else}<TabBar />{/if}
+      </div>
       <InputBar />
     </div>
   {/if}
 
 
-  <MenuBar />
+  {#if !isWelcome}<MenuBar />{/if}
 </div>
 
 <style>

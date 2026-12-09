@@ -1,9 +1,13 @@
 import { on } from 'svelte/events';
+import type { List } from './data.svelte.ts';
 
 function startOfToday() {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
+
+// the list the agenda shows instead of a day (inbox, trash, a folder), or none
+export const view = $state<{ list: List | null }>({ list: null });
 
 // today, and the day the agenda is showing (ui state only, nothing is saved)
 export const day = $state({ today: startOfToday(), selected: startOfToday() });

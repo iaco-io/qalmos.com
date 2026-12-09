@@ -20,8 +20,8 @@ export class Glide {
         const outer = container.getBoundingClientRect();
         const inner = target.getBoundingClientRect();
         this.animate = animate;
-        this.x = inner.left - outer.left - container.clientLeft;
-        this.y = inner.top - outer.top - container.clientTop;
+        this.x = inner.left - outer.left - container.clientLeft + container.scrollLeft;
+        this.y = inner.top - outer.top - container.clientTop + container.scrollTop;
         this.width = inner.width;
         this.height = inner.height;
       };

@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { Inbox, Trash2 } from '@lucide/svelte';
+  import { folders, type List } from '#lib/data.svelte.ts';
+  import { view } from '#lib/selected.svelte.ts';
+  import { droplet } from '#lib/droplet.ts';
+  import { Glide } from '#lib/glide.svelte.ts';
+  import GlideIndicator from './GlideIndicator.svelte';
+
+  // in place of the week while a list is shown: inbox, trash, then the task folders
+  const all = folders();
+  const glide = new Glide();
+
+  function pick(event: MouseEvent & { currentTarget: HTMLButtonElement }, list: List) {
+    droplet(event.currentTarget.querySelector('.pill')!);
+    view.list = list;
+  }
+</script>
+
+{#snippet tab(list: List, label: string, icon?: typeof Inbox)}
+  <button
+    type="button"
+    role="tab"
+    class="tab"
+    aria-selected={view.list === list}
+    onclick={(event) => pick(event, list)}
+  >
+    <span class="pill">
+      {#if icon}
+        {@const Icon = icon}
+        <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+      {/if}
+      <span class="label">{label}</span>
+    </span>
+  </button>
+{/snippet}
+
+<div
+  class="folderbar"
+  role="tablist"
+  {@attach glide.follow('[aria-selected="true"] .pill', () => view.list)}
+>
+  <GlideIndicator {glide} />
+  {@render tab('inbox', 'inbox', Inbox)}
+  {@render tab('trash', 'trash', Trash2)}
+  {#each all.rows as folder (folder.id)}
+    {@render tab(folder.id, folder.name ?? '')}
+  {/each}
+</div>
+
+<style>
+  /* scrolls sideways when the folders don't fit */
+  .folderbar {
+    position: relative;
+    display: flex;
+    gap: var(--space-1);
+    margin: -4px 0;
+    padding: 4px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    position: relative;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: color-mix(in srgb, var(--text) 75%, transparent);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.25rem;
+    padding: 0 var(--space-3);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: var(--weight-light);
+    transition: color 0.2s;
+  }
+
+  /* layers as in the tabbar: glass (0) < gliding indicator (1) < label (2) */
+  .pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--glass) 25%, transparent);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .pill > :global(*) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .tab[aria-selected='true'] .pill {
+    z-index: 2;
+    color: var(--on-forest);
+  }
+
+  .tab[aria-selected='true'] .pill::before {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+</style>

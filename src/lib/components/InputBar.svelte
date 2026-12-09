@@ -2,7 +2,7 @@
   import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
   import { inbox, add } from '#lib/data.svelte.ts';
-  import { day } from '#lib/selected.svelte.ts';
+  import { day, view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
 
@@ -102,12 +102,6 @@
   const shownCount = $derived(Math.min(inboxCount, 99));
   const hasText = $derived(title.trim() !== '');
 
-  function keepFocus(event: PointerEvent) {
-    if (event.target instanceof Element && event.target.closest('button')) {
-      event.preventDefault();
-    }
-  }
-
   // without a day it goes to the inbox; the arrow and the keyboard's send key save it
   // on the day shown (whole day), sliding the arrow saves it at the chosen time
   function send(on?: Date, time?: number) {
@@ -123,7 +117,7 @@
   }
 </script>
 
-<form onsubmit={submit} onpointerdown={keepFocus}>
+<form onsubmit={submit}>
   <button
     type="button"
     class="chip inbox"
@@ -131,7 +125,9 @@
     aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
     onclick={(event) => {
       droplet(event.currentTarget);
+      // with text it goes to the inbox; empty, it opens (or closes) the inbox list
       if (hasText) send();
+      else view.list = view.list ? null : 'inbox';
     }}
   >
     <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
