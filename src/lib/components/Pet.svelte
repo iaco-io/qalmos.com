@@ -14,6 +14,7 @@
   const TICK = 150; // ms
   const WANDER = 0.03; // chance per idle tick of strolling somewhere new
   const IDLE_PACE = 3; // ticks per idle frame: standing still breathes slower than walking
+  const IDLE_MAX = 4000 / TICK; // it never stands still for more than 4 s
 
   const clamp = (x: number) => Math.min(Math.max(Math.round(x), 0), WORLD - SIZE);
 
@@ -21,6 +22,7 @@
   let target = $state<number | null>(null);
   let facing = $state(-1); // the drawings face left
   let frame = $state(0);
+  let still = 0; // ticks spent standing still
 
   const src = $derived(
     target === null
@@ -31,7 +33,10 @@
   function tick() {
     frame++;
     if (target === null) {
-      if (Math.random() < WANDER) target = clamp(Math.random() * WORLD);
+      if (++still >= IDLE_MAX || Math.random() < WANDER) {
+        target = clamp(Math.random() * WORLD);
+        still = 0;
+      }
     } else if (x === target) {
       target = null;
     } else {
