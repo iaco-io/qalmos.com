@@ -2,6 +2,7 @@
   import { BedDouble, Carrot } from '@lucide/svelte';
   import Muscle from '#lib/icons/Muscle.svelte';
   import Calendar from './Calendar.svelte';
+  import Pet from './Pet.svelte';
   import { droplet } from '#lib/droplet.ts';
   import { day } from '#lib/selected.svelte.ts';
 
@@ -30,7 +31,7 @@
     <div class="pet-area">
       <!-- behind the pet, at the top centre of the area above the line -->
       <p class="ordinal" aria-label="day {Number(ordinal)} of the year">{ordinal}</p>
-      <div class="pet"></div>
+      <div class="pet"><Pet /></div>
     </div>
     <hr />
     <div class="actions">
