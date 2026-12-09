@@ -102,7 +102,7 @@
     padding: 0;
     border: none;
     background: none;
-    color: var(--text);
+    color: color-mix(in srgb, var(--text) 75%, transparent); /* a little softer than body text */
     font: inherit;
     cursor: pointer;
   }
@@ -115,8 +115,8 @@
     justify-content: center;
     gap: 0.15rem;
     width: 100%;
-    height: 2.75rem;
-    padding-top: 0.35rem;
+    height: 2.25rem;
+    padding-top: 0.2rem;
     border-radius: 999px; /* the droplet ring copies this shape */
     font-weight: var(--weight-light);
     line-height: 1;
@@ -154,7 +154,7 @@
   }
 
   .care .pill {
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) 75%, transparent);
   }
 
   .today .pill::before {

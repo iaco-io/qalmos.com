@@ -73,7 +73,7 @@
   // (for now the neighbouring days are copies of the current view)
   const empty = (event: TouchEvent) =>
     event.target instanceof Element && event.target.matches('main, .track, .content');
-  const carousel = new Carousel(shiftDay, { canStart: empty });
+  const carousel = new Carousel(shiftDay, { canStart: empty, distance: 0.3 }); // a third of the way across
 
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
@@ -111,7 +111,7 @@
 
     const main = app.querySelector('main')!;
     const top = app.querySelector<HTMLElement>('.top');
-    const bars = [app.querySelector('form'), app.querySelector('nav')].filter((bar) => bar !== null);
+    const bars = [app.querySelector('.bottom'), app.querySelector('nav')].filter((bar) => bar !== null);
 
     const measure = () => {
       const box = main.getBoundingClientRect();
@@ -142,7 +142,6 @@
   {#if isAgenda}
     <header class="top">
       <CalPetBar />
-      <TabBar />
     </header>
   {/if}
   <main {@attach isAgenda && carousel.attach}>
@@ -162,7 +161,10 @@
     </div>
   </main>
   {#if isAgenda}
-    <InputBar />
+    <div class="bottom">
+      <div class="days"><TabBar /></div>
+      <InputBar />
+    </div>
   {/if}
 
 
@@ -228,8 +230,21 @@
     justify-self: center;
     width: min(100%, calc(40rem + 2 * var(--space-2)));
     padding: 4px var(--space-2) 0;
-    /* solid down to the middle of the tabbar, then fades so content shows through */
-    background: linear-gradient(var(--bg) calc(100% - 1.375rem), transparent);
+    /* solid, then fades over its last bit so content shows through */
+    background: linear-gradient(var(--bg) calc(100% - var(--space-3)), transparent);
+  }
+
+  /* the week of days sits right above the input bar */
+  .bottom {
+    grid-area: input;
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: min(100%, calc(40rem + 2 * var(--space-3)));
+  }
+
+  .days {
+    padding: 0 var(--space-3);
   }
 
   @media (min-width: 768px) {
