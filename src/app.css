@@ -43,6 +43,10 @@
   /* action colors */
   --purple: #8a6fc4;
   --orange: #d9822b;
+  --red: #c0392b;
+  --blue: #3a7bbf;
+  --yellow: #f5cf4a;
+  --ink: 70%; /* how much of a colour an icon on its own tint keeps (the rest darkens it) */
   --green: #4b9a6a;
 
   /* glass */
@@ -79,6 +83,10 @@
     --on-forest: #cfe9e1;
     --purple: #b4a2e6;
     --orange: #f0a35c;
+    --red: #e57366;
+    --blue: #7fb2e5;
+    --yellow: #e8c25a;
+    --ink: 100%;
     --green: #7cc596;
     --glass: rgb(30 30 30 / 0.55);
     --glass-accent: rgb(28 58 50 / 0.6);

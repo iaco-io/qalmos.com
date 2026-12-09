@@ -1,7 +1,18 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Check, Undo2 } from '@lucide/svelte';
-  import { dayEntries, listEntries, ordinal, problem, toggleDone, type Entry } from '#lib/data.svelte.ts';
+  import { Check, Trash2, Undo2, Wind, X } from '@lucide/svelte';
+  import Tomorrow from '#lib/icons/Tomorrow.svelte';
+  import {
+    dayEntries,
+    listEntries,
+    moveTo,
+    ordinal,
+    problem,
+    remove,
+    toggleCanceled,
+    toggleDone,
+    type Entry
+  } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
 
   const forDay = dayEntries(() => ordinal(day.selected));
@@ -19,33 +30,44 @@
   }
 
   const SLOP = 10; // px before a move counts as a swipe (or a scroll)
-  const ENOUGH = 60; // px of swipe that toggle the entry on release
+  const ENOUGH = 60; // px of swipe to the right that toggle the entry on release
+  const ACTIONS = 3 * 60; // px of the buttons a swipe to the left reveals
 
-  // the entry being swiped, and how far
+  // the entry being swiped, and where it is (right: towards done; left: showing the buttons)
   let swipe = $state<{ entry: Entry; dx: number } | null>(null);
+  // the entry whose buttons stay shown
+  let opened = $state<string | null>(null);
 
-  // swiping an entry to the right fills it; far enough, it toggles done ↔ open on release
-  function swipeToToggle(entry: Entry) {
+  function swipeable(entry: Entry) {
     return (element: HTMLElement) => {
-      let start: { x: number; y: number } | null = null;
+      let start: { x: number; y: number; from: number; button: boolean } | null = null;
 
       const finish = () => {
-        if (swipe && swipe.dx >= ENOUGH) toggleDone(entry);
+        if (swipe) {
+          if (swipe.dx >= ENOUGH) toggleDone(entry);
+          opened = swipe.dx < -ACTIONS / 2 ? entry.id : null;
+        } else if (start && !start.button && opened === entry.id) opened = null; // a tap closes the buttons
         start = null;
         swipe = null;
       };
 
       const off = [
-        on(element, 'pointerdown', (event) => (start = { x: event.clientX, y: event.clientY })),
+        on(element, 'pointerdown', (event) => {
+          const button = !!(event.target as Element).closest('.actions');
+          if (button && opened !== entry.id) return;
+          start = { x: event.clientX, y: event.clientY, from: opened === entry.id ? -ACTIONS : 0, button };
+        }),
         on(element, 'pointermove', (event) => {
           if (!start) return;
-          const dx = event.clientX - start.x;
+          const moved = event.clientX - start.x;
           if (!swipe) {
-            if (Math.abs(event.clientY - start.y) > SLOP || dx < -SLOP) return void (start = null); // not a swipe
-            if (dx < SLOP) return;
+            if (Math.abs(event.clientY - start.y) > SLOP) return void (start = null); // a scroll
+            if (Math.abs(moved) < SLOP) return;
             element.setPointerCapture(event.pointerId);
           }
-          swipe = { entry, dx: Math.max(0, dx) };
+          // from the open buttons, it only goes back to rest
+          const dx = Math.max(start.from + moved, -ACTIONS * 1.15);
+          swipe = { entry, dx: start.from < 0 ? Math.min(dx, 0) : dx };
         }),
         on(element, 'pointerup', finish),
         on(element, 'pointercancel', () => {
@@ -57,7 +79,24 @@
     };
   }
 
-  const swiped = (entry: Entry) => (swipe?.entry.id === entry.id ? swipe.dx : 0);
+  // where an entry sits now
+  const offset = (entry: Entry) =>
+    swipe?.entry.id === entry.id ? swipe.dx : opened === entry.id ? -ACTIONS : 0;
+
+  // a tap anywhere else closes the buttons
+  $effect(() => {
+    if (!opened) return;
+    return on(document, 'pointerdown', (event) => {
+      if (!(event.target as Element).closest(`[data-id="${opened}"]`)) opened = null;
+    });
+  });
+
+  function act(action: () => unknown) {
+    opened = null;
+    action();
+  }
+
+  const tomorrow = () => new Date(day.today.getFullYear(), day.today.getMonth(), day.today.getDate() + 1);
 </script>
 
 {#if problem.message}
@@ -70,26 +109,64 @@
       class="entry"
       class:done={entry.status === 'done'}
       class:canceled={entry.status === 'canceled'}
-      {@attach swipeToToggle(entry)}
+      data-id={entry.id}
+      {@attach swipeable(entry)}
     >
       <span
         class="fill"
-        class:moving={swiped(entry) > 0}
-        style:width="{swiped(entry)}px"
-        style:opacity={Math.min(swiped(entry) / ENOUGH, 1)}
+        class:moving={swipe?.entry.id === entry.id}
+        style:width="{Math.max(offset(entry), 0)}px"
+        style:opacity={Math.min(Math.max(offset(entry), 0) / ENOUGH, 1)}
       >
         <span
           class="mark"
-          class:enough={swiped(entry) >= ENOUGH}
-          style:scale={0.3 + 0.7 * Math.min(swiped(entry) / ENOUGH, 1)}
+          class:enough={offset(entry) >= ENOUGH}
+          style:scale={0.3 + 0.7 * Math.min(Math.max(offset(entry), 0) / ENOUGH, 1)}
         >
-          {#if entry.status === 'done'}<Undo2 size={16} />{:else}<Check size={16} />{/if}
+          {#if entry.status === 'open'}<Check size={16} />{:else}<Undo2 size={16} />{/if}
         </span>
       </span>
-      <span class="content" class:moving={swiped(entry) > 0} style:translate="{swiped(entry)}px 0">
-        {#if entry.status === 'done'}<Check class="check" size={16} aria-label="done" />{/if}
+      <span
+        class="content"
+        class:moving={swipe?.entry.id === entry.id}
+        style:translate="{Math.max(offset(entry), 0)}px 0"
+      >
+        <button
+          type="button"
+          class="status"
+          aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
+          onclick={() => toggleCanceled(entry)}
+        >
+          {#if entry.status === 'done'}<Check size={16} />{:else if entry.status === 'canceled'}<X size={16} />{/if}
+        </button>
         {#if time(entry)}<span class="time">{time(entry)}</span>{/if}
         <span class="title">{entry.title}</span>
+      </span>
+      <span
+        class="actions"
+        class:moving={swipe?.entry.id === entry.id}
+        style:translate="{ACTIONS + Math.min(offset(entry), 0)}px 0"
+        inert={offset(entry) >= 0}
+      >
+        <button type="button" class="delete" aria-label="delete" onclick={() => act(() => remove(entry))}>
+          <Trash2 size={20} />
+        </button>
+        <button
+          type="button"
+          class="cancel"
+          aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
+          onclick={() => act(() => toggleCanceled(entry))}
+        >
+          <Wind size={20} />
+        </button>
+        <button
+          type="button"
+          class="tomorrow"
+          aria-label="move to tomorrow"
+          onclick={() => act(() => moveTo(entry, tomorrow()))}
+        >
+          <Tomorrow size={20} />
+        </button>
       </span>
     </li>
   {:else}
@@ -157,6 +234,70 @@
     transition: color 0.15s; /* grows with the swipe, full size once far enough */
   }
 
+  /* the buttons a swipe to the left brings in from the right */
+  .actions {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    width: 180px; /* ACTIONS */
+    transition: translate 0.25s ease-out;
+  }
+
+  .actions button {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: color-mix(in srgb, var(--back, var(--color)) var(--tint, 14%), var(--bg));
+    color: color-mix(in srgb, var(--color) var(--button-ink, var(--ink)), black);
+    cursor: pointer;
+  }
+
+  .actions.moving {
+    transition: none;
+  }
+
+  .delete {
+    --color: var(--red);
+  }
+
+  .cancel {
+    --color: var(--blue);
+    --tint: 24%;
+  }
+
+  .tomorrow {
+    --color: var(--orange);
+    --back: var(--yellow); /* an orange sun on a yellow sky */
+    --tint: 45%;
+    --button-ink: max(var(--ink), 85%); /* orange darkens badly: only as much as needed */
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .actions button:hover {
+      background: color-mix(in srgb, var(--back, var(--color)) calc(var(--tint, 14%) + 10%), var(--bg));
+    }
+  }
+
+  /* the status at the start: tapping it cancels (or reopens) the entry */
+  .status {
+    flex-shrink: 0;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .canceled .status {
+    color: var(--red);
+  }
+
   /* a done entry keeps the green from the side, and its check */
   .entry.done {
     background:
@@ -164,10 +305,10 @@
       color-mix(in srgb, var(--glass) 25%, transparent);
   }
 
-  .content :global(.check) {
-    flex-shrink: 0;
-    align-self: center;
-    color: var(--accent);
+  .entry.canceled {
+    background:
+      linear-gradient(to right, color-mix(in srgb, var(--red) 18%, transparent), transparent 6rem),
+      color-mix(in srgb, var(--glass) 25%, transparent);
   }
 
   .mark.enough {

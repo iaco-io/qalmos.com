@@ -48,7 +48,7 @@ const query = createQueryBuilder(Schema);
 const inboxQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'status'])
+    .select(['id', 'title', 'start', 'end', 'status'])
     .where('isDeleted', 'is not', sqliteTrue)
     .where('start', 'is', null)
     .where('folder', 'is', null)
@@ -63,7 +63,7 @@ const dayQuery = (oday: number) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'status'])
+      .select(['id', 'title', 'start', 'end', 'status'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
       .where('start', '<', NonNegativeInt.orThrow((oday + 1) * 100_000_000))
@@ -75,7 +75,7 @@ const folderQuery = (folder: FolderId) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'status'])
+      .select(['id', 'title', 'start', 'end', 'status'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('folder', '=', folder)
       .orderBy('order')
@@ -86,7 +86,7 @@ const folderQuery = (folder: FolderId) =>
 const trashQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'status'])
+    .select(['id', 'title', 'start', 'end', 'status'])
     .where('isDeleted', 'is', sqliteTrue)
     .orderBy('updatedAt', 'desc')
 );
@@ -226,7 +226,29 @@ export async function add(title: string, on?: Date, time = 0) {
   });
 }
 
-// done ↔ open
+// open → done; done or canceled → open
 export async function toggleDone(entry: Entry) {
-  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'done' ? 'open' : 'done' });
+  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'open' ? 'done' : 'open' });
+}
+
+// canceled ↔ open
+export async function toggleCanceled(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'canceled' ? 'open' : 'canceled' });
+}
+
+// to the trash
+export async function remove(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, isDeleted: sqliteTrue });
+}
+
+// onto another day, keeping its time and position (an entry without a day lands on the whole day)
+export async function moveTo(entry: Entry, on: Date) {
+  const oday = ordinal(on);
+  const start = oday * 100_000_000 + ((entry.start ?? 0) % 100_000_000);
+  const end = entry.end === null ? null : oday * 10_000 + (entry.end % 10_000);
+  (await evolu).update('agenda', {
+    id: entry.id,
+    start: NonNegativeInt.orThrow(start),
+    end: end === null ? null : NonNegativeInt.orThrow(end)
+  });
 }
