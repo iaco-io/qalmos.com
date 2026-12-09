@@ -245,6 +245,7 @@
 
   .days {
     padding: 0 var(--space-3);
+    margin-bottom: var(--space-1);
   }
 
   @media (min-width: 768px) {
