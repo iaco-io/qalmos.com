@@ -80,7 +80,6 @@
     /* the largest square that keeps the bar as short as the calendar */
     width: 130px;
     height: 130px;
-    border: 1.5px solid var(--accent);
   }
 
   .ordinal {
