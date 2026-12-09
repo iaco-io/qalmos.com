@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { BedDouble, Carrot } from '@lucide/svelte';
+  import { Carrot } from '@lucide/svelte';
   import Muscle from '#lib/icons/Muscle.svelte';
+  import Sleep from '#lib/icons/Sleep.svelte';
   import Calendar from './Calendar.svelte';
   import Pet from './Pet.svelte';
   import { droplet } from '#lib/droplet.ts';
@@ -18,7 +19,7 @@
   const random = () => 100 + Math.floor(Math.random() * 900);
 
   const actions = [
-    { label: 'sleep', icon: BedDouble, color: 'var(--purple)', value: random() },
+    { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: random() },
     { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: random() },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: random() }
   ];
