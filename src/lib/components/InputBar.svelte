@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, Calendar, Undo2 } from '@lucide/svelte';
+  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2 } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
   import { inbox, add } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
@@ -132,7 +132,7 @@
   >
     <!-- inside a list (inbox, trash…) it leads back to the calendar -->
     {#if view.list && !hasText}
-      <Calendar size={20} strokeWidth={1.5} aria-hidden="true" />
+      <CalendarDays size={20} strokeWidth={1.5} aria-hidden="true" />
     {:else}
       <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
     {/if}
