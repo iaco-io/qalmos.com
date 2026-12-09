@@ -1,6 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Archive, ArchiveRestore, Check, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, Check, Trash2, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import {
     dayEntries,
@@ -8,7 +8,9 @@
     moveTo,
     ordinal,
     problem,
+    remove,
     toggleArchived,
+    untrash,
     toggleCanceled,
     toggleDone,
     type Entry
@@ -124,6 +126,47 @@
     action();
   }
 
+  const HOLD = 500; // ms of pressing the archive button that ask to delete instead
+
+  // the entry asked about ("delete?"), shown in a dialog
+  let deleting = $state<Entry | null>(null);
+  let dialog = $state<HTMLDialogElement>();
+  $effect(() => {
+    if (deleting) dialog?.showModal();
+    else dialog?.close();
+  });
+
+  // a long press on the archive button asks to delete; its click then doesn't archive
+  function holdToDelete(entry: Entry) {
+    return (button: HTMLElement) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let held = false;
+      const off = [
+        on(button, 'pointerdown', () => {
+          held = false;
+          timer = setTimeout(() => {
+            held = true;
+            opened = null;
+            deleting = entry;
+          }, HOLD);
+        }),
+        on(button, 'pointerup', () => clearTimeout(timer)),
+        on(button, 'pointerleave', () => clearTimeout(timer)),
+        on(button, 'contextmenu', (event) => event.preventDefault()),
+        on(button, 'click', (event) => held && event.stopImmediatePropagation(), { capture: true })
+      ];
+      return () => {
+        clearTimeout(timer);
+        off.forEach((stop) => stop());
+      };
+    };
+  }
+
+  function confirmDelete() {
+    if (deleting) remove(deleting);
+    deleting = null;
+  }
+
   const tomorrow = () => new Date(day.today.getFullYear(), day.today.getMonth(), day.today.getDate() + 1);
 </script>
 
@@ -178,14 +221,21 @@
         style:translate="{ACTIONS + Math.min(offset(entry), 0)}px 0"
         inert={offset(entry) >= 0}
       >
-        <button
-          type="button"
-          class="archive"
-          aria-label={entry.archived === null ? 'archive' : 'unarchive'}
-          onclick={() => act(() => toggleArchived(entry))}
-        >
-          {#if entry.archived === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
-        </button>
+        {#if view.list === 'trash'}
+          <button type="button" class="untrash" aria-label="out of the trash" onclick={() => act(() => untrash(entry))}>
+            <Undo2 size={20} />
+          </button>
+        {:else}
+          <button
+            type="button"
+            class="archive"
+            {@attach holdToDelete(entry)}
+            aria-label={entry.archived === null ? 'archive' : 'unarchive'}
+            onclick={() => act(() => toggleArchived(entry))}
+          >
+            {#if entry.archived === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
+          </button>
+        {/if}
         <button
           type="button"
           class="cancel"
@@ -208,6 +258,14 @@
     <li class="empty">nothing here</li>
   {/each}
 </ul>
+
+<dialog bind:this={dialog} class="ask" onclose={() => (deleting = null)} onclick={(event) => event.target === dialog && (deleting = null)}>
+  <p>delete?</p>
+  <div class="answers">
+    <button type="button" class="no" aria-label="back" onclick={() => (deleting = null)}><Undo2 size={20} /></button>
+    <button type="button" class="yes" aria-label="delete" onclick={confirmDelete}><Trash2 size={20} /></button>
+  </div>
+</dialog>
 
 <style>
   .entries {
@@ -290,6 +348,57 @@
 
   .actions.moving {
     transition: none;
+  }
+
+  /* the "delete?" question */
+  .ask {
+    padding: var(--space-3) var(--space-3) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+  }
+
+  .ask::backdrop {
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .ask p {
+    margin: 0 0 var(--space-3);
+    font-weight: var(--weight-light);
+  }
+
+  .answers {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .answers button {
+    display: grid;
+    place-items: center;
+    width: 4.25rem;
+    height: 2.75rem;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .no {
+    background: color-mix(in srgb, var(--text-muted) 15%, var(--surface));
+    color: var(--text-muted);
+  }
+
+  .yes {
+    background: color-mix(in srgb, var(--red) var(--ink), black);
+    color: var(--surface);
+  }
+
+  .untrash {
+    --color: var(--red);
+    --tint: 18%;
   }
 
   .archive {
@@ -376,7 +485,9 @@
   }
 
   .done .title,
-  .canceled .title {
+  .canceled .title,
+  .done .time,
+  .canceled .time {
     color: var(--text-muted);
     text-decoration: line-through;
   }

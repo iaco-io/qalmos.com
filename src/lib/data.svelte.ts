@@ -9,6 +9,7 @@ import {
   NonEmptyTrimmedString1000,
   NonNegativeInt,
   nullOr,
+  sqliteFalse,
   sqliteTrue,
   String as Text,
   union,
@@ -277,4 +278,14 @@ export async function moveTo(entry: Entry, on: Date) {
     start: NonNegativeInt.orThrow(start),
     end: end === null ? null : NonNegativeInt.orThrow(end)
   });
+}
+
+// to the trash
+export async function remove(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, isDeleted: sqliteTrue });
+}
+
+// out of the trash
+export async function untrash(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, isDeleted: sqliteFalse });
 }
