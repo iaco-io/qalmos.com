@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff } from '@lucide/svelte';
+  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus } from '@lucide/svelte';
   import TimeSlide from './TimeSlide.svelte';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
@@ -137,9 +137,9 @@
   </button>
 
   <div class="field">
-    <!-- a big "+" while empty; drawn apart from the input, so the cursor keeps its normal size -->
+    <!-- a "+" while empty: an icon, so it is exactly centred and the cursor keeps its normal size -->
     {#if !title}
-      <span class="plus" aria-hidden="true">+</span>
+      <Plus class="plus" size={22} strokeWidth={1.25} aria-hidden="true" />
     {/if}
     <input
       bind:this={input}
@@ -256,15 +256,12 @@
     font-size: 1rem;
   }
 
-  .plus {
+  .field :global(.plus) {
     position: absolute;
-    left: 0.75rem;
+    left: 0.6rem;
     top: 50%;
     translate: 0 -50%;
     color: var(--text-muted);
-    font-size: 1.9rem;
-    font-weight: var(--weight-light);
-    line-height: 1;
     pointer-events: none;
   }
 
