@@ -52,10 +52,12 @@
 </section>
 
 <style>
+  /* the same room on both sides (16px from the screen edge, with the header's own padding) */
   .calpetbar {
     display: flex;
     gap: var(--space-1);
     margin-bottom: var(--space-3);
+    padding: 0 var(--space-2);
   }
 
   .pet-side {
@@ -93,7 +95,7 @@
     font-size: 5.25rem;
     font-weight: 100;
     /* thinner than the font's thinnest weight: a background-colored outline trims each stroke */
-    -webkit-text-stroke: 0.5px var(--bg);
+    -webkit-text-stroke: 0.75px var(--bg);
     font-stretch: 90%; /* slightly narrower digits */
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.03em;
@@ -105,7 +107,7 @@
   }
 
   hr {
-    width: 90%;
+    width: 100%;
     margin: 0;
     border: none;
     border-top: 1px solid var(--border);
@@ -113,7 +115,7 @@
 
   .actions {
     display: flex;
-    width: 90%;
+    width: 100%;
     margin-top: var(--space-2);
     flex-wrap: wrap;
     justify-content: center;
