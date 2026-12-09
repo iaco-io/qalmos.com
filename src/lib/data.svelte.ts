@@ -32,7 +32,8 @@ const Schema = {
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
     status: union('open', 'done', 'canceled', 'event'),
     order: nullOr(Int), // position inside its folder
-    folder: nullOr(FolderId)
+    folder: nullOr(FolderId),
+    archived: nullOr(NonNegativeInt) // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
   },
   folder: {
     id: FolderId,
@@ -48,8 +49,9 @@ const query = createQueryBuilder(Schema);
 const inboxQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'end', 'status'])
+    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
     .where('isDeleted', 'is not', sqliteTrue)
+    .where('archived', 'is', null)
     .where('start', 'is', null)
     .where('folder', 'is', null)
     .where('status', 'in', ['open', 'done'])
@@ -63,8 +65,9 @@ const dayQuery = (oday: number) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'end', 'status'])
+      .select(['id', 'title', 'start', 'end', 'status', 'archived'])
       .where('isDeleted', 'is not', sqliteTrue)
+      .where('archived', 'is', null)
       .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
       .where('start', '<', NonNegativeInt.orThrow((oday + 1) * 100_000_000))
       .orderBy('start')
@@ -75,8 +78,9 @@ const folderQuery = (folder: FolderId) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'end', 'status'])
+      .select(['id', 'title', 'start', 'end', 'status', 'archived'])
       .where('isDeleted', 'is not', sqliteTrue)
+      .where('archived', 'is', null)
       .where('folder', '=', folder)
       .orderBy('order')
       .orderBy('createdAt')
@@ -86,8 +90,19 @@ const folderQuery = (folder: FolderId) =>
 const trashQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'end', 'status'])
+    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
     .where('isDeleted', 'is', sqliteTrue)
+    .orderBy('updatedAt', 'desc')
+);
+
+// archived entries, most recently archived first
+const archiveQuery = query((db) =>
+  db
+    .selectFrom('agenda')
+    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+    .where('isDeleted', 'is not', sqliteTrue)
+    .where('archived', 'is not', null)
+    .orderBy('archived', 'desc')
     .orderBy('updatedAt', 'desc')
 );
 
@@ -195,13 +210,16 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
 }
 
 // what a list in the main area can show
-export type List = 'inbox' | 'trash' | FolderId;
+export type List = 'inbox' | 'trash' | 'archive' | FolderId;
 
 export const dayEntries = (oday: () => number) => live<Entry>(() => dayQuery(oday()));
 export const listEntries = (list: () => List) =>
   live<Entry>(() => {
     const current = list();
-    return current === 'inbox' ? inboxQuery : current === 'trash' ? trashQuery : folderQuery(current);
+    if (current === 'inbox') return inboxQuery;
+    if (current === 'trash') return trashQuery;
+    if (current === 'archive') return archiveQuery;
+    return folderQuery(current);
   });
 export const folders = () => live<Folder>(() => foldersQuery);
 
@@ -236,9 +254,17 @@ export async function toggleCanceled(entry: Entry) {
   (await evolu).update('agenda', { id: entry.id, status: entry.status === 'canceled' ? 'done' : 'canceled' });
 }
 
-// to the trash
-export async function remove(entry: Entry) {
-  (await evolu).update('agenda', { id: entry.id, isDeleted: sqliteTrue });
+// the moment as YYYYDDDTTTTT (TTTTT: the % of the day, one more digit than in start: under a second)
+function moment(date: Date) {
+  const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const ttttt = Math.min(Math.floor(((date.getTime() - midnight.getTime()) / 86_400_000) * 100_000), 99_999);
+  return ordinal(date) * 100_000 + ttttt;
+}
+
+// into the archive (when it's archived), or back out of it
+export async function toggleArchived(entry: Entry) {
+  const archived = entry.archived === null ? NonNegativeInt.orThrow(moment(new Date())) : null;
+  (await evolu).update('agenda', { id: entry.id, archived });
 }
 
 // onto another day, keeping its time and position (an entry without a day lands on the whole day)

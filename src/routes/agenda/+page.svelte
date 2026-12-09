@@ -1,6 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Check, Trash2, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, Check, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import {
     dayEntries,
@@ -8,7 +8,7 @@
     moveTo,
     ordinal,
     problem,
-    remove,
+    toggleArchived,
     toggleCanceled,
     toggleDone,
     type Entry
@@ -178,8 +178,13 @@
         style:translate="{ACTIONS + Math.min(offset(entry), 0)}px 0"
         inert={offset(entry) >= 0}
       >
-        <button type="button" class="delete" aria-label="delete" onclick={() => act(() => remove(entry))}>
-          <Trash2 size={20} />
+        <button
+          type="button"
+          class="archive"
+          aria-label={entry.archived === null ? 'archive' : 'unarchive'}
+          onclick={() => act(() => toggleArchived(entry))}
+        >
+          {#if entry.archived === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
         </button>
         <button
           type="button"
@@ -287,8 +292,9 @@
     transition: none;
   }
 
-  .delete {
-    --color: var(--red);
+  .archive {
+    --color: var(--purple);
+    --tint: 24%;
   }
 
   .cancel {

@@ -23,7 +23,7 @@
     top: 0;
     left: 0;
     border-radius: 999px;
-    background: var(--forest);
+    background: var(--indicator, var(--forest)); /* a bar may give it its own colour */
     opacity: 0;
     z-index: 1;
     pointer-events: none;
