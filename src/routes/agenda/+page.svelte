@@ -69,7 +69,7 @@
           }
           // a swipe keeps the side it started on (from the open buttons: the left) until released
           if (!swipe) start.left = start.from < 0 || moved < 0;
-          const dx = Math.max(start.from + moved, -ACTIONS * 1.15);
+          const dx = Math.max(start.from + moved, -ACTIONS); // the buttons stop once fully shown
           swipe = { entry, dx: start.left ? Math.min(dx, 0) : Math.max(dx, 0) };
         }),
         on(element, 'pointerup', finish),
