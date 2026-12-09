@@ -44,7 +44,7 @@ const Schema = {
 
 const query = createQueryBuilder(Schema);
 
-// open entries with no day and no folder
+// entries with no day and no folder (the count shows only the open ones)
 const inboxQuery = query((db) =>
   db
     .selectFrom('agenda')
@@ -52,7 +52,7 @@ const inboxQuery = query((db) =>
     .where('isDeleted', 'is not', sqliteTrue)
     .where('start', 'is', null)
     .where('folder', 'is', null)
-    .where('status', '=', 'open')
+    .where('status', 'in', ['open', 'done'])
     .orderBy('createdAt')
 );
 
@@ -159,7 +159,7 @@ export const inbox = $state({ count: 0 });
 
 if (browser) {
   evolu.then(async (db) => {
-    const update = () => (inbox.count = db.getQueryRows(inboxQuery).length);
+    const update = () => (inbox.count = db.getQueryRows(inboxQuery).filter((entry) => entry.status === 'open').length);
     db.subscribeQuery(inboxQuery)(update);
     await db.loadQuery(inboxQuery);
     update();
@@ -224,4 +224,9 @@ export async function add(title: string, on?: Date, time = 0) {
     status: 'open',
     start: start === null ? null : NonNegativeInt.orThrow(start)
   });
+}
+
+// done ↔ open
+export async function toggleDone(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'done' ? 'open' : 'done' });
 }
