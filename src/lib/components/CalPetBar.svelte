@@ -135,4 +135,11 @@
     font-size: 0.85rem;
     line-height: 1;
   }
+
+  /* with a mouse, a chip lights up in its own colour */
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover {
+      background: color-mix(in srgb, var(--chip-color) 20%, transparent);
+    }
+  }
 </style>

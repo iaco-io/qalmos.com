@@ -337,4 +337,20 @@
       padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     }
   }
+
+  /* with a mouse, the buttons light up in mint */
+  @media (hover: hover) and (pointer: fine) {
+    .inbox:hover {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    .action:not(.send):hover {
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      color: var(--accent);
+    }
+
+    .send:hover {
+      background: color-mix(in srgb, var(--accent) 85%, white);
+    }
+  }
 </style>

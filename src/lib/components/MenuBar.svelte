@@ -196,4 +196,15 @@
       white-space: nowrap;
     }
   }
+
+  /* with a mouse, a page's icon lights up in mint */
+  @media (hover: hover) and (pointer: fine) {
+    a:not([aria-current='page']):hover .icon {
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+
+    a:not([aria-current='page']):hover {
+      color: var(--accent);
+    }
+  }
 </style>

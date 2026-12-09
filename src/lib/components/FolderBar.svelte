@@ -111,4 +111,10 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab:not([aria-selected='true']):hover .pill::before {
+      background: color-mix(in srgb, var(--accent) 15%, var(--glass));
+    }
+  }
 </style>
