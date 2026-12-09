@@ -8,7 +8,7 @@ const STEEP = 1.5; // a drag must be this many times more sideways than vertical
 // and slide into place; onChange(1) / onChange(-1) runs as soon as the finger lifts,
 // so everything else reacts at once while the panels finish sliding;
 // canStart decides which touches may start a drag (by default, all of them);
-// distance is how far (px, or a fraction of the width) a drag must go to change panel
+// distance is how far (px) a drag must go to change panel
 export class Carousel {
   offset = $state(0); // px the finger has dragged
   sliding = $state(false); // animating after release
@@ -58,8 +58,7 @@ export class Carousel {
       this.#start = null;
       if (!dragged) return;
       if (this.offset === 0) return void (this.moving = false);
-      const distance = this.#distance < 1 ? this.#distance * element.clientWidth : this.#distance;
-      if (Math.abs(this.offset) > distance) {
+      if (Math.abs(this.offset) > this.#distance) {
         // change now: the new current panel is the neighbour the finger dragged in,
         // so jump the track by one panel to keep it exactly where it is on screen
         const direction = this.offset < 0 ? 1 : -1;

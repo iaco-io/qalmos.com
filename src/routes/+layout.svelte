@@ -73,7 +73,7 @@
   // (for now the neighbouring days are copies of the current view)
   const empty = (event: TouchEvent) =>
     event.target instanceof Element && event.target.matches('main, .track, .content');
-  const carousel = new Carousel(shiftDay, { canStart: empty, distance: 0.3 }); // a third of the way across
+  const carousel = new Carousel(shiftDay, { canStart: empty, distance: 80 });
 
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
