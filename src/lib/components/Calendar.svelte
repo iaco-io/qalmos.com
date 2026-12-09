@@ -41,7 +41,10 @@
   const LOUPE = 120; // px, its size
   const ZOOM = 2.5;
   const LIFT = 32; // px between the finger and the loupe
-  let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null } | null>(null);
+  const FAR = 25; // px past the calendar where the loupe shows it can't pick anything
+  let loupe = $state<{ x: number; y: number; grid: DOMRect; hovered: Date | null; far: boolean } | null>(
+    null,
+  );
 
   function pick(fingerX: number, fingerY: number) {
     // the loupe's centre: 30° off vertical (mostly up, a little left), even past the screen edge
@@ -57,11 +60,24 @@
     const inside = column >= 0 && column < 7 && row >= 0 && row < 6;
     const hovered = inside ? months[1].cells[row * 7 + column] : null;
 
-    loupe = { x, y, grid, hovered };
+    // how far the loupe's centre is outside the calendar (0 while inside)
+    const area = calendar.getBoundingClientRect();
+    const outside = Math.hypot(
+      Math.max(area.left - x, 0, x - area.right),
+      Math.max(area.top - y, 0, y - area.bottom),
+    );
+
+    loupe = { x, y, grid, hovered, far: outside > FAR };
   }
   const isHovered = (date: Date) => loupe?.hovered != null && sameDay(date, loupe.hovered);
 
   let calendar: HTMLElement;
+
+  // the loupe lives in <body>, above everything else on the page
+  function toBody(node: HTMLElement) {
+    document.body.append(node);
+    return () => node.remove();
+  }
 
   function longPress(element: HTMLElement) {
     calendar = element;
@@ -129,15 +145,16 @@
 
 <div class="calendar" class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
   {#if loupe}
-    {@const { x, y, grid, hovered } = loupe}
+    {@const { x, y, grid, far } = loupe}
     <div
+      {@attach toBody}
       class="loupe"
       style:left="{x - LOUPE / 2}px"
       style:top="{y - LOUPE / 2}px"
       style:--size="{LOUPE}px"
       aria-hidden="true"
     >
-      <div class="lens">
+      <div class="lens" class:far>
         <div
           class="grid"
           style:width="{grid.width}px"
@@ -199,13 +216,14 @@
   /* floats above the finger: a magnified view of the calendar */
   .loupe {
     position: fixed;
-    z-index: 20;
+    z-index: 1000;
     width: var(--size);
     pointer-events: none;
     animation: loupe-in 0.15s ease-out;
   }
 
   .lens {
+    position: relative;
     width: var(--size);
     height: var(--size);
     overflow: hidden;
@@ -244,6 +262,19 @@
   .lens .hovered .letter {
     display: block;
     font-size: 0.4rem;
+  }
+
+  /* far from the calendar: thin green lines across the lens, nothing to pick here */
+  .lens.far::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent) 0 1px,
+      transparent 1px 7px
+    );
+    opacity: 0.6;
   }
 
   @keyframes loupe-in {
