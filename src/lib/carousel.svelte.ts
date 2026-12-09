@@ -1,10 +1,12 @@
 import { flushSync } from 'svelte';
-import { EDGE, DISTANCE } from './swipe.ts';
+import { on } from 'svelte/events';
+
+const DISTANCE = 48; // px a finger must travel sideways to count as a swipe
 
 // three panels side by side (previous, current, next) that follow the finger
 // and slide into place; onChange(1) / onChange(-1) runs as soon as the finger lifts,
 // so everything else reacts at once while the panels finish sliding;
-// with edgeOnly, a drag must start at the left or right edge of the screen
+// canStart decides which touches may start a drag (by default, all of them)
 export class Carousel {
   offset = $state(0); // px the finger has dragged
   sliding = $state(false); // animating after release
@@ -13,11 +15,14 @@ export class Carousel {
   #onChange: (direction: -1 | 1) => void;
   #start: { x: number; y: number; dragging: boolean } | null = null;
 
-  #edgeOnly: boolean;
+  #canStart: (event: TouchEvent) => boolean;
 
-  constructor(onChange: (direction: -1 | 1) => void, { edgeOnly = false } = {}) {
+  constructor(
+    onChange: (direction: -1 | 1) => void,
+    { canStart = (_event: TouchEvent): boolean => true } = {},
+  ) {
     this.#onChange = onChange;
-    this.#edgeOnly = edgeOnly;
+    this.#canStart = canStart;
   }
 
   get translate() {
@@ -27,8 +32,7 @@ export class Carousel {
   attach = (element: HTMLElement) => {
     const touchStart = (event: TouchEvent) => {
       const { clientX: x, clientY: y } = event.touches[0];
-      const atEdge = x < EDGE || x > innerWidth - EDGE;
-      this.#start = this.sliding || (this.#edgeOnly && !atEdge) ? null : { x, y, dragging: false };
+      this.#start = this.sliding || !this.#canStart(event) ? null : { x, y, dragging: false };
     };
 
     const touchMove = (event: TouchEvent) => {
@@ -64,16 +68,13 @@ export class Carousel {
       this.offset = 0;
     };
 
-    element.addEventListener('touchstart', touchStart, { passive: true });
-    element.addEventListener('touchmove', touchMove, { passive: true });
-    element.addEventListener('touchend', touchEnd);
-    element.addEventListener('touchcancel', touchEnd);
-    return () => {
-      element.removeEventListener('touchstart', touchStart);
-      element.removeEventListener('touchmove', touchMove);
-      element.removeEventListener('touchend', touchEnd);
-      element.removeEventListener('touchcancel', touchEnd);
-    };
+    const off = [
+      on(element, 'touchstart', touchStart, { passive: true }),
+      on(element, 'touchmove', touchMove, { passive: true }),
+      on(element, 'touchend', touchEnd),
+      on(element, 'touchcancel', touchEnd),
+    ];
+    return () => off.forEach((remove) => remove());
   };
 
   // forget the current touch, so another gesture can take over

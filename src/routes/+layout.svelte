@@ -8,7 +8,7 @@
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
   import { shiftDay, keepToday } from '#lib/selected.svelte.ts';
-  import { EDGE } from '#lib/swipe.ts';
+  import { on } from 'svelte/events';
   import { Carousel } from '#lib/carousel.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
@@ -33,13 +33,11 @@
       offset = viewport.offsetTop;
     };
 
-    viewport.addEventListener('resize', fit);
-    viewport.addEventListener('scroll', fit);
-    return () => {
-      viewport.removeEventListener('resize', fit);
-      viewport.removeEventListener('scroll', fit);
-    };
+    const off = [on(viewport, 'resize', fit), on(viewport, 'scroll', fit)];
+    return () => off.forEach((remove) => remove());
   });
+
+  const EDGE = 27; // px from the screen edges where the browser's own back/forward swipe starts
 
   // touch gestures for the whole app:
   // - only main pans; everything else stays put
@@ -61,21 +59,21 @@
 
     const touchEnd = () => (start = null);
 
-    document.addEventListener('touchstart', touchStart, { passive: true });
-    document.addEventListener('touchmove', touchMove, { passive: false });
-    document.addEventListener('touchend', touchEnd);
-    document.addEventListener('touchcancel', touchEnd);
-    return () => {
-      document.removeEventListener('touchstart', touchStart);
-      document.removeEventListener('touchmove', touchMove);
-      document.removeEventListener('touchend', touchEnd);
-      document.removeEventListener('touchcancel', touchEnd);
-    };
+    const off = [
+      on(document, 'touchstart', touchStart, { passive: true }),
+      on(document, 'touchmove', touchMove, { passive: false }),
+      on(document, 'touchend', touchEnd),
+      on(document, 'touchcancel', touchEnd),
+    ];
+    return () => off.forEach((remove) => remove());
   });
 
-  // on agenda, sliding main in from an edge drags the day with the finger
+  // on agenda, sliding main sideways drags the day with the finger, but only from empty space:
+  // anything placed inside the page keeps its own touches (and swipes) to itself.
   // (for now the neighbouring days are copies of the current view)
-  const carousel = new Carousel(shiftDay, { edgeOnly: true });
+  const empty = (event: TouchEvent) =>
+    event.target instanceof Element && event.target.matches('main, .track, .content');
+  const carousel = new Carousel(shiftDay, { canStart: empty });
 
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
@@ -87,8 +85,7 @@
       }
     };
 
-    document.addEventListener('click', openOutside, true);
-    return () => document.removeEventListener('click', openOutside, true);
+    return on(document, 'click', openOutside, { capture: true });
   });
 
   $effect(keepToday);
@@ -96,8 +93,7 @@
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();
 
-    document.addEventListener('gesturestart', stopPinch);
-    return () => document.removeEventListener('gesturestart', stopPinch);
+    return on(document, 'gesturestart' as keyof DocumentEventMap, stopPinch);
   });
 
   $effect(() => {
@@ -107,8 +103,7 @@
       }
     };
 
-    document.addEventListener('visibilitychange', blurWhenHidden);
-    return () => document.removeEventListener('visibilitychange', blurWhenHidden);
+    return on(document, 'visibilitychange', blurWhenHidden);
   });
 
   $effect(() => {

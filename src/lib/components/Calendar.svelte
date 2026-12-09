@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { on } from 'svelte/events';
   import { FIRST_DAY, CARE_DAYS, locale, weekdayLetter, weekdayShort, weekIndex } from '#lib/week.ts';
   import { day, sameDay, shiftMonth } from '#lib/selected.svelte.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -88,16 +89,15 @@
       loupe = null;
     };
 
-    element.addEventListener('touchstart', touchStart, { passive: true });
-    element.addEventListener('touchmove', touchMove, { passive: true });
-    element.addEventListener('touchend', touchEnd);
-    element.addEventListener('touchcancel', touchEnd);
+    const off = [
+      on(element, 'touchstart', touchStart, { passive: true }),
+      on(element, 'touchmove', touchMove, { passive: true }),
+      on(element, 'touchend', touchEnd),
+      on(element, 'touchcancel', touchEnd),
+    ];
     return () => {
       clearTimeout(timer);
-      element.removeEventListener('touchstart', touchStart);
-      element.removeEventListener('touchmove', touchMove);
-      element.removeEventListener('touchend', touchEnd);
-      element.removeEventListener('touchcancel', touchEnd);
+      off.forEach((remove) => remove());
     };
   }
 </script>

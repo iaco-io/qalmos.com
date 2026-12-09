@@ -1,3 +1,5 @@
+import { on } from 'svelte/events';
+
 function startOfToday() {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -40,9 +42,9 @@ export function keepToday() {
   const visible = () => !document.hidden && update();
 
   update();
-  document.addEventListener('visibilitychange', visible);
+  const off = on(document, 'visibilitychange', visible);
   return () => {
     clearTimeout(timer);
-    document.removeEventListener('visibilitychange', visible);
+    off();
   };
 }
