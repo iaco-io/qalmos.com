@@ -78,11 +78,11 @@
   // on agenda, sliding main sideways drags the day with the finger, but only from empty space:
   // anything placed inside the page keeps its own touches (and swipes) to itself.
   // (for now the neighbouring days are copies of the current view)
-  const empty = (event: TouchEvent) =>
+  const empty = (event: Event) =>
     event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]'); // containers, not content
   // (not while a list such as the inbox is shown: it doesn't belong to a day)
   const carousel = new Carousel(shiftDay, {
-    canStart: (event) => !view.list && (event.type === 'wheel' || empty(event as TouchEvent)),
+    canStart: (event) => !view.list && empty(event),
     distance: 80
   });
 

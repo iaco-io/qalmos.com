@@ -32,7 +32,7 @@
   const SLOP = 10; // px before a move counts as a swipe (or a scroll)
   const ENOUGH = 50; // px of swipe to the right that toggle the entry on release
   const TOGGLE = 50; // px of swipe to the left that open the buttons (and to the right that close them)
-  const ACTIONS = 3 * 60; // px of the buttons a swipe to the left reveals
+  const ACTIONS = 3 * 68; // px of the buttons a swipe to the left reveals
 
   // the entry being swiped, and where it is (right: towards done; left: showing the buttons)
   let swipe = $state<{ entry: Entry; dx: number } | null>(null);
@@ -130,7 +130,7 @@
         </span>
       </span>
       <span
-        class="content"
+        class="line"
         class:moving={swipe?.entry.id === entry.id}
         style:translate="{Math.max(offset(entry), 0)}px 0"
       >
@@ -187,7 +187,7 @@
     width: 100%;
     max-width: 40rem;
     margin: 0;
-    padding: 0 var(--space-3);
+    padding: 0; /* rows keep their own swipes, so they can reach the page's side margin */
     list-style: none;
   }
 
@@ -220,7 +220,7 @@
       opacity 0.25s ease-out;
   }
 
-  .content {
+  .line {
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
@@ -244,7 +244,7 @@
     position: absolute;
     inset: 0 0 0 auto;
     display: flex;
-    width: 180px; /* ACTIONS */
+    width: 204px; /* ACTIONS */
     transition: translate 0.25s ease-out;
   }
 
