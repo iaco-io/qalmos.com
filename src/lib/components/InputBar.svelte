@@ -137,11 +137,14 @@
   </button>
 
   <div class="field">
+    <!-- a big "+" while empty; drawn apart from the input, so the cursor keeps its normal size -->
+    {#if !title}
+      <span class="plus" aria-hidden="true">+</span>
+    {/if}
     <input
       bind:this={input}
       onblur={stayFocused}
       bind:value={title}
-      placeholder="+"
       aria-label="type a title here"
       autocomplete="off"
       enterkeyhint="send"
@@ -228,6 +231,7 @@
   }
 
   .field {
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -252,17 +256,16 @@
     font-size: 1rem;
   }
 
-  input::placeholder {
+  .plus {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    translate: 0 -50%;
     color: var(--text-muted);
-    font-weight: var(--weight-light);
-  }
-
-  /* while empty the field shows only "+", which needs to be bigger to read;
-     sizing the whole field (not just the placeholder) keeps it centred */
-  input:placeholder-shown {
-    padding-left: 0.5rem;
     font-size: 1.9rem;
+    font-weight: var(--weight-light);
     line-height: 1;
+    pointer-events: none;
   }
 
   .action {
