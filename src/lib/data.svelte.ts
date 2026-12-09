@@ -231,9 +231,9 @@ export async function toggleDone(entry: Entry) {
   (await evolu).update('agenda', { id: entry.id, status: entry.status === 'open' ? 'done' : 'open' });
 }
 
-// canceled ↔ open
+// done ↔ canceled
 export async function toggleCanceled(entry: Entry) {
-  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'canceled' ? 'open' : 'canceled' });
+  (await evolu).update('agenda', { id: entry.id, status: entry.status === 'canceled' ? 'done' : 'canceled' });
 }
 
 // to the trash

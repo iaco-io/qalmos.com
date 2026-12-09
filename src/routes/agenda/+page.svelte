@@ -30,7 +30,8 @@
   }
 
   const SLOP = 10; // px before a move counts as a swipe (or a scroll)
-  const ENOUGH = 60; // px of swipe to the right that toggle the entry on release
+  const ENOUGH = 50; // px of swipe to the right that toggle the entry on release
+  const TOGGLE = 50; // px of swipe to the left that open the buttons (and to the right that close them)
   const ACTIONS = 3 * 60; // px of the buttons a swipe to the left reveals
 
   // the entry being swiped, and where it is (right: towards done; left: showing the buttons)
@@ -40,12 +41,13 @@
 
   function swipeable(entry: Entry) {
     return (element: HTMLElement) => {
-      let start: { x: number; y: number; from: number; button: boolean } | null = null;
+      let start: { x: number; y: number; from: number; button: boolean; left?: boolean } | null = null;
 
       const finish = () => {
         if (swipe) {
           if (swipe.dx >= ENOUGH) toggleDone(entry);
-          opened = swipe.dx < -ACTIONS / 2 ? entry.id : null;
+          // 50px towards the other side opens (or closes) the buttons
+          opened = swipe.dx < (opened === entry.id ? -ACTIONS + TOGGLE : -TOGGLE) ? entry.id : null;
         } else if (start && !start.button && opened === entry.id) opened = null; // a tap closes the buttons
         start = null;
         swipe = null;
@@ -65,9 +67,10 @@
             if (Math.abs(moved) < SLOP) return;
             element.setPointerCapture(event.pointerId);
           }
-          // from the open buttons, it only goes back to rest
+          // a swipe keeps the side it started on (from the open buttons: the left) until released
+          if (!swipe) start.left = start.from < 0 || moved < 0;
           const dx = Math.max(start.from + moved, -ACTIONS * 1.15);
-          swipe = { entry, dx: start.from < 0 ? Math.min(dx, 0) : dx };
+          swipe = { entry, dx: start.left ? Math.min(dx, 0) : Math.max(dx, 0) };
         }),
         on(element, 'pointerup', finish),
         on(element, 'pointercancel', () => {
@@ -131,14 +134,16 @@
         class:moving={swipe?.entry.id === entry.id}
         style:translate="{Math.max(offset(entry), 0)}px 0"
       >
-        <button
-          type="button"
-          class="status"
-          aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
-          onclick={() => toggleCanceled(entry)}
-        >
-          {#if entry.status === 'done'}<Check size={16} />{:else if entry.status === 'canceled'}<X size={16} />{/if}
-        </button>
+        {#if entry.status !== 'open'}
+          <button
+            type="button"
+            class="status"
+            aria-label={entry.status === 'canceled' ? 'mark done' : 'cancel'}
+            onclick={() => toggleCanceled(entry)}
+          >
+            {#if entry.status === 'done'}<Check size={16} />{:else}<X size={16} />{/if}
+          </button>
+        {/if}
         {#if time(entry)}<span class="time">{time(entry)}</span>{/if}
         <span class="title">{entry.title}</span>
       </span>
@@ -273,13 +278,24 @@
     --button-ink: max(var(--ink), 85%); /* orange darkens badly: only as much as needed */
   }
 
+  /* on dark, all three are the same quiet tint (and yellow glares: orange instead) */
+  @media (prefers-color-scheme: dark) {
+    .actions button {
+      --tint: 13%;
+    }
+
+    .tomorrow {
+      --back: var(--orange);
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .actions button:hover {
       background: color-mix(in srgb, var(--back, var(--color)) calc(var(--tint, 14%) + 10%), var(--bg));
     }
   }
 
-  /* the status at the start: tapping it cancels (or reopens) the entry */
+  /* a done or canceled entry shows its status at the start: tapping it switches between done and canceled */
   .status {
     flex-shrink: 0;
     align-self: stretch;
