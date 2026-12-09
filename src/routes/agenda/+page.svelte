@@ -29,6 +29,7 @@
     return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
   }
 
+  const QUIET = 150; // ms without trackpad movement that end a two-finger swipe
   const SLOP = 10; // px before a move counts as a swipe (or a scroll)
   const ENOUGH = 50; // px of swipe to the right that toggle the entry on release
   const TOGGLE = 50; // px of swipe to the left that open the buttons (and to the right that close them)
@@ -42,6 +43,16 @@
   function swipeable(entry: Entry) {
     return (element: HTMLElement) => {
       let start: { x: number; y: number; from: number; button: boolean; left?: boolean } | null = null;
+      let quiet: ReturnType<typeof setTimeout> | undefined;
+      let spent = false; // a trackpad swipe ended, its momentum still arriving
+
+      // the fingers went quiet: the swipe ends; once its momentum is quiet too, a new one can start
+      const quieted = () => {
+        if (spent) return void (spent = false);
+        finish();
+        spent = true;
+        quiet = setTimeout(quieted, QUIET);
+      };
 
       const finish = () => {
         if (swipe) {
@@ -76,9 +87,23 @@
         on(element, 'pointercancel', () => {
           start = null;
           swipe = null;
-        })
+        }),
+        // two fingers on a trackpad: the same swipe, ending when the fingers go quiet
+        on(element, 'wheel', (event) => {
+          if (!swipe && !spent && Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return; // a scroll
+          event.preventDefault();
+          clearTimeout(quiet);
+          quiet = setTimeout(quieted, QUIET);
+          if (spent) return; // the momentum of a swipe already done
+          if (!swipe) start = { x: 0, y: 0, from: opened === entry.id ? -ACTIONS : 0, button: false, left: opened === entry.id || event.deltaX > 0 };
+          const dx = Math.max((swipe?.dx ?? start!.from) - event.deltaX, -ACTIONS);
+          swipe = { entry, dx: start!.left ? Math.min(dx, 0) : Math.max(dx, 0) };
+        }, { passive: false })
       ];
-      return () => off.forEach((stop) => stop());
+      return () => {
+        clearTimeout(quiet);
+        off.forEach((stop) => stop());
+      };
     };
   }
 
