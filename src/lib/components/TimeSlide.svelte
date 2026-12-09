@@ -1,3 +1,12 @@
+<script lang="ts" module>
+  export const SLOTS = 96; // 15-minute slots in a day
+  const FIRST = 16; // 04:00
+  const LAST = 95; // 23:45
+
+  // the slot a slide reaches, from 0 (bottom) to 1 (top)
+  export const slotAt = (fraction: number) => FIRST + Math.round(fraction * (LAST - FIRST));
+</script>
+
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import { X } from '@lucide/svelte';
@@ -10,9 +19,6 @@
   }: { fraction: number; cancel: boolean; title: string; cancelCircle?: HTMLElement } = $props();
 
   const GRACE = 96;
-  const SLOTS = 96;
-  const FIRST = 16;
-  const LAST = 95;
   const NOON = 48;
 
   const fill = (at: number) => `calc(${GRACE}px + ${at} * (100% - ${GRACE * 2}px))`;
@@ -20,7 +26,7 @@
 
   const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-  const slot = $derived(FIRST + Math.round(fraction * (LAST - FIRST)));
+  const slot = $derived(slotAt(fraction));
   const time = $derived(`${twoDigits(Math.floor(slot / 4))}:${twoDigits((slot % 4) * 15)}`);
   const percent = $derived(twoDigits(Math.round((slot / SLOTS) * 100)));
 </script>

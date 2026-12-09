@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus } from '@lucide/svelte';
-  import TimeSlide from './TimeSlide.svelte';
+  import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
+  import { inbox, add } from '#lib/data.svelte.ts';
+  import { day } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
 
@@ -83,7 +85,7 @@
     if (slide) {
       slid = true;
       if (cancel && cancelCircle) droplet(cancelCircle);
-      if (!cancel) send();
+      if (!cancel) send(day.selected, slotAt(fraction) / SLOTS);
       input.focus();
     }
     start = null;
@@ -96,7 +98,7 @@
     slid = false;
   }
 
-  const inboxCount = 0;
+  const inboxCount = $derived(inbox.count);
   const shownCount = $derived(Math.min(inboxCount, 99));
   const hasText = $derived(title.trim() !== '');
 
@@ -106,25 +108,31 @@
     }
   }
 
-  function send() {
+  // without a day it goes to the inbox; the arrow and the keyboard's send key save it
+  // on the day shown (whole day), sliding the arrow saves it at the chosen time
+  function send(on?: Date, time?: number) {
+    add(title, on, time);
     title = '';
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (hasText) send();
+    if (hasText) send(day.selected);
     else input.blur();
   }
 </script>
 
 <form onsubmit={submit} onpointerdown={keepFocus}>
   <button
-    type={hasText ? 'submit' : 'button'}
+    type="button"
     class="chip inbox"
     class:ready={hasText}
     aria-label={hasText ? 'add to inbox' : `inbox, ${inboxCount} tasks`}
-    onclick={(event) => droplet(event.currentTarget)}
+    onclick={(event) => {
+      droplet(event.currentTarget);
+      if (hasText) send();
+    }}
   >
     <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
     <span class="count">

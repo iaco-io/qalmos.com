@@ -1,0 +1,104 @@
+import { browser } from '$app/env';
+import {
+  AppName,
+  createEvoluApp,
+  createQueryBuilder,
+  id,
+  maxLength,
+  NonEmptyTrimmedString100,
+  NonEmptyTrimmedString1000,
+  NonNegativeInt,
+  nullOr,
+  sqliteTrue,
+  String as Text,
+  union,
+  Int
+} from '@evolu/common';
+import { createEvoluDeps, createRun } from '@evolu/web';
+
+// the data, kept on this device in an encrypted sqlite database (evolu).
+// the app talks only to this module, so the engine can be swapped later.
+
+const AgendaId = id('Agenda');
+const FolderId = id('Folder');
+
+const Schema = {
+  agenda: {
+    id: AgendaId,
+    title: NonEmptyTrimmedString1000,
+    description: nullOr(maxLength(20000)(Text)), // markdown
+    tz: nullOr(NonEmptyTrimmedString100), // empty: floating, follows the user's time zone
+    start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
+    end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
+    status: union('open', 'done', 'canceled', 'event'),
+    order: nullOr(Int), // position inside its folder
+    folder: nullOr(FolderId)
+  },
+  folder: {
+    id: FolderId,
+    name: NonEmptyTrimmedString100,
+    type: union('folder', 'notebook'),
+    order: nullOr(Int) // position in the folder list
+  }
+};
+
+const query = createQueryBuilder(Schema);
+
+// open entries with no day and no folder
+const inboxQuery = query((db) =>
+  db
+    .selectFrom('agenda')
+    .select('id')
+    .where('isDeleted', 'is not', sqliteTrue)
+    .where('start', 'is', null)
+    .where('folder', 'is', null)
+    .where('status', '=', 'open')
+);
+
+async function open() {
+  const run = createRun(createEvoluDeps());
+  const app = await run.orThrow(
+    createEvoluApp(Schema, {
+      appName: AppName.orThrow('qalmos'),
+      auth: { type: 'InstantStart' },
+      createFirstAppOwner: true,
+      transports: [] // only on this device for now: no sync yet
+    })
+  );
+  return app.current.get()!.evolu;
+}
+
+const evolu = browser ? open() : new Promise<never>(() => {});
+
+// how many entries wait in the inbox
+export const inbox = $state({ count: 0 });
+
+if (browser) {
+  evolu.then(async (db) => {
+    const update = () => (inbox.count = db.getQueryRows(inboxQuery).length);
+    db.subscribeQuery(inboxQuery)(update);
+    await db.loadQuery(inboxQuery);
+    update();
+  });
+}
+
+// a day as YYYYDDD: year, then day of the year
+const ordinal = (date: Date) => {
+  const first = new Date(date.getFullYear(), 0, 1);
+  return date.getFullYear() * 1000 + Math.round((date.getTime() - first.getTime()) / 86_400_000) + 1;
+};
+
+/**
+ * a new open entry: in the inbox without a day, or on that day; time is the
+ * fraction of a fixed 24-hour day (TTTT 0000 means the whole day)
+ */
+export async function add(title: string, on?: Date, time = 0) {
+  const valid = NonEmptyTrimmedString1000.fromUnknown(title);
+  if (!valid.ok) return;
+  const start = on ? (ordinal(on) * 10_000 + Math.round(time * 10_000)) * 10_000 : null;
+  (await evolu).insert('agenda', {
+    title: valid.value,
+    status: 'open',
+    start: start === null ? null : NonNegativeInt.orThrow(start)
+  });
+}

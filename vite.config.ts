@@ -9,5 +9,9 @@ export default defineConfig({
         fallback: '404.html'
       })
     })
-  ]
+  ],
+  // evolu's sqlite (wasm) must not be pre-bundled by vite's dev server
+  optimizeDeps: {
+    exclude: ['@evolu/sqlite-wasm', 'kysely']
+  }
 });
