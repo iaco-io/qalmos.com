@@ -47,7 +47,7 @@
   const EDGE = 27; // px from the screen edges where the browser's own back/forward swipe starts
 
   // touch gestures for the whole app:
-  // - only main pans; everything else stays put
+  // - only main pans (and anything marked data-scroll, like the folder bar); everything else stays put
   // - sideways moves that start at an edge never reach the browser (history back/forward)
   $effect(() => {
     let start: { x: number; y: number } | null = null;
@@ -58,7 +58,7 @@
     };
 
     const touchMove = (event: TouchEvent) => {
-      const outsideMain = !(event.target instanceof Element && event.target.closest('main'));
+      const outsideMain = !(event.target instanceof Element && event.target.closest('main, [data-scroll]'));
       const { clientX, clientY } = event.touches[0];
       const sideways = start && Math.abs(clientX - start.x) > Math.abs(clientY - start.y);
       if (outsideMain || sideways) event.preventDefault();
