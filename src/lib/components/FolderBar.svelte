@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Archive, Check, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
   import Ask from '#lib/components/Ask.svelte';
-  import { addFolder, folders, type List } from '#lib/data.svelte.ts';
+  import { addFolder, folders, listCounts, type List } from '#lib/data.svelte.ts';
   import { view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -9,6 +9,7 @@
 
   // in place of the week while a list is shown: inbox, archive and trash (as icons), then the task folders
   const all = folders();
+  const count = listCounts();
 
   // the selected tab scrolls into view (a new folder lands at the end)
   function showSelected(bar: HTMLElement) {
@@ -65,12 +66,14 @@
       {:else}
         <span class="label">{label}</span>
       {/if}
+      {#if count(list)}<span class="count">{count(list)}</span>{/if}
     </span>
   </button>
 {/snippet}
 
 <div
   class="folderbar"
+  data-scroll
   role="tablist"
   style:--indicator={COLORS[view.list as string]}
   {@attach glide.follow('[aria-selected="true"] .pill', () => [view.list, all.rows.length])}
@@ -132,6 +135,13 @@
 
   .new {
     color: var(--text-muted);
+  }
+
+  /* how many entries the list holds, small at the pill's end */
+  .count {
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
   }
 
   .icon {
