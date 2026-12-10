@@ -1,11 +1,12 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Ask from '#lib/components/Ask.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
   import {
     dayEntries,
+    inbox,
     listEntries,
     moveTo,
     ordinal,
@@ -280,7 +281,16 @@
       </span>
     </li>
   {:else}
-    <li class="empty">nothing here</li>
+    <li class="empty">
+      {#if inbox.count > 0}
+        <!-- nothing here, but the inbox waits -->
+        <button type="button" class="to-inbox" aria-label="open the inbox" onclick={() => (view.list = 'inbox')}>
+          <Inbox size={18} strokeWidth={1.5} />{inbox.count}
+        </button>
+      {:else}
+        <span class="calm">(ᵔ🐽ᵔ)ฅ</span>
+      {/if}
+    </li>
   {/each}
 </ul>
 
@@ -578,5 +588,34 @@
     justify-self: center;
     padding: var(--space-3);
     color: var(--text-muted);
+  }
+
+  .to-inbox {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    color: color-mix(in srgb, var(--blue) var(--ink), black);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .to-inbox:active {
+    background: color-mix(in srgb, var(--blue) 24%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .to-inbox:hover {
+      background: color-mix(in srgb, var(--blue) 24%, transparent);
+    }
+  }
+
+  .calm {
+    font-size: 1.25rem;
+    white-space: nowrap;
   }
 </style>
