@@ -104,7 +104,7 @@
     <input bind:value={name} maxlength={NAME} autofocus enterkeyhint="done" aria-label="the folder's name" />
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => (naming = false)}><Undo2 size={20} /></button>
-      <button type="submit" class="ok" aria-label="create the folder" disabled={!name.trim()}><Check size={20} /></button>
+      <button type="submit" class="ok" aria-label="create the folder"><Check size={20} /></button>
     </div>
   </form>
 </Ask>
