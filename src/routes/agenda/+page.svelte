@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getContext } from 'svelte';
   import { on } from 'svelte/events';
   import { hold } from '#lib/hold.ts';
   import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
@@ -22,7 +23,12 @@
   } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
 
-  const forDay = dayEntries(() => ordinal(day.selected));
+  // the day shown: the selected one, or a neighbour while the days slide
+  const shift = getContext<number | undefined>('day-shift') ?? 0;
+  const shown = $derived(
+    new Date(day.selected.getFullYear(), day.selected.getMonth(), day.selected.getDate() + shift)
+  );
+  const forDay = dayEntries(() => ordinal(shown));
   const forList = listEntries(() => view.list ?? 'inbox');
   const entries = $derived(view.list ? forList.rows : forDay.rows);
 

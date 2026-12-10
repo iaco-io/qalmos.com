@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DayShift from '#lib/components/DayShift.svelte';
   import '../app.css';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -165,7 +166,7 @@
       {#each [-1, 0, 1] as shift (shift)}
         <div class="content" aria-hidden={shift !== 0} inert={shift !== 0}>
           {#if shift === 0 || carousel.moving}
-            {@render children()}
+            <DayShift {shift}>{@render children()}</DayShift>
           {/if}
         </div>
       {/each}
