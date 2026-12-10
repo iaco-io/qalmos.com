@@ -143,4 +143,9 @@
       background: color-mix(in srgb, var(--chip-color) 20%, transparent);
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .chip:active {
+    background: color-mix(in srgb, var(--chip-color) 20%, transparent);
+  }
 </style>

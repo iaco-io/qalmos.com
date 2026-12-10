@@ -84,4 +84,9 @@
     background: color-mix(in srgb, var(--red) var(--ink), black);
     color: var(--surface);
   }
+
+  /* while pressed, an answer deepens */
+  dialog :global(.answers button:active) {
+    filter: brightness(0.9);
+  }
 </style>

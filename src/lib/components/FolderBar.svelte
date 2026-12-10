@@ -217,4 +217,9 @@
       background: color-mix(in srgb, var(--tab-color, var(--accent)) 15%, var(--glass));
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .tab:not([aria-selected='true']):active .pill::before {
+    background: color-mix(in srgb, var(--tab-color, var(--accent)) 15%, var(--glass));
+  }
 </style>

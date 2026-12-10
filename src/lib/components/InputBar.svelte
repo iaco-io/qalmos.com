@@ -353,4 +353,18 @@
       background: color-mix(in srgb, var(--accent) 85%, white);
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .inbox:active {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .action:not(.send):active {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+  }
+
+  .send:active {
+    background: color-mix(in srgb, var(--accent) 85%, white);
+  }
 </style>

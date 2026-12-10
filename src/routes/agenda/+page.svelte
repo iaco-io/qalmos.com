@@ -340,6 +340,7 @@
 
   .entry {
     position: relative;
+    box-shadow: 0 1px 6px color-mix(in srgb, var(--text) 4%, transparent); /* a very soft lift */
     isolation: isolate;
     overflow: hidden;
     touch-action: pan-y; /* vertical scrolling stays the browser's, sideways is ours */
@@ -431,6 +432,10 @@
     cursor: pointer;
   }
 
+  .shred-all:active {
+    filter: brightness(0.9);
+  }
+
   .pick-day {
     --scale: 1.9;
   }
@@ -493,6 +498,11 @@
     .actions button:hover {
       background: color-mix(in srgb, var(--back, var(--color)) calc(var(--tint, 14%) + 10%), var(--bg));
     }
+  }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .actions button:active {
+    background: color-mix(in srgb, var(--back, var(--color)) calc(var(--tint, 14%) + 10%), var(--bg));
   }
 
   /* a done or canceled entry shows its status at the start: tapping it switches between done and canceled */

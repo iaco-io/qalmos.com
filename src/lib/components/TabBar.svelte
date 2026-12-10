@@ -184,4 +184,13 @@
       background: transparent;
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .day:active .pill::before {
+    background: color-mix(in srgb, var(--accent) 12%, var(--glass));
+  }
+
+  .day[aria-selected='true']:active .pill::before {
+    background: transparent;
+  }
 </style>

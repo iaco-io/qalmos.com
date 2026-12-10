@@ -207,4 +207,13 @@
       color: var(--accent);
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  a:not([aria-current='page']):active .icon {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+
+  a:not([aria-current='page']):active {
+    color: var(--accent);
+  }
 </style>

@@ -424,4 +424,15 @@
       color: var(--on-forest);
     }
   }
+
+  /* while pressed, buttons light up too (on touch as well) */
+  .date[data-day] {
+    cursor: pointer;
+  }
+
+  .date[data-day]:active {
+    border-radius: 50%;
+    background: var(--forest);
+    color: var(--on-forest);
+  }
 </style>
