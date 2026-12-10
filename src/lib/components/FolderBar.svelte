@@ -116,8 +116,9 @@
     position: relative;
     display: flex;
     gap: var(--space-1);
-    margin: -4px calc(-1 * var(--space-2));
-    padding: 4px var(--space-2);
+    /* reaches the screen's sides (no clipping), the pills keep their place */
+    margin: -4px calc(-1 * var(--space-3));
+    padding: 4px var(--space-3);
     overflow-x: auto;
     scrollbar-width: none;
   }
