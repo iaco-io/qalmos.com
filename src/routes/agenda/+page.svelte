@@ -1,5 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
+  import { hold } from '#lib/hold.ts';
   import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Ask from '#lib/components/Ask.svelte';
@@ -130,38 +131,18 @@
     action();
   }
 
-  const HOLD = 500; // ms of pressing a button that ask for more instead
-
   // a question about an entry, shown in a dialog: delete it? which day?
   type Question = 'delete' | 'shred' | 'shred all' | 'day';
   let asking = $state<{ what: Question; entry?: Entry } | null>(null);
 
   // a long press on a button asks instead (and its click then does nothing)
-  function hold(entry: Entry, what: Question) {
-    return (button: HTMLElement) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let held = false;
-      const off = [
-        on(button, 'pointerdown', () => {
-          held = false;
-          timer = setTimeout(() => {
-            held = true;
-            opened = null;
-            asking = { what, entry };
-            chosen = target(entry);
-          }, HOLD);
-        }),
-        on(button, 'pointerup', () => clearTimeout(timer)),
-        on(button, 'pointerleave', () => clearTimeout(timer)),
-        on(button, 'contextmenu', (event) => event.preventDefault()),
-        on(button, 'click', (event) => held && event.stopImmediatePropagation(), { capture: true })
-      ];
-      return () => {
-        clearTimeout(timer);
-        off.forEach((stop) => stop());
-      };
-    };
-  }
+  const ask = (entry: Entry, what: Question) =>
+    hold(() => {
+      opened = null;
+      asking = { what, entry };
+      chosen = target(entry);
+    });
+
 
   // the sliding days would carry a fixed element along: it goes up to the app itself
   function outOfTheSlide(node: HTMLElement) {
@@ -241,7 +222,7 @@
             type="button"
             class="untrash"
             aria-label="out of the trash"
-            {@attach hold(entry, 'shred')}
+            {@attach ask(entry, 'shred')}
             onclick={() => act(() => untrash(entry))}
           >
             <TrashOff size={20} />
@@ -251,7 +232,7 @@
           <button
             type="button"
             class="archive"
-            {@attach hold(entry, 'delete')}
+            {@attach ask(entry, 'delete')}
             aria-label={entry.archived === null ? 'archive' : 'unarchive'}
             onclick={() => act(() => toggleArchived(entry))}
           >
@@ -272,7 +253,7 @@
           type="button"
           class="tomorrow"
           aria-label={isToday(entry) ? 'move to tomorrow' : 'move to today'}
-          {@attach hold(entry, 'day')}
+          {@attach ask(entry, 'day')}
           onclick={() => act(() => moveTo(entry, target(entry)))}
         >
           {#if isToday(entry)}<Tomorrow size={20} />{:else}<Sun size={20} />{/if}
@@ -568,7 +549,7 @@
   .canceled .title,
   .done .time,
   .canceled .time {
-    color: var(--text-muted);
+    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
     text-decoration: line-through;
   }
 

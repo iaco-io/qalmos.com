@@ -390,3 +390,19 @@ export async function addFolder(name: string) {
   const order = Int.orThrow((await db.loadQuery(foldersQuery)).length);
   return db.insert("folder", { name: valid.value, type: "folder", order }).id;
 }
+
+// a folder's new name
+export async function renameFolder(id: FolderId, name: string) {
+  const valid = NonEmptyTrimmedString100.fromUnknown(name);
+  if (valid.ok) (await evolu).update("folder", { id, name: valid.value });
+}
+
+// a folder goes; its entries (archived and trashed too) go back to the inbox
+export async function removeFolder(id: FolderId) {
+  const db = await evolu;
+  for (const entry of await db.loadQuery(placesQuery)) {
+    if (entry.folder === id)
+      db.update("agenda", { id: entry.id, folder: null });
+  }
+  db.update("folder", { id, isDeleted: sqliteTrue });
+}

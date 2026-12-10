@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Archive, Check, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
+  import { Archive, Check, FolderPen, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
+  import { hold } from '#lib/hold.ts';
   import Ask from '#lib/components/Ask.svelte';
-  import { addFolder, folders, listCounts, type List } from '#lib/data.svelte.ts';
+  import { addFolder, folders, listCounts, removeFolder, renameFolder, type FolderId, type List } from '#lib/data.svelte.ts';
   import { view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -21,15 +22,37 @@
 
   const NAME = 16; // characters in a folder's name: it stays a small pill
 
-  // the new folder dialog
+  // the folder dialog: a new folder, or one being edited (renamed, or deleted)
   let naming = $state(false);
+  let editing = $state<FolderId | null>(null);
   let name = $state('');
 
-  async function create() {
-    const id = await addFolder(name);
+  function edit(folder: { id: FolderId; name: string | null }) {
+    editing = folder.id;
+    name = folder.name ?? '';
+    naming = true;
+  }
+
+  function close() {
     naming = false;
+    editing = null;
     name = '';
-    if (id) view.list = id;
+  }
+
+  async function save() {
+    if (editing) renameFolder(editing, name);
+    else {
+      const id = await addFolder(name);
+      if (id) view.list = id;
+    }
+    close();
+  }
+
+  function remove() {
+    if (!editing) return;
+    if (view.list === editing) view.list = 'inbox';
+    removeFolder(editing);
+    close();
   }
 
   // the pill of a coloured tab takes its colour (deepened in light mode, as on the swipe buttons)
@@ -47,7 +70,7 @@
   }
 </script>
 
-{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string)}
+{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, onhold?: () => void)}
   <button
     type="button"
     role="tab"
@@ -58,6 +81,7 @@
     aria-selected={view.list === list}
     aria-label={icon ? label : undefined}
     onclick={(event) => pick(event, list)}
+    {@attach onhold && hold(onhold)}
   >
     <span class="pill">
       {#if icon}
@@ -85,26 +109,31 @@
   {@render tab('trash', 'trash', Trash2, 'var(--red)')}
   <span class="divider" aria-hidden="true"></span>
   {#each all.rows as folder (folder.id)}
-    {@render tab(folder.id, folder.name ?? '')}
+    {@render tab(folder.id, folder.name ?? '', undefined, undefined, () => edit(folder))}
   {/each}
   <button type="button" class="tab new" aria-label="new folder" onclick={() => (naming = true)}>
     <span class="pill"><FolderPlus size={18} strokeWidth={1.5} aria-hidden="true" /></span>
   </button>
 </div>
 
-<Ask open={naming} onclose={() => (naming = false)}>
-  <p class="icon" aria-label="new folder"><FolderPlus size={24} strokeWidth={1.5} /></p>
+<Ask open={naming} onclose={close}>
+  <p class="icon" aria-label={editing ? 'edit the folder' : 'new folder'}>
+    {#if editing}<FolderPen size={24} strokeWidth={1.5} />{:else}<FolderPlus size={24} strokeWidth={1.5} />{/if}
+  </p>
   <form
     onsubmit={(event) => {
       event.preventDefault();
-      create();
+      save();
     }}
   >
     <!-- svelte-ignore a11y_autofocus -->
     <input bind:value={name} maxlength={NAME} autofocus enterkeyhint="done" aria-label="the folder's name" />
     <div class="answers">
-      <button type="button" class="no" aria-label="back" onclick={() => (naming = false)}><Undo2 size={20} /></button>
-      <button type="submit" class="ok" aria-label="create the folder"><Check size={20} /></button>
+      <button type="button" class="no" aria-label="back" onclick={close}><Undo2 size={20} /></button>
+      {#if editing}
+        <button type="button" class="yes" aria-label="delete the folder" onclick={remove}><Trash2 size={20} /></button>
+      {/if}
+      <button type="submit" class="ok" aria-label={editing ? 'rename the folder' : 'create the folder'}><Check size={20} /></button>
     </div>
   </form>
 </Ask>
@@ -141,6 +170,7 @@
   /* how many entries the list holds, small at the pill's end */
   .count {
     font-size: 0.65rem;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
   }
@@ -183,7 +213,7 @@
     padding: 0 var(--space-3);
     border-radius: 999px;
     font-size: 0.85rem;
-    font-weight: var(--weight-light);
+    font-weight: 450;
     transition: color 0.2s;
   }
 
