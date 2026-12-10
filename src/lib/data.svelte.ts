@@ -34,7 +34,8 @@ const Schema = {
     status: union('open', 'done', 'canceled', 'event'),
     order: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
-    archived: nullOr(NonNegativeInt) // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
+    archived: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
+    shredded: nullOr(NonNegativeInt) // YYYYDDDTTTTT when it was deleted forever (its content wiped); empty: not
   },
   folder: {
     id: FolderId,
@@ -93,6 +94,7 @@ const trashQuery = query((db) =>
     .selectFrom('agenda')
     .select(['id', 'title', 'start', 'end', 'status', 'archived'])
     .where('isDeleted', 'is', sqliteTrue)
+    .where('shredded', 'is', null)
     .orderBy('updatedAt', 'desc')
 );
 
@@ -288,4 +290,33 @@ export async function remove(entry: Entry) {
 // out of the trash
 export async function untrash(entry: Entry) {
   (await evolu).update('agenda', { id: entry.id, isDeleted: sqliteFalse });
+}
+
+// deleted forever: Evolu never forgets a row, so its content is wiped and it leaves the trash
+export async function shred(entries: readonly Entry[]) {
+  const db = await evolu;
+  const shredded = NonNegativeInt.orThrow(moment(new Date()));
+  for (const { id } of entries) {
+    db.update('agenda', {
+      id,
+      title: NonEmptyTrimmedString1000.orThrow('-'),
+      description: null,
+      tz: null,
+      start: null,
+      end: null,
+      folder: null,
+      archived: null,
+      shredded,
+      isDeleted: sqliteTrue
+    });
+  }
+}
+
+// a new task folder, after the others; gives its id
+export async function addFolder(name: string) {
+  const valid = NonEmptyTrimmedString100.fromUnknown(name);
+  if (!valid.ok) return null;
+  const db = await evolu;
+  const order = Int.orThrow((await db.loadQuery(foldersQuery)).length);
+  return db.insert('folder', { name: valid.value, type: 'folder', order }).id;
 }

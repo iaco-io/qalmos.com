@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Archive, Inbox, Trash2 } from '@lucide/svelte';
-  import { folders, type List } from '#lib/data.svelte.ts';
+  import { Archive, Check, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
+  import Ask from '#lib/components/Ask.svelte';
+  import { addFolder, folders, type List } from '#lib/data.svelte.ts';
   import { view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -8,6 +9,27 @@
 
   // in place of the week while a list is shown: inbox, archive and trash (as icons), then the task folders
   const all = folders();
+
+  // the selected tab scrolls into view (a new folder lands at the end)
+  function showSelected(bar: HTMLElement) {
+    $effect(() => {
+      void [view.list, all.rows.length];
+      bar.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    });
+  }
+
+  const NAME = 16; // characters in a folder's name: it stays a small pill
+
+  // the new folder dialog
+  let naming = $state(false);
+  let name = $state('');
+
+  async function create() {
+    const id = await addFolder(name);
+    naming = false;
+    name = '';
+    if (id) view.list = id;
+  }
 
   // the pill of a coloured tab takes its colour (deepened in light mode, as on the swipe buttons)
   const deep = (color: string) => `color-mix(in srgb, ${color} var(--ink), black)`;
@@ -51,16 +73,38 @@
   class="folderbar"
   role="tablist"
   style:--indicator={COLORS[view.list as string]}
-  {@attach glide.follow('[aria-selected="true"] .pill', () => view.list)}
+  {@attach glide.follow('[aria-selected="true"] .pill', () => [view.list, all.rows.length])}
+  {@attach showSelected}
 >
   <GlideIndicator {glide} />
   {@render tab('inbox', 'inbox', Inbox, 'var(--blue)')}
   {@render tab('archive', 'archive', Archive, 'var(--purple)')}
   {@render tab('trash', 'trash', Trash2, 'var(--red)')}
+  <span class="divider" aria-hidden="true"></span>
   {#each all.rows as folder (folder.id)}
     {@render tab(folder.id, folder.name ?? '')}
   {/each}
+  <button type="button" class="tab new" aria-label="new folder" onclick={() => (naming = true)}>
+    <span class="pill"><FolderPlus size={18} strokeWidth={1.5} aria-hidden="true" /></span>
+  </button>
 </div>
+
+<Ask open={naming} onclose={() => (naming = false)}>
+  <p class="icon" aria-label="new folder"><FolderPlus size={24} strokeWidth={1.5} /></p>
+  <form
+    onsubmit={(event) => {
+      event.preventDefault();
+      create();
+    }}
+  >
+    <!-- svelte-ignore a11y_autofocus -->
+    <input bind:value={name} maxlength={NAME} autofocus enterkeyhint="done" aria-label="the folder's name" />
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => (naming = false)}><Undo2 size={20} /></button>
+      <button type="submit" class="ok" aria-label="create the folder" disabled={!name.trim()}><Check size={20} /></button>
+    </div>
+  </form>
+</Ask>
 
 <style>
   /* scrolls sideways when the folders don't fit; the extra room around it (taken back
@@ -84,6 +128,39 @@
     color: color-mix(in srgb, var(--text) 75%, transparent);
     font: inherit;
     cursor: pointer;
+  }
+
+  .new {
+    color: var(--text-muted);
+  }
+
+  .icon {
+    color: var(--text-muted);
+  }
+
+  input {
+    width: 14rem;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+  }
+
+  input:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+
+  /* the lists apart from the folders */
+  .divider {
+    flex-shrink: 0;
+    align-self: center;
+    width: 1px;
+    height: 1.25rem;
+    background: color-mix(in srgb, var(--text-muted) 35%, transparent);
   }
 
   .pill {

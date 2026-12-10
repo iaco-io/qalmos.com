@@ -1,7 +1,8 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Sun, Trash2, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
+  import Ask from '#lib/components/Ask.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
   import {
     dayEntries,
@@ -10,6 +11,7 @@
     ordinal,
     problem,
     remove,
+    shred,
     toggleArchived,
     untrash,
     toggleCanceled,
@@ -130,15 +132,11 @@
   const HOLD = 500; // ms of pressing a button that ask for more instead
 
   // a question about an entry, shown in a dialog: delete it? which day?
-  let asking = $state<{ entry: Entry; what: 'delete' | 'day' } | null>(null);
-  let dialog = $state<HTMLDialogElement>();
-  $effect(() => {
-    if (asking) dialog?.showModal();
-    else dialog?.close();
-  });
+  type Question = 'delete' | 'shred' | 'shred all' | 'day';
+  let asking = $state<{ what: Question; entry?: Entry } | null>(null);
 
   // a long press on a button asks instead (and its click then does nothing)
-  function hold(entry: Entry, what: 'delete' | 'day') {
+  function hold(entry: Entry, what: Question) {
     return (button: HTMLElement) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       let held = false;
@@ -148,7 +146,7 @@
           timer = setTimeout(() => {
             held = true;
             opened = null;
-            asking = { entry, what };
+            asking = { what, entry };
             chosen = target(entry);
           }, HOLD);
         }),
@@ -164,11 +162,17 @@
     };
   }
 
+  // the sliding days would carry a fixed element along: it goes up to the app itself
+  function outOfTheSlide(node: HTMLElement) {
+    node.closest('.app')?.append(node);
+    return () => node.remove();
+  }
+
   // the day picked in the dialog, confirmed with its check button
   let chosen = $state(new Date());
 
   function answer(action?: (entry: Entry) => unknown) {
-    if (asking && action) action(asking.entry);
+    if (asking?.entry && action) action(asking.entry);
     asking = null;
   }
 
@@ -232,8 +236,15 @@
         inert={offset(entry) >= 0}
       >
         {#if view.list === 'trash'}
-          <button type="button" class="untrash" aria-label="out of the trash" onclick={() => act(() => untrash(entry))}>
+          <button
+            type="button"
+            class="untrash"
+            aria-label="out of the trash"
+            {@attach hold(entry, 'shred')}
+            onclick={() => act(() => untrash(entry))}
+          >
             <TrashOff size={20} />
+            <Shredder class="hint" size={11} strokeWidth={2} aria-hidden="true" />
           </button>
         {:else}
           <button
@@ -273,17 +284,34 @@
   {/each}
 </ul>
 
-<dialog
-  bind:this={dialog}
-  class="ask"
-  onclose={() => (asking = null)}
-  onclick={(event) => event.target === dialog && answer()}
->
-  {#if asking?.what === 'delete'}
-    <p>delete?</p>
+{#if view.list === 'trash' && entries.length}
+  <button
+    type="button"
+    class="shred-all"
+    {@attach outOfTheSlide} aria-label="delete all forever" onclick={() => (asking = { what: 'shred all' })}>
+    <Shredder size={22} />
+  </button>
+{/if}
+
+<Ask open={asking !== null} onclose={() => (asking = null)}>
+  {#if asking?.what === 'delete' || asking?.what === 'shred' || asking?.what === 'shred all'}
+    {@const forever = asking.what !== 'delete'}
+    <p>{asking.what === 'shred all' ? 'delete all forever?' : forever ? 'delete forever?' : 'delete?'}</p>
+    {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
-      <button type="button" class="yes" aria-label="delete" onclick={() => answer(remove)}><Trash2 size={20} /></button>
+      <button
+        type="button"
+        class="yes"
+        aria-label={forever ? 'delete forever' : 'delete'}
+        onclick={() => {
+          if (asking?.what === 'shred all') shred(entries);
+          else answer(forever ? (entry) => shred([entry]) : remove);
+          asking = null;
+        }}
+      >
+        {#if forever}<Shredder size={20} />{:else}<Trash2 size={20} />{/if}
+      </button>
     </div>
   {:else if asking?.what === 'day'}
     <div class="pick-day">
@@ -296,7 +324,7 @@
       >
     </div>
   {/if}
-</dialog>
+</Ask>
 
 <style>
   .entries {
@@ -381,62 +409,36 @@
     transition: none;
   }
 
-  /* the "delete?" question */
-  .ask {
-    overflow: visible; /* the calendar's loupe may float past the edge */
-    padding: var(--space-3) var(--space-3) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: 1.25rem;
-    background: var(--surface);
-    color: var(--text);
-    text-align: center;
-  }
 
-  .ask::backdrop {
-    background: color-mix(in srgb, var(--bg) 40%, transparent);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-  }
 
-  .ask p {
-    margin: 0 0 var(--space-3);
-    font-weight: var(--weight-light);
+
+
+  /* in the trash: delete all of it forever */
+  .shred-all {
+    position: fixed;
+    right: var(--space-3);
+    bottom: calc(var(--overlap) + var(--space-3));
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--red) var(--ink), black);
+    color: var(--surface);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--text) 18%, transparent);
+    cursor: pointer;
   }
 
   .pick-day {
     --scale: 1.9;
   }
 
-  .answers {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-2);
-  }
 
-  .answers button {
-    display: grid;
-    place-items: center;
-    width: 6rem;
-    height: 2.75rem;
-    border: none;
-    border-radius: 999px;
-    cursor: pointer;
-  }
 
-  .no {
-    background: color-mix(in srgb, var(--text-muted) 15%, var(--surface));
-    color: var(--text-muted);
-  }
 
-  .ok {
-    background: color-mix(in srgb, var(--accent) var(--ink), black);
-    color: var(--surface);
-  }
 
-  .yes {
-    background: color-mix(in srgb, var(--red) var(--ink), black);
-    color: var(--surface);
-  }
 
   .untrash {
     --color: var(--red);
