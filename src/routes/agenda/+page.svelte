@@ -10,6 +10,7 @@
     dayEntries,
     inbox,
     listEntries,
+    listOrder,
     moveTo,
     ordinal,
     problem,
@@ -29,7 +30,9 @@
     new Date(day.selected.getFullYear(), day.selected.getMonth(), day.selected.getDate() + shift)
   );
   const forDay = dayEntries(() => ordinal(shown));
-  const forList = listEntries(() => view.list ?? 'inbox');
+  // a list (inbox, a folder…), or its neighbour while the lists slide
+  const nextList = listOrder();
+  const forList = listEntries(() => (view.list ? nextList(view.list, shift) : 'inbox'));
   const entries = $derived(view.list ? forList.rows : forDay.rows);
 
   // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by

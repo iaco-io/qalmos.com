@@ -12,6 +12,7 @@
   import { shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
   import { on } from 'svelte/events';
   import { Carousel } from '#lib/carousel.svelte.ts';
+  import { listOrder } from '#lib/data.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
 
@@ -78,12 +79,13 @@
 
   // on agenda, sliding main sideways drags the day with the finger, but only from empty space:
   // anything placed inside the page keeps its own touches (and swipes) to itself.
-  // (for now the neighbouring days are copies of the current view)
   const empty = (event: Event) =>
     event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]'); // containers, not content
-  // (not while a list such as the inbox is shown: it doesn't belong to a day)
-  const carousel = new Carousel(shiftDay, {
-    canStart: (event) => !view.list && empty(event),
+  // the days slide; while a list is shown (inbox, a folder…), the lists slide instead
+  const nextList = listOrder();
+  const slide = (delta: number) => (view.list ? (view.list = nextList(view.list, delta)) : shiftDay(delta));
+  const carousel = new Carousel(slide, {
+    canStart: (event) => empty(event),
     distance: 80
   });
 
