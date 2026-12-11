@@ -335,6 +335,11 @@ export async function toggleArchived(entry: Entry) {
   (await evolu).update('agenda', { id: entry.id, archived });
 }
 
+// off its day, back to the inbox (or to its folder's list, if it has one)
+export async function unschedule(entry: Entry) {
+  (await evolu).update('agenda', { id: entry.id, start: null, end: null });
+}
+
 // onto another day, keeping its time and position (an entry without a day lands on the whole day)
 export async function moveTo(entry: Entry, on: Date) {
   const oday = ordinal(on);

@@ -2,7 +2,7 @@
   import { getContext } from 'svelte';
   import { on } from 'svelte/events';
   import { hold } from '#lib/hold.ts';
-  import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, Undo, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Ask from '#lib/components/Ask.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
@@ -17,6 +17,7 @@
     remove,
     shred,
     toggleArchived,
+    unschedule,
     untrash,
     toggleCanceled,
     toggleDone,
@@ -327,6 +328,9 @@
     </div>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      <button type="button" class="to-inbox-answer" aria-label="back to the inbox" onclick={() => answer(unschedule)}>
+        <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
+      </button>
       <button type="button" class="ok" aria-label="move to that day" onclick={() => answer((entry) => moveTo(entry, chosen))}
         ><Check size={20} /></button
       >
@@ -442,6 +446,16 @@
 
   .shred-all:active {
     filter: brightness(0.9);
+  }
+
+  /* in the day picker: no day at all, back to the inbox */
+  .answers .to-inbox-answer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    background: color-mix(in srgb, var(--blue) 18%, var(--surface));
+    color: color-mix(in srgb, var(--blue) var(--ink), black);
   }
 
   .pick-day {
