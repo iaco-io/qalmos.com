@@ -1,6 +1,6 @@
 import { on } from 'svelte/events';
 
-const HOLD = 500; // ms of pressing that count as a long press
+const HOLD = 350; // ms of pressing that count as a long press
 
 // a long press on an element calls onhold (and the click that follows then does nothing)
 export function hold(onhold: () => void) {

@@ -64,7 +64,7 @@
 
   // a long press opens a loupe up and left of the finger that magnifies what is right under the loupe
   // (so the finger never hides it); the day in its centre is picked when the finger lifts
-  const HOLD = 400; // ms
+  const HOLD = 350; // ms
   const LOUPE = 120; // px, its size
   const ZOOM = 2.5;
   const LIFT = 32; // px between the finger and the loupe
