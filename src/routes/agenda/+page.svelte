@@ -2,7 +2,7 @@
   import { getContext } from 'svelte';
   import { on } from 'svelte/events';
   import { hold } from '#lib/hold.ts';
-  import { Archive, ArchiveRestore, CalendarDays, Check, Inbox, Undo, PiggyBank, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, FolderInput, FolderX, Inbox, Undo, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Ask from '#lib/components/Ask.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
@@ -12,6 +12,8 @@
     listEntries,
     listOrder,
     moveTo,
+    moveToFolder,
+    folders,
     ordinal,
     problem,
     remove,
@@ -21,7 +23,8 @@
     untrash,
     toggleCanceled,
     toggleDone,
-    type Entry
+    type Entry,
+    type FolderId
   } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
 
@@ -150,7 +153,7 @@
   }
 
   // a question about an entry, shown in a dialog: delete it? which day?
-  type Question = 'delete' | 'shred' | 'shred all' | 'day';
+  type Question = 'delete' | 'shred' | 'shred all' | 'day' | 'folder';
   let asking = $state<{ what: Question; entry?: Entry } | null>(null);
 
   // a long press on a button asks instead (and its click then does nothing)
@@ -159,6 +162,7 @@
       opened = null;
       asking = { what, entry };
       chosen = target(entry);
+      picked = entry.folder;
     });
 
 
@@ -167,6 +171,10 @@
     node.closest('.app')?.append(node);
     return () => node.remove();
   }
+
+  // the folders an entry can move into, and the one picked (confirmed with ✓)
+  const all = folders();
+  let picked = $state<FolderId | null>(null);
 
   // the day picked in the dialog, confirmed with its check button
   let chosen = $state(new Date());
@@ -262,10 +270,11 @@
           type="button"
           class="cancel"
           aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
+          {@attach ask(entry, 'folder')}
           onclick={() => act(() => toggleCanceled(entry))}
         >
           <Wind size={20} />
-          <PiggyBank class="hint" size={11} strokeWidth={2} aria-hidden="true" />
+          <FolderInput class="hint" size={11} strokeWidth={2} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -321,6 +330,43 @@
       >
         {#if forever}<Shredder size={20} />{:else}<Trash2 size={20} />{/if}
       </button>
+    </div>
+  {:else if asking?.what === 'folder'}
+    <p class="icon" aria-label="move to a folder"><FolderInput size={24} strokeWidth={1.5} /></p>
+    {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
+    {#if all.rows.length}
+      <ul class="folders">
+        {#each all.rows as folder (folder.id)}
+          <li>
+            <button
+              type="button"
+              class:current={folder.id === picked}
+              aria-pressed={folder.id === picked}
+              onclick={() => (picked = folder.id)}>{folder.name}</button
+            >
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="named">no folders yet</p>
+    {/if}
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      {#if asking.entry?.folder}
+        <button
+          type="button"
+          class="out-of-folder"
+          aria-label="out of its folder"
+          onclick={() => answer((entry) => moveToFolder(entry, null))}><FolderX size={20} /></button
+        >
+      {/if}
+      <button
+        type="button"
+        class="ok"
+        aria-label="move to that folder"
+        onclick={() => answer((entry) => picked && picked !== entry.folder && moveToFolder(entry, picked))}
+        ><Check size={20} /></button
+      >
     </div>
   {:else if asking?.what === 'day'}
     <div class="pick-day">
@@ -458,6 +504,56 @@
     gap: 0.2rem;
     background: color-mix(in srgb, var(--blue) 18%, var(--surface));
     color: color-mix(in srgb, var(--blue) var(--ink), black);
+  }
+
+  .icon {
+    color: var(--text-muted);
+  }
+
+  /* the folders to move into: one line each */
+  .folders {
+    display: grid;
+    gap: var(--space-1);
+    width: 14rem;
+    max-height: 50vh;
+    margin: 0 auto var(--space-3);
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .folders button {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    overflow: hidden;
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+    color: var(--text);
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .folders button.current {
+    background: var(--forest);
+    color: var(--on-forest);
+  }
+
+  .folders button:not(.current):active {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .folders button:not(.current):hover {
+      background: color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+  }
+
+  .answers .out-of-folder {
+    background: color-mix(in srgb, var(--purple) 18%, var(--surface));
+    color: color-mix(in srgb, var(--purple) var(--ink), black);
   }
 
   .pick-day {

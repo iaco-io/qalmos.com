@@ -51,7 +51,7 @@ const query = createQueryBuilder(Schema);
 const inboxQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+    .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
     .where('isDeleted', 'is not', sqliteTrue)
     .where('archived', 'is', null)
     .where('start', 'is', null)
@@ -67,7 +67,7 @@ const dayQuery = (oday: number) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+      .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('archived', 'is', null)
       .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
@@ -80,7 +80,7 @@ const folderQuery = (folder: FolderId) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+      .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('archived', 'is', null)
       .where('folder', '=', folder)
@@ -92,7 +92,7 @@ const folderQuery = (folder: FolderId) =>
 const trashQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+    .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
     .where('isDeleted', 'is', sqliteTrue)
     .where('shredded', 'is', null)
     .orderBy('updatedAt', 'desc')
@@ -102,7 +102,7 @@ const trashQuery = query((db) =>
 const archiveQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'title', 'start', 'end', 'status', 'archived'])
+    .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
     .where('isDeleted', 'is not', sqliteTrue)
     .where('archived', 'is not', null)
     .orderBy('archived', 'desc')
@@ -333,6 +333,11 @@ function moment(date: Date) {
 export async function toggleArchived(entry: Entry) {
   const archived = entry.archived === null ? NonNegativeInt.orThrow(moment(new Date())) : null;
   (await evolu).update('agenda', { id: entry.id, archived });
+}
+
+// into a folder, or out of any (keeping its day, if it has one)
+export async function moveToFolder(entry: Entry, folder: FolderId | null) {
+  (await evolu).update('agenda', { id: entry.id, folder });
 }
 
 // off its day, back to the inbox (or to its folder's list, if it has one)
