@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Archive, Check, FolderPen, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
+  import { flushSync } from 'svelte';
   import { hold } from '#lib/hold.ts';
   import Ask from '#lib/components/Ask.svelte';
   import { addFolder, folders, listCounts, removeFolder, renameFolder, type FolderId, type List } from '#lib/data.svelte.ts';
@@ -27,14 +28,28 @@
   let editing = $state<FolderId | null>(null);
   let name = $state('');
 
+  let confirming = $state(false); // "delete folder?" asked, after its trash button
+  let saved = $state(''); // the folder's name as it is (while editing it)
+
+  let field = $state<HTMLInputElement>();
+
+  // the popup opens with its field focused: on a tap, at once, so a phone shows its keyboard
+  function open() {
+    naming = true;
+    flushSync();
+    field?.focus();
+  }
+
   function edit(folder: { id: FolderId; name: string | null }) {
     editing = folder.id;
+    saved = folder.name ?? '';
     name = folder.name ?? '';
-    naming = true;
+    open();
   }
 
   function close() {
     naming = false;
+    confirming = false;
     editing = null;
     name = '';
   }
@@ -111,31 +126,41 @@
   {#each all.rows as folder (folder.id)}
     {@render tab(folder.id, folder.name ?? '', undefined, undefined, () => edit(folder))}
   {/each}
-  <button type="button" class="tab new" aria-label="new folder" onclick={() => (naming = true)}>
+  <button type="button" class="tab new" aria-label="new folder" onclick={() => open()}>
     <span class="pill"><FolderPlus size={18} strokeWidth={1.5} aria-hidden="true" /></span>
   </button>
 </div>
 
 <Ask open={naming} onclose={close}>
-  <p class="icon" aria-label={editing ? 'edit the folder' : 'new folder'}>
-    {#if editing}<FolderPen size={24} strokeWidth={1.5} />{:else}<FolderPlus size={24} strokeWidth={1.5} />{/if}
-  </p>
-  <form
-    onsubmit={(event) => {
-      event.preventDefault();
-      save();
-    }}
-  >
-    <!-- svelte-ignore a11y_autofocus -->
-    <input bind:value={name} maxlength={NAME} autofocus enterkeyhint="done" aria-label="the folder's name" />
+  {#if confirming}
+    <p>delete folder?</p>
+    <p class="named">{saved}</p>
     <div class="answers">
-      <button type="button" class="no" aria-label="back" onclick={close}><Undo2 size={20} /></button>
-      {#if editing}
-        <button type="button" class="yes" aria-label="delete the folder" onclick={remove}><Trash2 size={20} /></button>
-      {/if}
-      <button type="submit" class="ok" aria-label={editing ? 'rename the folder' : 'create the folder'}><Check size={20} /></button>
+      <button type="button" class="no" aria-label="back" onclick={() => (confirming = false)}><Undo2 size={20} /></button>
+      <button type="button" class="yes" aria-label="delete the folder" onclick={remove}><Trash2 size={20} /></button>
     </div>
-  </form>
+  {:else}
+    {#if editing}
+      <button type="button" class="corner" aria-label="delete the folder…" onclick={() => (confirming = true)}>
+        <Trash2 size={19} />
+      </button>
+    {/if}
+    <p class="icon" aria-label={editing ? 'edit the folder' : 'new folder'}>
+      {#if editing}<FolderPen size={24} strokeWidth={1.5} />{:else}<FolderPlus size={24} strokeWidth={1.5} />{/if}
+    </p>
+    <form
+      onsubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <input bind:this={field} bind:value={name} maxlength={NAME} enterkeyhint="done" aria-label="the folder's name" />
+      <div class="answers">
+        <button type="button" class="no" aria-label="back" onclick={close}><Undo2 size={20} /></button>
+        <button type="submit" class="ok" aria-label={editing ? 'rename the folder' : 'create the folder'}><Check size={20} /></button>
+      </div>
+    </form>
+  {/if}
 </Ask>
 
 <style>
@@ -177,6 +202,32 @@
 
   .icon {
     color: var(--text-muted);
+  }
+
+  /* deleting a folder: tucked in the popup's top left corner */
+  .corner {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--red) 14%, transparent);
+    color: color-mix(in srgb, var(--red) var(--ink), black);
+    cursor: pointer;
+  }
+
+  .corner:active {
+    background: color-mix(in srgb, var(--red) 24%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .corner:hover {
+      background: color-mix(in srgb, var(--red) 24%, transparent);
+    }
   }
 
   input {

@@ -164,7 +164,8 @@
   }
 
   @media (max-width: 767px) {
-    :global(.app:has(:is(input, textarea, [contenteditable]):focus)) nav {
+    /* while typing in the input bar (the keyboard is up), not in a popup */
+    :global(.app:has(.field input:focus)) nav {
       display: none;
     }
   }
