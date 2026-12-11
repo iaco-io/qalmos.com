@@ -97,7 +97,6 @@
     font-weight: 100;
     /* thinner than the font's thinnest weight: a background-colored outline trims each stroke */
     -webkit-text-stroke: 0.75px var(--bg);
-    font-stretch: 90%; /* slightly narrower digits */
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.03em;
     text-indent: 0.03em; /* balances the space letter-spacing adds after the last digit */
