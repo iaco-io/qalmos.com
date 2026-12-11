@@ -36,12 +36,10 @@ self.addEventListener('fetch', (event) => {
 async function respond(request: Request): Promise<Response> {
   const cache = await caches.open(CACHE);
 
+  // opening the app doesn't wait for the network: the stored page shows at once (the app routes itself);
+  // a new version, found by the browser in the background, installs and shows on the next opening
   if (request.mode === 'navigate') {
-    try {
-      return await fetch(request);
-    } catch {
-      return (await cache.match(SHELL)) ?? Response.error();
-    }
+    return (await cache.match(SHELL)) ?? fetch(request);
   }
 
   return (await cache.match(request)) ?? fetch(request);

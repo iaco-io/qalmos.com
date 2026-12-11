@@ -11,17 +11,36 @@
   function begin(event: MouseEvent) {
     event.preventDefault();
     if (leaving) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void goto(resolve('/agenda'));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void open();
     leaving = true;
   }
 
-  const open = () => goto(resolve('/agenda'), { replaceState: true });
+  // once begun, it's remembered: the next openings skip the welcome without waiting for the database
+  const STARTED = 'qalmos-started';
+  const started = () => {
+    try {
+      return localStorage.getItem(STARTED) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const open = () => {
+    try {
+      localStorage.setItem(STARTED, '1');
+    } catch {
+      // not remembered: the welcome checks the database next time
+    }
+    goto(resolve('/agenda'), { replaceState: true });
+  };
+
   // if the check fails or takes too long (the database didn't open), greet anyway
   $effect(() => {
+    if (started()) return void open();
     const fallback = setTimeout(() => (fresh = true), 1500);
     hasData()
       .then((saved) => {
-        if (saved) goto(resolve('/agenda'), { replaceState: true });
+        if (saved) open();
         else fresh = true;
       })
       .catch(() => (fresh = true))
