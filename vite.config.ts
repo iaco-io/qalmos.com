@@ -10,6 +10,10 @@ export default defineConfig({
       })
     })
   ],
+  // the version shown in the app: the deploy's number (GitHub Actions run), or "dev" locally
+  define: {
+    __VERSION__: JSON.stringify(process.env.GITHUB_RUN_NUMBER ?? 'dev')
+  },
   // evolu's sqlite (wasm) must not be pre-bundled by vite's dev server
   optimizeDeps: {
     exclude: ['@evolu/sqlite-wasm', 'kysely']

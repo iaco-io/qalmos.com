@@ -1,1 +1,5 @@
-<h1>focus</h1>
+<script lang="ts">
+  import Placeholder from '#lib/components/Placeholder.svelte';
+</script>
+
+<Placeholder title="focus" />
