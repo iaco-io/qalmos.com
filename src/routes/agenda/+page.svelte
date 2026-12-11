@@ -172,6 +172,16 @@
     return () => node.remove();
   }
 
+  // a scrolling list fades out at an edge where more is hidden
+  function fadeEdges(list: HTMLElement) {
+    const update = () => {
+      list.classList.toggle('more-above', list.scrollTop > 1);
+      list.classList.toggle('more-below', list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+    };
+    update();
+    return on(list, 'scroll', update);
+  }
+
   // the folders an entry can move into, and the one picked (confirmed with ✓)
   const all = folders();
   let picked = $state<FolderId | null>(null);
@@ -335,7 +345,7 @@
     <p class="icon" aria-label="move to a folder"><FolderInput size={24} strokeWidth={1.5} /></p>
     {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
     {#if all.rows.length}
-      <ul class="folders">
+      <ul class="folders" {@attach fadeEdges}>
         {#each all.rows as folder (folder.id)}
           <li>
             <button
@@ -520,6 +530,17 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
+    --above: 0rem;
+    --below: 0rem;
+    mask-image: linear-gradient(to bottom, transparent, black var(--above), black calc(100% - var(--below)), transparent);
+  }
+
+  .folders:global(.more-above) {
+    --above: 2.5rem;
+  }
+
+  .folders:global(.more-below) {
+    --below: 2.5rem;
   }
 
   .folders button {
