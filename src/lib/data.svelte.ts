@@ -198,6 +198,7 @@ if (browser) {
  */
 function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[0]) {
   let rows: readonly R[] = $state.raw([]);
+  let loaded = $state(false); // the first rows arrived (till then, empty means "not yet", not "nothing")
   $effect(() => {
     const current = observed();
     let stop = () => {};
@@ -206,7 +207,10 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
       if (gone) return;
       const update = () => (rows = db.getQueryRows(current) as readonly R[]);
       stop = db.subscribeQuery(current)(update);
-      db.loadQuery(current).then(update);
+      db.loadQuery(current).then(() => {
+        update();
+        loaded = true;
+      });
     });
     return () => {
       gone = true;
@@ -216,6 +220,9 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
   return {
     get rows() {
       return rows;
+    },
+    get loaded() {
+      return loaded;
     }
   };
 }

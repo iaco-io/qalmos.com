@@ -32,6 +32,14 @@
   const forList = listEntries(() => view.list ?? 'inbox');
   const entries = $derived(view.list ? forList.rows : forDay.rows);
 
+  // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by
+  let waited = $state(false);
+  $effect(() => {
+    const timer = setTimeout(() => (waited = true), 1000);
+    return () => clearTimeout(timer);
+  });
+  const ready = $derived(waited || (view.list ? forList.loaded : forDay.loaded));
+
   // the time inside start (YYYYDDDTTTTPPPP) as hh:mm, or empty for the whole day
   function time(entry: Entry) {
     if (entry.start === null) return '';
@@ -268,7 +276,7 @@
       </span>
     </li>
   {:else}
-    <li class="empty">
+    <li class="empty" class:ready>
       {#if inbox.count > 0}
         <!-- nothing here, but the inbox waits -->
         <button type="button" class="to-inbox" aria-label="open the inbox" onclick={() => (view.list = 'inbox')}>
@@ -573,8 +581,13 @@
 
   .empty {
     justify-self: center;
+    visibility: hidden;
     padding: var(--space-3);
     color: var(--text-muted);
+  }
+
+  .empty.ready {
+    visibility: visible;
   }
 
   .to-inbox {
