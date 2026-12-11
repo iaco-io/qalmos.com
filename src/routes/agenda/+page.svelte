@@ -328,9 +328,11 @@
     </div>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
-      <button type="button" class="to-inbox-answer" aria-label="back to the inbox" onclick={() => answer(unschedule)}>
-        <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
-      </button>
+      {#if asking.entry?.start !== null}
+        <button type="button" class="to-inbox-answer" aria-label="back to the inbox" onclick={() => answer(unschedule)}>
+          <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
+        </button>
+      {/if}
       <button type="button" class="ok" aria-label="move to that day" onclick={() => answer((entry) => moveTo(entry, chosen))}
         ><Check size={20} /></button
       >
