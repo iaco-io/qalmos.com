@@ -98,8 +98,8 @@
     /* thinner than the font's thinnest weight: a background-colored outline trims each stroke */
     -webkit-text-stroke: 0.75px var(--bg);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.03em;
-    text-indent: 0.03em; /* balances the space letter-spacing adds after the last digit */
+    letter-spacing: -0.1em;
+    text-indent: -0.1em; /* balances the space letter-spacing removes after the last digit */
     line-height: 1;
     text-box: trim-both cap alphabetic;
     text-align: center;
