@@ -12,9 +12,17 @@ export class Glide {
   // attach to the container; `track` says what to watch (e.g. the selected day)
   follow(selector: string, track: () => unknown) {
     return (container: HTMLElement) => {
+      let watched: HTMLElement | null = null;
+
       const place = (animate: boolean) => {
         const target = container.querySelector<HTMLElement>(selector);
         this.visible = target !== null;
+        // the highlight also follows the target's own size (a count appearing or going, say)
+        if (target !== watched) {
+          if (watched) observer.unobserve(watched);
+          if (target) observer.observe(target);
+          watched = target;
+        }
         if (!target) return;
 
         const outer = container.getBoundingClientRect();
@@ -26,13 +34,14 @@ export class Glide {
         this.height = inner.height;
       };
 
+      const observer = new ResizeObserver(() => place(untrack(() => this.visible)));
+      observer.observe(container);
+
       $effect(() => {
         track();
         place(untrack(() => this.visible));
       });
 
-      const observer = new ResizeObserver(() => place(false));
-      observer.observe(container);
       return () => observer.disconnect();
     };
   }
