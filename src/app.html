@@ -20,10 +20,61 @@
     <meta name="apple-mobile-web-app-title" content="qalm⦿s" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
+    <!-- the opening: before anything else loads, a clear circle grows from the middle and pushes the green away -->
+    <style>
+      html {
+        background: #fafafa;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background: #0a0a0a;
+        }
+      }
+      @property --opening {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 12vmin;
+      }
+      .opening {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        pointer-events: none;
+        --opening: 12vmin;
+        background: radial-gradient(
+          circle at 50% 50%,
+          transparent var(--opening),
+          rgb(80 214 168 / 0.06) calc(var(--opening) + 6vmin),
+          rgb(52 196 150 / 0.2) calc(var(--opening) + 15vmin),
+          rgb(28 170 128 / 0.36) calc(var(--opening) + 26vmin),
+          rgb(16 145 108 / 0.5) calc(var(--opening) + 38vmin),
+          rgb(10 122 92 / 0.6) calc(var(--opening) + 50vmin)
+        );
+        animation: opening 0.45s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+      }
+      @keyframes opening {
+        to {
+          --opening: 62vmax;
+        }
+      }
+      /* on dark, the same green at about half its strength */
+      @media (prefers-color-scheme: dark) {
+        .opening {
+          opacity: 0.5;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .opening {
+          display: none;
+        }
+      }
+    </style>
+
     %sveltekit.head%
   </head>
   <!-- links replace the current history entry, so edge swipes have nowhere to go back or forward to -->
   <body data-sveltekit-preload-data="hover" data-sveltekit-replacestate ontouchstart="">
+    <div class="opening" aria-hidden="true" onanimationend="this.remove()"></div>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>
