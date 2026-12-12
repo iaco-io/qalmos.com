@@ -29,6 +29,7 @@
   <div
     class="track"
     class:sliding={carousel.sliding}
+    class:moving={carousel.moving}
     style:translate={carousel.translate}
     ontransitionend={carousel.settle}
   >
@@ -173,6 +174,13 @@
   .day[aria-selected='true'] .pill::before {
     border-color: transparent;
     background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* while the weeks move, the glass loses its blur: Safari drops the numbers and letters
+     during the slide's animation when they sit beside a blurred backdrop */
+  .moving .pill::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
