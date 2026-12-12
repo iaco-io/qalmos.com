@@ -33,7 +33,7 @@ const Schema = {
     tz: nullOr(NonEmptyTrimmedString100), // empty: floating, follows the user's time zone
     start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
-    status: union('open', 'done', 'canceled', 'event'),
+    status: union('open', 'done', 'canceled'),
     order: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
     archived: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
