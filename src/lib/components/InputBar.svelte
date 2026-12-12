@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2, Clock } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
-  import { inbox, add, TITLE } from '#lib/data.svelte.ts';
+  import { inbox, add, TITLE, type List } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
@@ -86,12 +86,13 @@
   );
   const cancel = $derived(slide !== null && slide.x < viewWidth * 0.4); // the left 40% of the screen
 
-  // the time slider opens by sliding away from the arrow, or by holding it
+  // the time slider opens by sliding away from the arrow, or by holding it (only on a day: a list has no time)
   let holding: ReturnType<typeof setTimeout> | undefined;
 
   function slideStart(event: PointerEvent) {
+    slid = false; // a new press: a slide before it (whose click may never have come) is over
+    if (view.list) return;
     start = { x: event.clientX, y: event.clientY };
-    slid = false;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     holding = setTimeout(() => {
       if (!start || slide) return;
@@ -136,15 +137,15 @@
   const typed = () => (title = input.value);
 
   // the field empties only once the entry is saved: on a failure, nothing typed is lost
-  async function send(on?: Date, time?: number) {
+  async function send(on?: Date, time?: number, list?: List) {
     const text = typed();
-    if (text.trim() && (await add(text, on, time))) title = '';
+    if (text.trim() && (await add(text, on, time, list))) title = '';
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (typed().trim()) send(day.selected);
+    if (typed().trim()) view.list ? send(undefined, undefined, view.list) : send(day.selected); // into the list shown, or on the day
     else input.blur();
   }
 </script>
@@ -206,7 +207,7 @@
         onclick={sendClick}
       >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
-        <Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />
+        {#if !view.list}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
       </button>
     {:else if speechReady}
       <button

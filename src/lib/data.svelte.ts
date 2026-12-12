@@ -305,17 +305,23 @@ export const ordinal = (date: Date) => {
 export const TITLE = 1000; // characters in an entry's title
 
 // a new entry; tells whether it was saved
-export async function add(title: string, on?: Date, time = 0) {
+export async function add(title: string, on?: Date, time = 0, list?: List) {
   const valid = NonEmptyTrimmedString1000.fromUnknown(title.trim());
   if (!valid.ok) return false;
   const db = await evolu;
   // on a day: at that time (entries at the same time stay in the order they were added)
   const start = on ? (ordinal(on) * 10_000 + Math.round(time * 10_000)) * 10_000 : null;
-  db.insert('agenda', {
+  // in a list: the folder, the archive or the trash shown (the inbox needs nothing)
+  const folder = list && list !== 'inbox' && list !== 'archive' && list !== 'trash' ? list : null;
+  const archived = list === 'archive' ? NonNegativeInt.orThrow(moment(new Date())) : null;
+  const { id } = db.insert('agenda', {
     title: valid.value,
     status: 'open',
-    start: start === null ? null : NonNegativeInt.orThrow(start)
+    start: start === null ? null : NonNegativeInt.orThrow(start),
+    folder,
+    archived
   });
+  if (list === 'trash') db.update('agenda', { id, isDeleted: sqliteTrue });
   return true;
 }
 
