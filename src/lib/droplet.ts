@@ -1,8 +1,6 @@
 export function droplet(element: Element) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const box = element.getBoundingClientRect();
-
   element.animate([{ scale: '1' }, { scale: '1.11' }, { scale: '1' }], {
     duration: 320,
     easing: 'ease-out'
@@ -19,19 +17,19 @@ export function droplet(element: Element) {
     );
   }
 
+  // the ring lives inside the element, so it can't land elsewhere (on iPhone, the keyboard shifts
+  // the page's coordinates, and a ring placed by them would show up far from the button)
   const ring = document.createElement('span');
   Object.assign(ring.style, {
-    position: 'fixed',
-    left: `${box.left}px`,
-    top: `${box.top}px`,
-    width: `${box.width}px`,
-    height: `${box.height}px`,
-    borderRadius: getComputedStyle(element).borderRadius,
+    position: 'absolute',
+    inset: '0',
+    borderRadius: 'inherit',
     outline: `2px solid ${color || 'var(--accent)'}`, // the chip's own color, otherwise mint
     pointerEvents: 'none',
     zIndex: '20'
   });
-  (element.closest('dialog') ?? document.body).append(ring);
+  if (getComputedStyle(element).position === 'static') (element as HTMLElement).style.position = 'relative';
+  element.append(ring);
 
   ring
     .animate(

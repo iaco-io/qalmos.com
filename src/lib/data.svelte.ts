@@ -73,6 +73,7 @@ const dayQuery = (oday: number) =>
       .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
       .where('start', '<', NonNegativeInt.orThrow((oday + 1) * 100_000_000))
       .orderBy('start')
+      .orderBy('createdAt')
   );
 
 // entries in a folder, in their folder order
@@ -289,19 +290,11 @@ export const TITLE = 1000; // characters in an entry's title
 
 // a new entry; tells whether it was saved
 export async function add(title: string, on?: Date, time = 0) {
-  const valid = NonEmptyTrimmedString1000.fromUnknown(title);
+  const valid = NonEmptyTrimmedString1000.fromUnknown(title.trim());
   if (!valid.ok) return false;
   const db = await evolu;
-  let start: number | null = null;
-  if (on) {
-    // at the end of the entries already at that time of that day (PPPP: one past the last)
-    const oday = ordinal(on);
-    const moment = (oday * 10_000 + Math.round(time * 10_000)) * 10_000;
-    const taken = (await db.loadQuery(dayQuery(oday)))
-      .map((entry) => entry.start ?? 0)
-      .filter((start) => Math.floor(start / 10_000) === moment / 10_000);
-    start = taken.length ? Math.min(Math.max(...taken) + 1, moment + 9_999) : moment;
-  }
+  // on a day: at that time (entries at the same time stay in the order they were added)
+  const start = on ? (ordinal(on) * 10_000 + Math.round(time * 10_000)) * 10_000 : null;
   db.insert('agenda', {
     title: valid.value,
     status: 'open',
@@ -393,7 +386,7 @@ export async function shred(entries: readonly Entry[]) {
 
 // a new task folder, after the others; gives its id
 export async function addFolder(name: string) {
-  const valid = NonEmptyTrimmedString100.fromUnknown(name);
+  const valid = NonEmptyTrimmedString100.fromUnknown(name.trim());
   if (!valid.ok) return null;
   const db = await evolu;
   const order = Int.orThrow((await db.loadQuery(foldersQuery)).length);
@@ -402,7 +395,7 @@ export async function addFolder(name: string) {
 
 // a folder's new name
 export async function renameFolder(id: FolderId, name: string) {
-  const valid = NonEmptyTrimmedString100.fromUnknown(name);
+  const valid = NonEmptyTrimmedString100.fromUnknown(name.trim());
   if (valid.ok) (await evolu).update('folder', { id, name: valid.value });
 }
 
