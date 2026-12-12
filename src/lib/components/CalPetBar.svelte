@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Carrot } from '@lucide/svelte';
+  import { Carrot, TriangleAlert } from '@lucide/svelte';
   import Muscle from '#lib/icons/Muscle.svelte';
   import Sleep from '#lib/icons/Sleep.svelte';
   import Calendar from './Calendar.svelte';
@@ -18,8 +18,12 @@
   // placeholder numbers until there is real data
   const random = () => 100 + Math.floor(Math.random() * 900);
 
+  // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning
+  // (for now a random one: the warning half of the time)
+  const sleep = Math.random() < 0.5 ? null : 29 + Math.floor(Math.random() * 10);
+
   const actions = [
-    { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: random() },
+    { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
     { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: random() },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: random() }
   ];
@@ -45,7 +49,11 @@
           onclick={(event) => droplet(event.currentTarget)}
         >
           <action.icon size={20} strokeWidth={1.5} color={action.color} aria-hidden="true" />
-          <span class="value">{action.value}</span>
+          {#if action.value === null}
+            <TriangleAlert class="warning" size={16} strokeWidth={2} aria-label="unhealthy sleep" />
+          {:else}
+            <span class="value">{action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}</span>
+          {/if}
         </button>
       {/each}
     </div>
@@ -124,6 +132,14 @@
 
   .value {
     text-box: trim-both cap alphabetic;
+  }
+
+  .unit {
+    font-size: 0.7em;
+  }
+
+  .chip :global(.warning) {
+    color: var(--red);
   }
 
   .chip {
