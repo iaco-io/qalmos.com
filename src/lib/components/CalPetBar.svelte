@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Carrot, Check, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte';
+  import { Carrot, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte';
   import Muscle from '#lib/icons/Muscle.svelte';
   import Sleep from '#lib/icons/Sleep.svelte';
   import Calendar from './Calendar.svelte';
@@ -21,8 +21,8 @@
 
   // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning (half of the time)
   const sleep = Math.random() < 0.5 ? TriangleAlert : 29 + Math.floor(Math.random() * 10);
-  // exercise: none, coming up, done, or a warning
-  const exercise = pick([Minus, ClockArrowRight, Check, TriangleAlert]);
+  // exercise: none, coming up, done (a share of the day, 1–9%), or a warning
+  const exercise = pick([Minus, ClockArrowRight, 1 + Math.floor(Math.random() * 9), TriangleAlert]);
 
   // nutrition: fiber, carbs, protein, fat, each 0 (none yet), 1 (low), 2 (fair) or 3 (good)
   const nutrients = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
@@ -30,7 +30,7 @@
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
     { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: 'pies' as const },
-    { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise }
+    { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise, unit: '%' }
   ];
 </script>
 
