@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CARE_DAYS, weekdayShort, weekIndex } from '#lib/week.ts';
-  import { day, sameDay, shiftDay } from '#lib/selected.svelte.ts';
+  import { day, sameDay } from '#lib/selected.svelte.ts';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { Glide } from '#lib/glide.svelte.ts';
@@ -21,8 +21,16 @@
   // one deep forest pill that glides to the selected day, like the menu bar circle
   const glide = new Glide();
 
-  // sliding the weeks with a finger
-  const carousel = new Carousel((direction) => shiftDay(direction * 7));
+  // sliding the weeks with a finger: forwards lands on the week's first day, backwards on its last
+  // (or on today, in today's week)
+  function slideWeek(direction: number) {
+    const { selected, today } = day;
+    const first = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() - weekIndex(selected) + direction * 7);
+    const offset = Math.round((today.getTime() - first.getTime()) / 86_400_000);
+    const land = offset >= 0 && offset < 7 ? offset : direction > 0 ? 0 : 6;
+    day.selected = new Date(first.getFullYear(), first.getMonth(), first.getDate() + land);
+  }
+  const carousel = new Carousel(slideWeek);
 </script>
 
 <div class="tabbar" {@attach carousel.attach}>
