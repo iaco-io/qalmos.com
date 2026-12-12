@@ -1,6 +1,8 @@
 export function droplet(element: Element) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+  const box = element.getBoundingClientRect();
+
   element.animate([{ scale: '1' }, { scale: '1.11' }, { scale: '1' }], {
     duration: 320,
     easing: 'ease-out'
@@ -17,19 +19,25 @@ export function droplet(element: Element) {
     );
   }
 
-  // the ring lives inside the element, so it can't land elsewhere (on iPhone, the keyboard shifts
-  // the page's coordinates, and a ring placed by them would show up far from the button)
+  // the ring floats over the app (or the open dialog), outside any bar that clips; it's placed
+  // relative to that container, both measured now, so a shifted page (the iPhone keyboard) can't
+  // throw it away from the button
+  const host = (element.closest('dialog') ?? element.closest('.app') ?? document.body) as HTMLElement;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const room = host.getBoundingClientRect();
   const ring = document.createElement('span');
   Object.assign(ring.style, {
     position: 'absolute',
-    inset: '0',
-    borderRadius: 'inherit',
+    left: `${box.left - room.left - host.clientLeft + host.scrollLeft}px`,
+    top: `${box.top - room.top - host.clientTop + host.scrollTop}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    borderRadius: getComputedStyle(element).borderRadius,
     outline: `2px solid ${color || 'var(--accent)'}`, // the chip's own color, otherwise mint
     pointerEvents: 'none',
     zIndex: '20'
   });
-  if (getComputedStyle(element).position === 'static') (element as HTMLElement).style.position = 'relative';
-  element.append(ring);
+  host.append(ring);
 
   ring
     .animate(
