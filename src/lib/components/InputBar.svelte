@@ -6,7 +6,24 @@
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
 
-  let title = $state('');
+  // what's being typed is kept on the device until it's saved: closing the app or changing pages loses nothing
+  const DRAFT = 'qalmos-draft';
+  const stored = () => {
+    try {
+      return localStorage.getItem(DRAFT) ?? '';
+    } catch {
+      return '';
+    }
+  };
+  let title = $state(stored());
+  $effect(() => {
+    try {
+      if (title) localStorage.setItem(DRAFT, title);
+      else localStorage.removeItem(DRAFT);
+    } catch {
+      // not kept: the draft lives only while the app is open
+    }
+  });
   let input: HTMLInputElement;
   let viewWidth = $state(0);
   let viewHeight = $state(0);
