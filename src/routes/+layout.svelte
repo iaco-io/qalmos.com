@@ -13,6 +13,7 @@
   import { on } from 'svelte/events';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { listOrder } from '#lib/data.svelte.ts';
+  import { onStart } from '#lib/update.ts';
 
   let { children }: { children: Snippet } = $props();
 
@@ -109,10 +110,8 @@
     if (view.overdue && (view.list || !sameDay(day.selected, day.today))) view.overdue = false;
   });
 
-  // on every start, look for a new version (it installs in the background and shows the next time the app opens)
-  $effect(() => {
-    navigator.serviceWorker?.getRegistration().then((registration) => registration?.update());
-  });
+  // on every start: a waiting new version takes over, or the app looks for one (for the next start)
+  $effect(() => void onStart());
 
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();

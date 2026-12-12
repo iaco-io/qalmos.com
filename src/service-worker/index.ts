@@ -9,7 +9,14 @@ const PRECACHE = [...immutable, ...assets].map((file) => file.path).concat(SHELL
 // a new version installs in the background and waits: it takes over the next time the app opens
 // (not while it runs, so the open app keeps all of its own files)
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // every file straight from the network, never an old copy from the phone's cache
+  const fresh = PRECACHE.map((path) => new Request(path, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(fresh)));
+});
+
+// asked by the app as it starts (never while it runs): the waiting version takes over now
+self.addEventListener('message', (event) => {
+  if (event.data === 'take over') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

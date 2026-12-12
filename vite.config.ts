@@ -7,7 +7,9 @@ export default defineConfig({
     sveltekit({
       adapter: adapter({
         fallback: '404.html'
-      })
+      }),
+      // the app registers its service worker itself (src/lib/update.ts), with its version in the address
+      serviceWorker: { register: false }
     })
   ],
   // the version shown in the app: the deploy's number (GitHub Actions run), or "dev" locally

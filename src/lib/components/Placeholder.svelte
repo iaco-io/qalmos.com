@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { RefreshCw } from '@lucide/svelte';
+  import { checkForUpdate } from '#lib/update.ts';
 
   // a page still to come: its name, the app's version below, and a check for a newer one
   let { title }: { title: string } = $props();
@@ -17,20 +18,11 @@
   };
   let status = $state<keyof typeof SAYS | null>(null);
 
-  // asks for a new version now; once downloaded, it waits and shows the next time qalmos opens
+  // asks the server for a new version now; once downloaded, it takes over the next time qalmos opens
   async function check() {
     status = 'checking';
     try {
-      const registration = await navigator.serviceWorker?.getRegistration();
-      if (!registration) return void (status = 'latest');
-      await registration.update();
-      const next = registration.installing ?? registration.waiting;
-      if (next && next.state !== 'installed') {
-        await new Promise<void>((done) =>
-          next.addEventListener('statechange', () => ['installed', 'redundant'].includes(next.state) && done())
-        );
-      }
-      status = registration.waiting ? 'ready' : 'latest';
+      status = await checkForUpdate();
     } catch {
       status = 'offline';
     }
