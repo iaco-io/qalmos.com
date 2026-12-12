@@ -104,6 +104,11 @@
 
   $effect(keepToday);
 
+  // on every start, look for a new version (it installs in the background and shows the next time the app opens)
+  $effect(() => {
+    navigator.serviceWorker?.getRegistration().then((registration) => registration?.update());
+  });
+
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault();
 

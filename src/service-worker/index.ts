@@ -6,13 +6,10 @@ const CACHE = `qalmos-${version}`;
 const SHELL = 'index.html';
 const PRECACHE = [...immutable, ...assets].map((file) => file.path).concat(SHELL);
 
+// a new version installs in the background and waits: it takes over the next time the app opens
+// (not while it runs, so the open app keeps all of its own files)
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
 });
 
 self.addEventListener('activate', (event) => {
@@ -36,8 +33,7 @@ self.addEventListener('fetch', (event) => {
 async function respond(request: Request): Promise<Response> {
   const cache = await caches.open(CACHE);
 
-  // opening the app doesn't wait for the network: the stored page shows at once (the app routes itself);
-  // a new version, found by the browser in the background, installs and shows on the next opening
+  // opening the app doesn't wait for the network: the stored page shows at once (the app routes itself)
   if (request.mode === 'navigate') {
     return (await cache.match(SHELL)) ?? fetch(request);
   }
