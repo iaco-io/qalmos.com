@@ -24,8 +24,8 @@
   // exercise: none, coming up, done, or a warning
   const exercise = pick([Minus, ClockArrowRight, Check, TriangleAlert]);
 
-  // nutrition: fiber, carbs, protein, fat, each 1 (low), 2 (fair) or 3 (good)
-  const nutrients = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 3));
+  // nutrition: fiber, carbs, protein, fat, each 0 (none yet), 1 (low), 2 (fair) or 3 (good)
+  const nutrients = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
 
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },

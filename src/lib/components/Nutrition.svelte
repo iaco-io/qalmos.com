@@ -1,6 +1,6 @@
 <script lang="ts">
   // four small pies (fiber, carbs, protein, fat), each filled to its level with its letter below:
-  // 1 low (soft red), 2 fair (mild orange), 3 good (green), on grey
+  // 0 none yet (all grey), 1 low (soft red), 2 fair (mild orange), 3 good (green)
   let { levels }: { levels: number[] } = $props();
 
   const NAMES = ['fiber', 'carbs', 'protein', 'fat'];
@@ -30,7 +30,7 @@
         <circle cx={C} cy={C} r={C} class="empty" />
         {#if level === 3}
           <circle cx={C} cy={C} r={C} style:fill={COLORS[2]} />
-        {:else}
+        {:else if level > 0}
           <path d={slice(level)} style:fill={COLORS[level - 1]} />
         {/if}
       </svg>
