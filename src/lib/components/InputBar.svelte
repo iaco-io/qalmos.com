@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2 } from '@lucide/svelte';
+  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2, Clock } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
   import { inbox, add } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
@@ -173,6 +173,7 @@
         onclick={sendClick}
       >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
+        <Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />
       </button>
     {:else if speechReady}
       <button
@@ -323,11 +324,20 @@
   }
 
   .send {
+    position: relative;
     touch-action: none;
     width: 2.75rem;
     border-radius: 999px;
     background: var(--accent);
     color: var(--surface);
+  }
+
+  /* a hint that sliding the arrow picks a time; the arrow stays centred */
+  .send :global(.clock) {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.2rem;
+    opacity: 0.8;
   }
 
   @media (min-width: 768px) {
