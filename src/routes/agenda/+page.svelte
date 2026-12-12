@@ -41,6 +41,10 @@
   // open entries left on earlier days: a button on today shows them in its place
   const overdue = overdueEntries(() => ordinal(day.today));
   const showOverdue = $derived(!view.list && view.overdue && sameDay(shown, day.today));
+  // none left: back to today's list
+  $effect(() => {
+    if (shift === 0 && view.overdue && overdue.loaded && !overdue.rows.length) view.overdue = false;
+  });
   const entries = $derived(view.list ? forList.rows : showOverdue ? overdue.rows : forDay.rows);
 
   // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by
