@@ -8,12 +8,16 @@
 
   let dialog: HTMLDialogElement;
   $effect(() => {
-    if (open) dialog.showModal();
+    if (open) {
+      dialog.showModal();
+      // the popup itself takes the focus, not its first button (which would show a focus ring)
+      dialog.focus();
+    }
     else dialog.close();
   });
 </script>
 
-<dialog bind:this={dialog} {onclose} onclick={(event) => event.target === dialog && onclose()}>
+<dialog bind:this={dialog} tabindex="-1" {onclose} onclick={(event) => event.target === dialog && onclose()}>
   {#if open}{@render children()}{/if}
 </dialog>
 
@@ -88,5 +92,9 @@
   /* while pressed, an answer deepens */
   dialog :global(.answers button:active) {
     filter: brightness(0.9);
+  }
+
+  dialog:focus {
+    outline: none;
   }
 </style>
