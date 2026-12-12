@@ -1,57 +1,58 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
-  import { goto } from '$app/navigation';
-  import { hasData } from '#lib/data.svelte.ts';
+  import { resolve } from '$app/paths'
+  import { goto } from '$app/navigation'
+  import { hasData } from '#lib/data.svelte.ts'
 
   // the welcome only greets a fresh start; with data saved, go straight to the agenda
-  let fresh = $state(false);
-  let leaving = $state(false);
+  let fresh = $state(false)
+  let leaving = $state(false)
 
   // the ball swells to fill the screen, then the agenda opens
   function begin(event: MouseEvent) {
-    event.preventDefault();
-    if (leaving) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void open();
-    leaving = true;
+    event.preventDefault()
+    if (leaving) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void open()
+    leaving = true
   }
 
   // once begun, it's remembered: the next openings skip the welcome without waiting for the database
-  const STARTED = 'qalmos-started';
+  const STARTED = 'qalmos-started'
   const started = () => {
     try {
-      return localStorage.getItem(STARTED) === '1';
+      return localStorage.getItem(STARTED) === '1'
     } catch {
-      return false;
+      return false
     }
-  };
+  }
 
   const open = () => {
     try {
-      localStorage.setItem(STARTED, '1');
+      localStorage.setItem(STARTED, '1')
     } catch {
       // not remembered: the welcome checks the database next time
     }
-    goto(resolve('/agenda'), { replaceState: true });
-  };
+    goto(resolve('/agenda'), { replaceState: true })
+  }
 
   // if the check fails or takes too long (the database didn't open), greet anyway
   $effect(() => {
-    if (started()) return void open();
-    const fallback = setTimeout(() => (fresh = true), 1500);
+    if (started()) return void open()
+    const fallback = setTimeout(() => (fresh = true), 1500)
     hasData()
       .then((saved) => {
-        if (saved) open();
-        else fresh = true;
+        if (saved) open()
+        else fresh = true
       })
       .catch(() => (fresh = true))
-      .finally(() => clearTimeout(fallback));
-    return () => clearTimeout(fallback);
-  });
+      .finally(() => clearTimeout(fallback))
+    return () => clearTimeout(fallback)
+  })
 </script>
 
 <!-- the first page: a calm welcome; a tap anywhere opens the agenda -->
 <a class="welcome" class:fresh class:leaving href={resolve('/agenda')} onclick={begin}>
-  <span class="breath" aria-hidden="true" onanimationend={(event) => event.animationName.endsWith('swell') && open()}></span>
+  <span class="breath" aria-hidden="true" onanimationend={(event) => event.animationName.endsWith('swell') && open()}
+  ></span>
   <span class="name">qalm⦿s</span>
   <span class="tagline">living life, one breath at a time</span>
   <span class="hint">tap to begin</span>

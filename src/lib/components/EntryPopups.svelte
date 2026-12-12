@@ -1,0 +1,215 @@
+<script lang="ts">
+  import { Check, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
+  import Ask from './Ask.svelte'
+  import Calendar from './Calendar.svelte'
+  import { target, type Question } from './EntryRow.svelte'
+  import {
+    folders,
+    moveTo,
+    moveToFolder,
+    remove,
+    shred,
+    unschedule,
+    type Entry,
+    type FolderId
+  } from '#lib/data.svelte.ts'
+
+  // the dialog a question about an entry (or about all the entries shown) opens: delete it?
+  // which folder? which day?
+  let {
+    asking = $bindable(),
+    entries
+  }: {
+    asking: { what: Question; entry?: Entry } | null
+    entries: readonly Entry[] // the ones shown, for the questions about all of them
+  } = $props()
+
+  // the folders an entry can move into, and the one picked (confirmed with ✓)
+  const all = folders()
+  let picked = $derived<FolderId | null>(asking?.entry?.folder ?? null)
+
+  // the day picked, confirmed with its check button (it starts where the day button would send it)
+  let chosen = $derived(asking?.entry ? target(asking.entry) : new Date())
+
+  function answer(action?: (entry: Entry) => unknown) {
+    if (asking?.entry && action) action(asking.entry)
+    asking = null
+  }
+
+  // a list too long to show whole fades out at both edges (and gets room to scroll its ends clear)
+  // (measured once the popup is shown and laid out, and again if its size changes)
+  function fadeEdges(list: HTMLElement) {
+    const observer = new ResizeObserver(() => {
+      if (!list.classList.contains('scrolls'))
+        list.classList.toggle('scrolls', list.scrollHeight > list.clientHeight + 1)
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }
+</script>
+
+<Ask open={asking !== null} onclose={() => (asking = null)}>
+  {#if asking?.what === 'delete' || asking?.what === 'delete all' || asking?.what === 'shred' || asking?.what === 'shred all'}
+    {@const forever = asking.what.startsWith('shred')}
+    <p>
+      {{
+        delete: 'delete?',
+        'delete all': 'send all to trash?',
+        shred: 'delete forever?',
+        'shred all': 'delete all forever?'
+      }[asking.what]}
+    </p>
+    {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      <button
+        type="button"
+        class="yes"
+        aria-label={forever ? 'delete forever' : 'delete'}
+        onclick={() => {
+          if (asking?.what === 'shred all') shred(entries)
+          else if (asking?.what === 'delete all') entries.forEach(remove)
+          else answer(forever ? (entry) => shred([entry]) : remove)
+          asking = null
+        }}
+      >
+        {#if forever}<Shredder size={20} />{:else}<Trash2 size={20} />{/if}
+      </button>
+    </div>
+  {:else if asking?.what === 'folder'}
+    <p class="icon" aria-label="move to a folder"><FolderInput size={24} strokeWidth={1.5} /></p>
+    {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
+    {#if all.rows.length}
+      <ul class="folders" {@attach fadeEdges}>
+        {#each all.rows as folder (folder.id)}
+          <li>
+            <button
+              type="button"
+              class:current={folder.id === picked}
+              aria-pressed={folder.id === picked}
+              onclick={() => (picked = folder.id)}
+            >
+              {folder.name}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="named">no folders yet</p>
+    {/if}
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      {#if asking.entry?.folder}
+        <button
+          type="button"
+          class="out-of-folder"
+          aria-label="out of its folder"
+          onclick={() => answer((entry) => moveToFolder(entry, null))}
+        >
+          <FolderX size={20} />
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="ok"
+        aria-label="move to that folder"
+        onclick={() => answer((entry) => picked && picked !== entry.folder && moveToFolder(entry, picked))}
+      >
+        <Check size={20} />
+      </button>
+    </div>
+  {:else if asking?.what === 'day'}
+    <div class="pick-day">
+      <Calendar selected={chosen} tap onpick={(date) => (chosen = date)} />
+    </div>
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      {#if asking.entry?.start !== null}
+        <button type="button" class="to-inbox-answer" aria-label="back to the inbox" onclick={() => answer(unschedule)}>
+          <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="ok"
+        aria-label="move to that day"
+        onclick={() => answer((entry) => moveTo(entry, chosen))}
+      >
+        <Check size={20} />
+      </button>
+    </div>
+  {/if}
+</Ask>
+
+<style>
+  /* in the day picker: no day at all, back to the inbox */
+  .answers .to-inbox-answer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    background: color-mix(in srgb, var(--blue) 18%, var(--surface));
+    color: color-mix(in srgb, var(--blue) var(--ink), black);
+  }
+
+  .icon {
+    color: var(--text-muted);
+  }
+
+  /* the folders to move into: one line each */
+  .folders {
+    display: grid;
+    gap: var(--space-1);
+    width: 14rem;
+    max-height: 50vh;
+    margin: 0 auto var(--space-3);
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  /* too long: both edges always fade, and the list has as much room at its ends,
+     so the first and last folders can scroll out from under the fade */
+  .folders:global(.scrolls) {
+    padding: 2rem 0;
+    mask-image: linear-gradient(to bottom, transparent, black 2rem, black calc(100% - 2rem), transparent);
+  }
+
+  .folders button {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    overflow: hidden;
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+    color: var(--text);
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .folders button.current {
+    background: var(--forest);
+    color: var(--on-forest);
+  }
+
+  .folders button:not(.current):active {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .folders button:not(.current):hover {
+      background: color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+  }
+
+  .answers .out-of-folder {
+    background: color-mix(in srgb, var(--purple) 18%, var(--surface));
+    color: color-mix(in srgb, var(--purple) var(--ink), black);
+  }
+
+  .pick-day {
+    --scale: 1.9;
+  }
+</style>

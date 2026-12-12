@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { untrack, type Component } from 'svelte';
-  import { page } from '$app/state';
-  import { resolve } from '$app/paths';
-  import { HeartHandshake, HeartPlus, BookOpen, User, Wind } from '@lucide/svelte';
-  import { droplet } from '#lib/droplet.ts';
-  import { day, view } from '#lib/selected.svelte.ts';
+  import { untrack, type Component } from 'svelte'
+  import { page } from '$app/state'
+  import { resolve } from '$app/paths'
+  import { HeartHandshake, HeartPlus, BookOpen, User, Wind } from '@lucide/svelte'
+  import { droplet } from '#lib/droplet.ts'
+  import { day, view } from '#lib/selected.svelte.ts'
 
   // again: what tapping the item does when its page is already open
   const items: { href: string; label: string; icon: Component; again?: () => void }[] = [
@@ -16,42 +16,42 @@
       icon: BookOpen,
       // back to today's day view
       again: () => {
-        view.list = null;
-        day.selected = day.today;
+        view.list = null
+        day.selected = day.today
       }
     },
     { href: resolve('/me'), label: 'me', icon: User },
     { href: resolve('/focus'), label: 'focus', icon: Wind }
-  ];
+  ]
 
-  let nav: HTMLElement;
-  let x = $state(0);
-  let y = $state(0);
-  let visible = $state(false);
-  let glide = $state(false);
+  let nav: HTMLElement
+  let x = $state(0)
+  let y = $state(0)
+  let visible = $state(false)
+  let glide = $state(false)
 
   function place(animate: boolean) {
-    const icon = nav.querySelector<HTMLElement>('[aria-current="page"] .icon');
-    visible = icon !== null;
-    if (!icon) return;
+    const icon = nav.querySelector<HTMLElement>('[aria-current="page"] .icon')
+    visible = icon !== null
+    if (!icon) return
 
-    const navBox = nav.getBoundingClientRect();
-    const iconBox = icon.getBoundingClientRect();
-    glide = animate;
-    x = iconBox.left - navBox.left - nav.clientLeft;
-    y = iconBox.top - navBox.top - nav.clientTop;
+    const navBox = nav.getBoundingClientRect()
+    const iconBox = icon.getBoundingClientRect()
+    glide = animate
+    x = iconBox.left - navBox.left - nav.clientLeft
+    y = iconBox.top - navBox.top - nav.clientTop
   }
 
   $effect(() => {
-    page.url.pathname;
-    place(untrack(() => visible));
-  });
+    page.url.pathname
+    place(untrack(() => visible))
+  })
 
   $effect(() => {
-    const observer = new ResizeObserver(() => place(false));
-    observer.observe(nav);
-    return () => observer.disconnect();
-  });
+    const observer = new ResizeObserver(() => place(false))
+    observer.observe(nav)
+    return () => observer.disconnect()
+  })
 </script>
 
 <nav bind:this={nav}>
@@ -64,8 +64,8 @@
       draggable="false"
       aria-current={page.url.pathname === item.href ? 'page' : undefined}
       onclick={(event) => {
-        droplet(event.currentTarget.querySelector('.icon')!);
-        if (page.url.pathname === item.href) item.again?.();
+        droplet(event.currentTarget.querySelector('.icon')!)
+        if (page.url.pathname === item.href) item.again?.()
       }}
     >
       <span class="icon">

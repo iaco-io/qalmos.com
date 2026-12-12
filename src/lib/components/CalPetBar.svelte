@@ -1,37 +1,33 @@
 <script lang="ts">
-  import { Carrot, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte';
-  import Muscle from '#lib/icons/Muscle.svelte';
-  import Sleep from '#lib/icons/Sleep.svelte';
-  import Calendar from './Calendar.svelte';
-  import Pet from './Pet.svelte';
-  import Nutrition from './Nutrition.svelte';
-  import { droplet } from '#lib/droplet.ts';
-  import { day, shiftMonth } from '#lib/selected.svelte.ts';
+  import { Carrot, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte'
+  import Muscle from '#lib/icons/Muscle.svelte'
+  import Sleep from '#lib/icons/Sleep.svelte'
+  import Calendar from './Calendar.svelte'
+  import Pet from './Pet.svelte'
+  import Nutrition from './Nutrition.svelte'
+  import { droplet } from '#lib/droplet.ts'
+  import { day, shiftMonth } from '#lib/selected.svelte.ts'
+  import { dayOfYear } from '#lib/dates.ts'
 
   // day of the year of the selected day, always 3 digits: 001 … 366
-  const ordinal = $derived.by(() => {
-    const { selected } = day;
-    const first = new Date(selected.getFullYear(), 0, 1);
-    const days = Math.round((selected.getTime() - first.getTime()) / 86_400_000) + 1;
-    return String(days).padStart(3, '0');
-  });
+  const ordinal = $derived(String(dayOfYear(day.selected)).padStart(3, '0'))
 
   // placeholders until there is real data
-  const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+  const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)]
 
   // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning (half of the time)
-  const sleep = Math.random() < 0.5 ? TriangleAlert : 29 + Math.floor(Math.random() * 10);
+  const sleep = Math.random() < 0.5 ? TriangleAlert : 29 + Math.floor(Math.random() * 10)
   // exercise: none, coming up, done (a share of the day, 1–9%), or a warning
-  const exercise = pick([Minus, ClockArrowRight, 1 + Math.floor(Math.random() * 9), TriangleAlert]);
+  const exercise = pick([Minus, ClockArrowRight, 1 + Math.floor(Math.random() * 9), TriangleAlert])
 
   // nutrition: fiber, carbs, protein, fat, each 0 (none yet), 1 (low), 2 (fair) or 3 (good)
-  const nutrients = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+  const nutrients = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4))
 
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
     { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: 'pies' as const },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise, unit: '%' }
-  ];
+  ]
 </script>
 
 <section class="calpetbar">
@@ -57,10 +53,17 @@
           {#if action.value === 'pies'}
             <Nutrition levels={nutrients} />
           {:else if typeof action.value === 'number'}
-            <span class="value">{action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}</span>
+            <span class="value">
+              {action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}
+            </span>
           {:else}
             <!-- a state shown as an icon; only the warning is red -->
-            <action.value class={action.value === TriangleAlert ? 'state warning' : 'state'} size={16} strokeWidth={2} aria-hidden="true" />
+            <action.value
+              class={action.value === TriangleAlert ? 'state warning' : 'state'}
+              size={16}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           {/if}
         </button>
       {/each}

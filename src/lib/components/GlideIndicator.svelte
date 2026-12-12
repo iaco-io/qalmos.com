@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { Glide } from '#lib/glide.svelte.ts';
+  import type { Glide } from '#lib/glide.svelte.ts'
 
   // the deep forest highlight behind the selected item; circle keeps it round and centered
-  let { glide, circle = false }: { glide: Glide; circle?: boolean } = $props();
+  let { glide, circle = false }: { glide: Glide; circle?: boolean } = $props()
 
-  const width = $derived(circle ? Math.min(glide.width, glide.height) : glide.width);
-  const height = $derived(circle ? width : glide.height);
+  const width = $derived(circle ? Math.min(glide.width, glide.height) : glide.width)
+  const height = $derived(circle ? width : glide.height)
 </script>
 
 <span

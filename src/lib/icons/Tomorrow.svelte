@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Icon, type LucideIconNode, type LucideProps } from '@lucide/svelte';
+  import { Icon, type LucideIconNode, type LucideProps } from '@lucide/svelte'
 
-  let props: LucideProps = $props();
+  let props: LucideProps = $props()
 
   // lucide's sunset, with redo's arrow coming from the left into the sun (rays at 30° and 60°)
   const iconNode: LucideIconNode[] = [
@@ -14,7 +14,7 @@
     ['path', { d: 'm3.34 13 1.73 1' }],
     ['path', { d: 'm20.66 13-1.73 1' }],
     ['path', { d: 'm17 9.34-1 1.73' }]
-  ];
+  ]
 </script>
 
 <Icon name="tomorrow" {...props} {iconNode} />

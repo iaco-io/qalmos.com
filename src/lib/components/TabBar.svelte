@@ -1,36 +1,36 @@
 <script lang="ts">
-  import { CARE_DAYS, weekdayShort, weekIndex } from '#lib/week.ts';
-  import { day, sameDay } from '#lib/selected.svelte.ts';
-  import { Carousel } from '#lib/carousel.svelte.ts';
-  import { droplet } from '#lib/droplet.ts';
-  import { Glide } from '#lib/glide.svelte.ts';
-  import GlideIndicator from './GlideIndicator.svelte';
+  import { addDays, CARE_DAYS, daysBetween, sameDay, weekdayShort, weekIndex } from '#lib/dates.ts'
+  import { day } from '#lib/selected.svelte.ts'
+  import { Carousel } from '#lib/carousel.svelte.ts'
+  import { droplet } from '#lib/droplet.ts'
+  import { Glide } from '#lib/glide.svelte.ts'
+  import GlideIndicator from './GlideIndicator.svelte'
+
+  // the first day of the selected day's week, moved by some days
+  const weekStart = (shift: number) => addDays(day.selected, shift - weekIndex(day.selected))
 
   function weekOf(shift: number) {
-    const { selected } = day;
-    const start = selected.getDate() - weekIndex(selected) + shift;
+    const first = weekStart(shift)
     return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(selected.getFullYear(), selected.getMonth(), start + index);
-      return { date, letter: weekdayShort(date.getDay()), care: CARE_DAYS.has(date.getDay()) };
-    });
+      const date = addDays(first, index)
+      return { date, letter: weekdayShort(date.getDay()), care: CARE_DAYS.has(date.getDay()) }
+    })
   }
 
   // previous, current and next week, so neighbours can slide in
-  const weeks = $derived([-7, 0, 7].map((shift) => ({ shift, days: weekOf(shift) })));
+  const weeks = $derived([-7, 0, 7].map((shift) => ({ shift, days: weekOf(shift) })))
 
   // one deep forest pill that glides to the selected day, like the menu bar circle
-  const glide = new Glide();
+  const glide = new Glide()
 
   // sliding the weeks with a finger: forwards lands on the week's first day, backwards on its last
   // (or on today, in today's week)
   function slideWeek(direction: number) {
-    const { selected, today } = day;
-    const first = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() - weekIndex(selected) + direction * 7);
-    const offset = Math.round((today.getTime() - first.getTime()) / 86_400_000);
-    const land = offset >= 0 && offset < 7 ? offset : direction > 0 ? 0 : 6;
-    day.selected = new Date(first.getFullYear(), first.getMonth(), first.getDate() + land);
+    const first = weekStart(direction * 7)
+    const today = daysBetween(first, day.today)
+    day.selected = addDays(first, today >= 0 && today < 7 ? today : direction > 0 ? 0 : 6)
   }
-  const carousel = new Carousel(slideWeek);
+  const carousel = new Carousel(slideWeek)
 </script>
 
 <div class="tabbar" {@attach carousel.attach}>
@@ -47,8 +47,7 @@
         role={week.shift === 0 ? 'tablist' : undefined}
         aria-hidden={week.shift !== 0}
         inert={week.shift !== 0}
-        {@attach week.shift === 0 &&
-          glide.follow('[aria-selected="true"] .pill', () => day.selected)}
+        {@attach week.shift === 0 && glide.follow('[aria-selected="true"] .pill', () => day.selected)}
       >
         {#if week.shift === 0}
           <GlideIndicator {glide} />
@@ -63,8 +62,8 @@
             class:today={sameDay(date, day.today)}
             aria-selected={sameDay(date, day.selected)}
             onclick={(event) => {
-              droplet(event.currentTarget.querySelector('.pill')!);
-              day.selected = date;
+              droplet(event.currentTarget.querySelector('.pill')!)
+              day.selected = date
             }}
           >
             <span class="pill">

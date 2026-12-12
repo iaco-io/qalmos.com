@@ -1,88 +1,89 @@
 <script lang="ts">
-  import { Archive, Check, FolderPen, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte';
-  import { flushSync } from 'svelte';
-  import { hold } from '#lib/hold.ts';
-  import Ask from '#lib/components/Ask.svelte';
-  import { addFolder, folders, listCounts, removeFolder, renameFolder, type FolderId, type List } from '#lib/data.svelte.ts';
-  import { view } from '#lib/selected.svelte.ts';
-  import { droplet } from '#lib/droplet.ts';
-  import { Glide } from '#lib/glide.svelte.ts';
-  import GlideIndicator from './GlideIndicator.svelte';
+  import { Archive, Check, FolderPen, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte'
+  import { flushSync } from 'svelte'
+  import { hold } from '#lib/hold.ts'
+  import Ask from '#lib/components/Ask.svelte'
+  import { addFolder, count, folders, removeFolder, renameFolder, type FolderId, type List } from '#lib/data.svelte.ts'
+  import { view } from '#lib/selected.svelte.ts'
+  import { droplet } from '#lib/droplet.ts'
+  import { Glide } from '#lib/glide.svelte.ts'
+  import GlideIndicator from './GlideIndicator.svelte'
 
   // in place of the week while a list is shown: inbox | the task folders | archive, trash (as icons)
   // (with no folders yet: inbox, archive, trash | a new folder)
-  const all = folders();
-  const count = listCounts();
+  const all = folders()
 
   // the selected tab scrolls into view (a new folder lands at the end)
   function showSelected(bar: HTMLElement) {
     $effect(() => {
-      void [view.list, all.rows.length];
-      bar.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-    });
+      void [view.list, all.rows.length]
+      bar
+        .querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+    })
   }
 
-  const NAME = 16; // characters in a folder's name: it stays a small pill
+  const NAME = 16 // characters in a folder's name: it stays a small pill
 
   // the folder dialog: a new folder, or one being edited (renamed, or deleted)
-  let naming = $state(false);
-  let editing = $state<FolderId | null>(null);
-  let name = $state('');
+  let naming = $state(false)
+  let editing = $state<FolderId | null>(null)
+  let name = $state('')
 
-  let confirming = $state(false); // "delete folder?" asked, after its trash button
-  let saved = $state(''); // the folder's name as it is (while editing it)
+  let confirming = $state(false) // "delete folder?" asked, after its trash button
+  let saved = $state('') // the folder's name as it is (while editing it)
 
-  let field = $state<HTMLInputElement>();
+  let field = $state<HTMLInputElement>()
 
   // the popup opens with its field focused: on a tap, at once, so a phone shows its keyboard
   function open() {
-    naming = true;
-    flushSync();
-    field?.focus();
+    naming = true
+    flushSync()
+    field?.focus()
   }
 
   function edit(folder: { id: FolderId; name: string | null }) {
-    editing = folder.id;
-    saved = folder.name ?? '';
-    name = folder.name ?? '';
-    open();
+    editing = folder.id
+    saved = folder.name ?? ''
+    name = folder.name ?? ''
+    open()
   }
 
   function close() {
-    naming = false;
-    confirming = false;
-    editing = null;
-    name = '';
+    naming = false
+    confirming = false
+    editing = null
+    name = ''
   }
 
   async function save() {
-    if (editing) renameFolder(editing, name);
+    if (editing) renameFolder(editing, name)
     else {
-      const id = await addFolder(name);
-      if (id) view.list = id;
+      const id = await addFolder(name)
+      if (id) view.list = id
     }
-    close();
+    close()
   }
 
   function remove() {
-    if (!editing) return;
-    if (view.list === editing) view.list = 'inbox';
-    removeFolder(editing);
-    close();
+    if (!editing) return
+    if (view.list === editing) view.list = 'inbox'
+    removeFolder(editing)
+    close()
   }
 
   // the pill of a coloured tab takes its colour (deepened in light mode, as on the swipe buttons)
-  const deep = (color: string) => `color-mix(in srgb, ${color} var(--ink), black)`;
+  const deep = (color: string) => `color-mix(in srgb, ${color} var(--ink), black)`
   const COLORS: Record<string, string> = {
     inbox: deep('var(--blue)'),
     archive: deep('var(--purple)'),
     trash: deep('var(--red)')
-  };
-  const glide = new Glide();
+  }
+  const glide = new Glide()
 
   function pick(event: MouseEvent & { currentTarget: HTMLButtonElement }, list: List) {
-    droplet(event.currentTarget.querySelector('.pill')!);
-    view.list = list;
+    droplet(event.currentTarget.querySelector('.pill')!)
+    view.list = list
   }
 </script>
 
@@ -151,7 +152,9 @@
     <p>delete folder?</p>
     <p class="named">{saved}</p>
     <div class="answers">
-      <button type="button" class="no" aria-label="back" onclick={() => (confirming = false)}><Undo2 size={20} /></button>
+      <button type="button" class="no" aria-label="back" onclick={() => (confirming = false)}>
+        <Undo2 size={20} />
+      </button>
       <button type="button" class="yes" aria-label="delete the folder" onclick={remove}><Trash2 size={20} /></button>
     </div>
   {:else}
@@ -165,14 +168,16 @@
     </p>
     <form
       onsubmit={(event) => {
-        event.preventDefault();
-        save();
+        event.preventDefault()
+        save()
       }}
     >
       <input bind:this={field} bind:value={name} maxlength={NAME} enterkeyhint="done" aria-label="the folder's name" />
       <div class="answers">
         <button type="button" class="no" aria-label="back" onclick={close}><Undo2 size={20} /></button>
-        <button type="submit" class="ok" aria-label={editing ? 'rename the folder' : 'create the folder'}><Check size={20} /></button>
+        <button type="submit" class="ok" aria-label={editing ? 'rename the folder' : 'create the folder'}>
+          <Check size={20} />
+        </button>
       </div>
     </form>
   {/if}

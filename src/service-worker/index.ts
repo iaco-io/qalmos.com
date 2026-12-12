@@ -1,23 +1,23 @@
-import { self } from '$app/service-worker';
-import { immutable, assets } from '$app/manifest';
-import { version } from '$app/env';
+import { self } from '$app/service-worker'
+import { immutable, assets } from '$app/manifest'
+import { version } from '$app/env'
 
-const CACHE = `qalmos-${version}`;
-const SHELL = 'index.html';
-const PRECACHE = [...immutable, ...assets].map((file) => file.path).concat(SHELL);
+const CACHE = `qalmos-${version}`
+const SHELL = 'index.html'
+const PRECACHE = [...immutable, ...assets].map((file) => file.path).concat(SHELL)
 
 // a new version installs in the background and waits: it takes over the next time the app opens
 // (not while it runs, so the open app keeps all of its own files)
 self.addEventListener('install', (event) => {
   // every file straight from the network, never an old copy from the phone's cache
-  const fresh = PRECACHE.map((path) => new Request(path, { cache: 'reload' }));
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(fresh)));
-});
+  const fresh = PRECACHE.map((path) => new Request(path, { cache: 'reload' }))
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(fresh)))
+})
 
 // asked by the app as it starts (never while it runs): the waiting version takes over now
 self.addEventListener('message', (event) => {
-  if (event.data === 'take over') self.skipWaiting();
-});
+  if (event.data === 'take over') self.skipWaiting()
+})
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -25,25 +25,25 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
-  );
-});
+  )
+})
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const sameOrigin = new URL(request.url).origin === self.location.origin;
+  const { request } = event
+  const sameOrigin = new URL(request.url).origin === self.location.origin
 
   if (request.method === 'GET' && sameOrigin) {
-    event.respondWith(respond(request));
+    event.respondWith(respond(request))
   }
-});
+})
 
 async function respond(request: Request): Promise<Response> {
-  const cache = await caches.open(CACHE);
+  const cache = await caches.open(CACHE)
 
   // opening the app doesn't wait for the network: the stored page shows at once (the app routes itself)
   if (request.mode === 'navigate') {
-    return (await cache.match(SHELL)) ?? fetch(request);
+    return (await cache.match(SHELL)) ?? fetch(request)
   }
 
-  return (await cache.match(request)) ?? fetch(request);
+  return (await cache.match(request)) ?? fetch(request)
 }

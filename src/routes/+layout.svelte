@@ -1,152 +1,153 @@
 <script lang="ts">
-  import DayShift from '#lib/components/DayShift.svelte';
-  import '../app.css';
-  import type { Snippet } from 'svelte';
-  import { page } from '$app/state';
-  import { resolve } from '$app/paths';
-  import MenuBar from '#lib/components/MenuBar.svelte';
-  import InputBar from '#lib/components/InputBar.svelte';
-  import CalPetBar from '#lib/components/CalPetBar.svelte';
-  import TabBar from '#lib/components/TabBar.svelte';
-  import FolderBar from '#lib/components/FolderBar.svelte';
-  import { day, sameDay, shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
-  import { on } from 'svelte/events';
-  import { Carousel } from '#lib/carousel.svelte.ts';
-  import { listOrder } from '#lib/data.svelte.ts';
-  import { onStart } from '#lib/update.ts';
+  import DayShift from '#lib/components/DayShift.svelte'
+  import '../app.css'
+  import type { Snippet } from 'svelte'
+  import { page } from '$app/state'
+  import { resolve } from '$app/paths'
+  import MenuBar from '#lib/components/MenuBar.svelte'
+  import InputBar from '#lib/components/InputBar.svelte'
+  import CalPetBar from '#lib/components/CalPetBar.svelte'
+  import TabBar from '#lib/components/TabBar.svelte'
+  import FolderBar from '#lib/components/FolderBar.svelte'
+  import { day, shiftDay, keepToday, view } from '#lib/selected.svelte.ts'
+  import { sameDay } from '#lib/dates.ts'
+  import { on } from 'svelte/events'
+  import { Carousel } from '#lib/carousel.svelte.ts'
+  import { listOrder } from '#lib/data.svelte.ts'
+  import { onStart } from '#lib/update.ts'
 
-  let { children }: { children: Snippet } = $props();
+  let { children }: { children: Snippet } = $props()
 
-  const isAgenda = $derived(page.url.pathname === resolve('/agenda'));
-  const isWelcome = $derived(page.url.pathname === resolve('/'));
+  const isAgenda = $derived(page.url.pathname === resolve('/agenda'))
+  const isWelcome = $derived(page.url.pathname === resolve('/'))
 
-  const GAP = 16; // px between the top bar and the content, at rest
+  const GAP = 16 // px between the top bar and the content, at rest
 
-  let app: HTMLElement;
-  let overlap = $state(0);
-  let overlapTop = $state(0);
-  let height = $state<number>();
-  let offset = $state(0);
+  let app: HTMLElement
+  let overlap = $state(0)
+  let overlapTop = $state(0)
+  let height = $state<number>()
+  let offset = $state(0)
 
   $effect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
+    const viewport = window.visualViewport
+    if (!viewport) return
 
     const fit = () => {
-      if (viewport.scale !== 1) return;
-      height = viewport.height;
-      offset = viewport.offsetTop;
-    };
+      if (viewport.scale !== 1) return
+      height = viewport.height
+      offset = viewport.offsetTop
+    }
 
-    const off = [on(viewport, 'resize', fit), on(viewport, 'scroll', fit)];
-    return () => off.forEach((remove) => remove());
-  });
+    const off = [on(viewport, 'resize', fit), on(viewport, 'scroll', fit)]
+    return () => off.forEach((remove) => remove())
+  })
 
   // some iPhone browsers move the focus on mousedown, others on pointerdown: both are held
   function keepFocus(event: Event) {
-    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault()
   }
 
-  const EDGE = 27; // px from the screen edges where the browser's own back/forward swipe starts
+  const EDGE = 27 // px from the screen edges where the browser's own back/forward swipe starts
 
   // touch gestures for the whole app:
   // - only main pans (and anything marked data-scroll, like the folder bar); everything else stays put
   // - sideways moves that start at an edge never reach the browser (history back/forward)
   $effect(() => {
-    let start: { x: number; y: number } | null = null;
+    let start: { x: number; y: number } | null = null
 
     const touchStart = (event: TouchEvent) => {
-      const { clientX: x, clientY: y } = event.touches[0];
-      start = x < EDGE || x > innerWidth - EDGE ? { x, y } : null;
-    };
+      const { clientX: x, clientY: y } = event.touches[0]
+      start = x < EDGE || x > innerWidth - EDGE ? { x, y } : null
+    }
 
     const touchMove = (event: TouchEvent) => {
-      const outsideMain = !(event.target instanceof Element && event.target.closest('main, [data-scroll]'));
-      const { clientX, clientY } = event.touches[0];
-      const sideways = start && Math.abs(clientX - start.x) > Math.abs(clientY - start.y);
-      if (outsideMain || sideways) event.preventDefault();
-    };
+      const outsideMain = !(event.target instanceof Element && event.target.closest('main, [data-scroll]'))
+      const { clientX, clientY } = event.touches[0]
+      const sideways = start && Math.abs(clientX - start.x) > Math.abs(clientY - start.y)
+      if (outsideMain || sideways) event.preventDefault()
+    }
 
-    const touchEnd = () => (start = null);
+    const touchEnd = () => (start = null)
 
     const off = [
       on(document, 'touchstart', touchStart, { passive: true }),
       on(document, 'touchmove', touchMove, { passive: false }),
       on(document, 'touchend', touchEnd),
-      on(document, 'touchcancel', touchEnd),
-    ];
-    return () => off.forEach((remove) => remove());
-  });
+      on(document, 'touchcancel', touchEnd)
+    ]
+    return () => off.forEach((remove) => remove())
+  })
 
   // on agenda, sliding main sideways drags the day with the finger, but only from empty space:
   // anything placed inside the page keeps its own touches (and swipes) to itself.
   const empty = (event: Event) =>
-    event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]'); // containers, not content
+    event.target instanceof Element && event.target.matches('main, .track, .content, [data-empty-space]') // containers, not content
   // the days slide; while a list is shown (inbox, a folder…), the lists slide instead
-  const nextList = listOrder();
-  const slide = (delta: number) => (view.list ? (view.list = nextList(view.list, delta)) : shiftDay(delta));
+  const nextList = listOrder()
+  const slide = (delta: number) => (view.list ? (view.list = nextList(view.list, delta)) : shiftDay(delta))
   const carousel = new Carousel(slide, {
     canStart: (event) => !(view.overdue && !view.list) && empty(event), // the overdue entries don't slide
     distance: 80
-  });
+  })
 
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
     const openOutside = (event: MouseEvent) => {
-      const link = event.target instanceof Element && event.target.closest('a[href]');
+      const link = event.target instanceof Element && event.target.closest('a[href]')
       if (link instanceof HTMLAnchorElement && link.origin !== location.origin) {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
       }
-    };
+    }
 
-    return on(document, 'click', openOutside, { capture: true });
-  });
+    return on(document, 'click', openOutside, { capture: true })
+  })
 
-  $effect(keepToday);
+  $effect(keepToday)
 
   // the overdue entries belong to today: another day or a list closes them
   $effect(() => {
-    if (view.overdue && (view.list || !sameDay(day.selected, day.today))) view.overdue = false;
-  });
+    if (view.overdue && (view.list || !sameDay(day.selected, day.today))) view.overdue = false
+  })
 
   // on every start: a waiting new version takes over, or the app looks for one (for the next start)
-  $effect(() => void onStart());
+  $effect(() => void onStart())
 
   $effect(() => {
-    const stopPinch = (event: Event) => event.preventDefault();
+    const stopPinch = (event: Event) => event.preventDefault()
 
-    return on(document, 'gesturestart' as keyof DocumentEventMap, stopPinch);
-  });
+    return on(document, 'gesturestart' as keyof DocumentEventMap, stopPinch)
+  })
 
   $effect(() => {
     const blurWhenHidden = () => {
       if (document.hidden && document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
+        document.activeElement.blur()
       }
-    };
+    }
 
-    return on(document, 'visibilitychange', blurWhenHidden);
-  });
+    return on(document, 'visibilitychange', blurWhenHidden)
+  })
 
   $effect(() => {
-    isAgenda; // measure again when the agenda bars appear or disappear
+    isAgenda // measure again when the agenda bars appear or disappear
 
-    const main = app.querySelector('main')!;
-    const top = app.querySelector<HTMLElement>('.top');
-    const bars = [app.querySelector('.bottom'), app.querySelector('nav')].filter((bar) => bar !== null);
+    const main = app.querySelector('main')!
+    const top = app.querySelector<HTMLElement>('.top')
+    const bars = [app.querySelector('.bottom'), app.querySelector('nav')].filter((bar) => bar !== null)
 
     const measure = () => {
-      const box = main.getBoundingClientRect();
-      const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((y) => y > box.top);
-      overlap = tops.length ? box.bottom - Math.min(...tops) : 0;
-      overlapTop = top ? top.getBoundingClientRect().bottom - box.top + GAP : 0;
-    };
+      const box = main.getBoundingClientRect()
+      const tops = bars.map((bar) => bar.getBoundingClientRect().top).filter((y) => y > box.top)
+      overlap = tops.length ? box.bottom - Math.min(...tops) : 0
+      overlapTop = top ? top.getBoundingClientRect().bottom - box.top + GAP : 0
+    }
 
-    const observer = new ResizeObserver(measure);
-    [main, ...bars, ...(top ? [top] : [])].forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  });
+    const observer = new ResizeObserver(measure)
+    for (const element of [main, ...bars, ...(top ? [top] : [])]) observer.observe(element)
+    return () => observer.disconnect()
+  })
 </script>
 
 <div
@@ -193,7 +194,6 @@
     </div>
   {/if}
 
-
   {#if !isWelcome}<MenuBar />{/if}
 </div>
 
@@ -204,8 +204,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto auto;
     grid-template-areas: 'top' 'main' 'input' 'nav';
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
-      env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
 
   main {

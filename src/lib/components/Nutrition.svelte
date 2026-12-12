@@ -1,29 +1,33 @@
 <script lang="ts">
   // four small pies (fiber, carbs, protein, fat), each filled to its level with its letter below:
   // 0 none yet (all grey), 1 low (soft red), 2 fair (mild orange), 3 good (green)
-  let { levels }: { levels: number[] } = $props();
+  let { levels }: { levels: number[] } = $props()
 
-  const NAMES = ['fiber', 'carbs', 'protein', 'fat'];
-  const LETTERS = ['F', 'C', 'P', 'F'];
+  const NAMES = ['fiber', 'carbs', 'protein', 'fat']
+  const LETTERS = ['F', 'C', 'P', 'F']
   const COLORS = [
     'color-mix(in srgb, var(--red) 70%, var(--surface))',
     'color-mix(in srgb, var(--orange) 80%, var(--surface))',
     'var(--green)'
-  ];
+  ]
 
-  const SIZE = 9;
-  const C = SIZE / 2;
+  const SIZE = 9
+  const C = SIZE / 2
 
   // the filled slice: from the top, clockwise, level/3 of the way round
   function slice(level: number) {
-    const angle = (2 * Math.PI * level) / 3;
-    const x = C + C * Math.sin(angle);
-    const y = C - C * Math.cos(angle);
-    return `M${C} ${C} L${C} 0 A${C} ${C} 0 ${level / 3 > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
+    const angle = (2 * Math.PI * level) / 3
+    const x = C + C * Math.sin(angle)
+    const y = C - C * Math.cos(angle)
+    return `M${C} ${C} L${C} 0 A${C} ${C} 0 ${level / 3 > 0.5 ? 1 : 0} 1 ${x} ${y} Z`
   }
 </script>
 
-<span class="nutrition" role="img" aria-label={levels.map((level, index) => `${NAMES[index]} ${level} of 3`).join(', ')}>
+<span
+  class="nutrition"
+  role="img"
+  aria-label={levels.map((level, index) => `${NAMES[index]} ${level} of 3`).join(', ')}
+>
   {#each levels as level, index (index)}
     <span class="nutrient" style:width="{SIZE}px">
       <svg width={SIZE} height={SIZE} viewBox="0 0 {SIZE} {SIZE}" aria-hidden="true">

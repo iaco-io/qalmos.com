@@ -1,152 +1,166 @@
 <script lang="ts">
-  import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2, Clock } from '@lucide/svelte';
-  import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
-  import { inbox, add, TITLE, type List } from '#lib/data.svelte.ts';
-  import { day, view } from '#lib/selected.svelte.ts';
-  import { droplet } from '#lib/droplet.ts';
-  import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
+  import {
+    Inbox,
+    AudioLines,
+    AudioLinesX,
+    ArrowUp,
+    Undo,
+    Cloud,
+    CloudOff,
+    Plus,
+    CalendarDays,
+    Undo2,
+    Clock
+  } from '@lucide/svelte'
+  import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte'
+  import { add, count, TITLE, type List } from '#lib/data.svelte.ts'
+  import { day, view } from '#lib/selected.svelte.ts'
+  import { droplet } from '#lib/droplet.ts'
+  import { HOLD } from '#lib/hold.ts'
+  import { canDictate, dictate, type Dictation } from '#lib/speech.ts'
 
   // what's being typed is kept on the device until it's saved: closing the app or changing pages loses nothing
-  const DRAFT = 'qalmos-draft';
+  const DRAFT = 'qalmos-draft'
   const stored = () => {
     try {
-      return localStorage.getItem(DRAFT) ?? '';
+      return localStorage.getItem(DRAFT) ?? ''
     } catch {
-      return '';
+      return ''
     }
-  };
-  let title = $state(stored());
+  }
+  let title = $state(stored())
   $effect(() => {
     try {
-      if (title) localStorage.setItem(DRAFT, title);
-      else localStorage.removeItem(DRAFT);
+      if (title) localStorage.setItem(DRAFT, title)
+      else localStorage.removeItem(DRAFT)
     } catch {
       // not kept: the draft lives only while the app is open
     }
-  });
-  let input: HTMLInputElement;
-  let viewWidth = $state(0);
-  let viewHeight = $state(0);
+  })
+  let input: HTMLInputElement
+  let viewWidth = $state(0)
+  let viewHeight = $state(0)
 
-  const GRACE = 96;
-  const THRESHOLD = 48;
-  const HOLD = 350; // ms of holding the arrow that open the time slider (as all long presses)
+  const GRACE = 96
+  const THRESHOLD = 48
 
-  let start: { x: number; y: number } | null = null;
-  let slide = $state<{ x: number; y: number } | null>(null);
-  let slid = false;
-  let cancelCircle = $state<HTMLElement>();
+  let start: { x: number; y: number } | null = null
+  let slide = $state<{ x: number; y: number } | null>(null)
+  let slid = false
+  let cancelCircle = $state<HTMLElement>()
 
-  let speechReady = $state(false);
-  let recognition = $state<Dictation | null>(null);
-  let speechStatus = $state<{ lang: string; local: boolean } | null>(null);
-  let speechHint = $state('');
-  let keepKeyboard = false;
+  let speechReady = $state(false)
+  let recognition = $state<Dictation | null>(null)
+  let speechStatus = $state<{ lang: string; local: boolean } | null>(null)
+  let speechHint = $state('')
+  let keepKeyboard = false
 
   $effect(() => {
-    if (!speechHint) return;
-    const timer = setTimeout(() => (speechHint = ''), 5000);
-    return () => clearTimeout(timer);
-  });
+    if (!speechHint) return
+    const timer = setTimeout(() => (speechHint = ''), 5000)
+    return () => clearTimeout(timer)
+  })
 
   function stayFocused() {
-    if (recognition && keepKeyboard) input.focus();
+    if (recognition && keepKeyboard) input.focus()
   }
 
   $effect(() => {
-    canDictate().then((ready) => (speechReady = ready));
-  });
+    canDictate().then((ready) => (speechReady = ready))
+  })
 
   async function toggleDictation(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    droplet(event.currentTarget);
+    droplet(event.currentTarget)
     if (recognition) {
-      recognition.stop();
-      recognition = null;
-      speechStatus = null;
-      return;
+      recognition.stop()
+      recognition = null
+      speechStatus = null
+      return
     }
 
-    speechHint = '';
-    keepKeyboard = document.activeElement === input;
-    const before = title.trim() ? `${title.trim()} ` : '';
+    speechHint = ''
+    keepKeyboard = document.activeElement === input
+    const before = title.trim() ? `${title.trim()} ` : ''
     recognition = await dictate(
       (text) => (title = before + text),
       (error) => {
-        recognition = null;
-        speechStatus = null;
-        if (error === 'no-language') speechReady = false;
-        if (error === 'try again') speechHint = 'try again';
+        recognition = null
+        speechStatus = null
+        if (error === 'no-language') speechReady = false
+        if (error === 'try again') speechHint = 'try again'
       },
       (lang, local) => (speechStatus = { lang, local })
-    );
+    )
   }
 
   const fraction = $derived(
     slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
-  );
-  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.4); // the left 40% of the screen
+  )
+  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.4) // the left 40% of the screen
 
   // the time slider opens by sliding away from the arrow, or by holding it (only on a day: a list has no time)
-  let holding: ReturnType<typeof setTimeout> | undefined;
+  let holding: ReturnType<typeof setTimeout> | undefined
 
   function slideStart(event: PointerEvent) {
-    slid = false; // a new press: a slide before it (whose click may never have come) is over
-    if (view.list) return;
-    start = { x: event.clientX, y: event.clientY };
-    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    slid = false // a new press: a slide before it (whose click may never have come) is over
+    if (view.list) return
+    start = { x: event.clientX, y: event.clientY }
+    const button = event.currentTarget as Element
+    button.setPointerCapture(event.pointerId)
     holding = setTimeout(() => {
-      if (!start || slide) return;
-      input.blur();
-      slide = { ...start };
-    }, HOLD);
+      if (!start || slide) return
+      input.blur()
+      slide = { ...start }
+    }, HOLD)
   }
 
   function slideMove(event: PointerEvent) {
-    if (!start) return;
-    if (!slide && Math.hypot(event.clientX - start.x, event.clientY - start.y) < THRESHOLD) return;
-    clearTimeout(holding);
-    if (!slide) input.blur();
-    slide = { x: event.clientX, y: event.clientY };
+    if (!start) return
+    if (!slide && Math.hypot(event.clientX - start.x, event.clientY - start.y) < THRESHOLD) return
+    clearTimeout(holding)
+    if (!slide) input.blur()
+    slide = { x: event.clientX, y: event.clientY }
   }
 
   function slideEnd() {
-    clearTimeout(holding);
+    clearTimeout(holding)
     if (slide) {
-      slid = true;
-      if (cancel && cancelCircle) droplet(cancelCircle);
-      if (!cancel) send(day.selected, slotAt(fraction) / SLOTS);
-      input.focus();
+      slid = true
+      if (cancel && cancelCircle) droplet(cancelCircle)
+      if (!cancel) send(day.selected, slotAt(fraction) / SLOTS)
+      input.focus()
     }
-    start = null;
-    slide = null;
+    start = null
+    slide = null
   }
 
   function sendClick(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    if (!slid) return droplet(event.currentTarget);
-    event.preventDefault();
-    slid = false;
+    if (!slid) return droplet(event.currentTarget)
+    event.preventDefault()
+    slid = false
   }
 
-  const inboxCount = $derived(inbox.count);
-  const shownCount = $derived(Math.min(inboxCount, 99));
-  const hasText = $derived(title.trim() !== '');
+  const inboxCount = $derived(count('inbox'))
+  const shownCount = $derived(Math.min(inboxCount, 99))
+  const hasText = $derived(title.trim() !== '')
 
   // without a day it goes to the inbox; the arrow and the keyboard's send key save it
   // on the day shown (whole day), sliding the arrow saves it at the chosen time
   // what's in the field right now (a fast typist's last letters may not have reached `title` yet)
-  const typed = () => (title = input.value);
+  const typed = () => (title = input.value)
 
   // the field empties only once the entry is saved: on a failure, nothing typed is lost
   async function send(on?: Date, time?: number, list?: List) {
-    const text = typed();
-    if (text.trim() && (await add(text, on, time, list))) title = '';
+    const text = typed()
+    if (text.trim() && (await add(text, on, time, list))) title = ''
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
   function submit(event: SubmitEvent) {
-    event.preventDefault();
-    if (typed().trim()) view.list ? send(undefined, undefined, view.list) : send(day.selected); // into the list shown, or on the day
-    else input.blur();
+    event.preventDefault()
+    if (typed().trim())
+      view.list ? send(undefined, undefined, view.list) : send(day.selected) // into the list shown, or on the day
+    else input.blur()
   }
 </script>
 
@@ -157,10 +171,10 @@
     class:ready={hasText}
     aria-label={hasText ? 'add to inbox' : view.list ? 'back to the calendar' : `inbox, ${inboxCount} tasks`}
     onclick={(event) => {
-      droplet(event.currentTarget);
+      droplet(event.currentTarget)
       // with text it goes to the inbox; empty, it opens (or closes) the inbox list
-      if (typed().trim()) send();
-      else view.list = view.list ? null : 'inbox';
+      if (typed().trim()) send()
+      else view.list = view.list ? null : 'inbox'
     }}
   >
     <!-- inside a list (inbox, trash…) it leads back to the calendar -->

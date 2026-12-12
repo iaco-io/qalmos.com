@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Icon, type LucideIconNode, type LucideProps } from '@lucide/svelte';
+  import { Icon, type LucideIconNode, type LucideProps } from '@lucide/svelte'
 
-  let props: LucideProps = $props();
+  let props: LucideProps = $props()
 
   const iconNode: LucideIconNode[] = [
     [
@@ -11,7 +11,7 @@
       }
     ],
     ['path', { d: 'M8.835 8.183 11.06 17' }]
-  ];
+  ]
 </script>
 
 <Icon name="muscle" {...props} {iconNode} />

@@ -1,4 +1,4 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.qalmos.app',
@@ -8,6 +8,6 @@ const config: CapacitorConfig = {
   ios: {
     allowsLinkPreview: false
   }
-};
+}
 
-export default config;
+export default config

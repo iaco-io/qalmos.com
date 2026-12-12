@@ -1,22 +1,21 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import type { Snippet } from 'svelte'
 
   // a small question over everything: shown while `open`; a tap outside (or escape) is onclose.
   // inside: <p> for the question, <p class="named"> for what it's about (up to 3 lines),
   // and <div class="answers"> with buttons .no (grey), .ok (green) or .yes (red)
-  let { open, onclose, children }: { open: boolean; onclose: () => void; children: Snippet } = $props();
+  let { open, onclose, children }: { open: boolean; onclose: () => void; children: Snippet } = $props()
 
-  let dialog: HTMLDialogElement;
+  let dialog: HTMLDialogElement
   // a tap outside closes it, if it also began outside (the finger that opened it, lifting, doesn't)
-  let pressedOutside = false;
+  let pressedOutside = false
   $effect(() => {
     if (open) {
-      dialog.showModal();
+      dialog.showModal()
       // the popup itself takes the focus, not its first button (which would show a focus ring)
-      dialog.focus();
-    }
-    else dialog.close();
-  });
+      dialog.focus()
+    } else dialog.close()
+  })
 </script>
 
 <dialog

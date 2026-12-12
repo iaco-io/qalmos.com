@@ -1,6 +1,6 @@
-import adapter from '@sveltejs/adapter-static';
-import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import adapter from '@sveltejs/adapter-static'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [
@@ -20,4 +20,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@evolu/sqlite-wasm', 'kysely']
   }
-});
+})

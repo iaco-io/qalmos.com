@@ -1,0 +1,42 @@
+// days and weeks, as the app counts them (local time: a day runs from midnight to midnight)
+
+export const FIRST_DAY = 6 // the week starts on saturday
+export const CARE_DAYS = new Set([6, 0]) // saturday, sunday
+
+export const locale = navigator.language
+
+export const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+export const addDays = (date: Date, days: number) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+export const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
+
+// whole days from one date's day to another's (rounded, so a daylight-saving hour doesn't count)
+export const daysBetween = (from: Date, to: Date) =>
+  Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000)
+
+// 1 … 366
+export const dayOfYear = (date: Date) => daysBetween(new Date(date.getFullYear(), 0, 1), date) + 1
+
+// a day as YYYYDDD (year, then day of the year), and back
+export const ordinal = (date: Date) => date.getFullYear() * 1000 + dayOfYear(date)
+export const fromOrdinal = (oday: number) => new Date(Math.floor(oday / 1000), 0, oday % 1000)
+
+// how far into its day a moment is, from 0 to 1
+export const dayFraction = (date: Date) => (date.getTime() - startOfDay(date).getTime()) / 86_400_000
+
+// how many days a date is from the start of its week
+export const weekIndex = (date: Date) => (date.getDay() - FIRST_DAY + 7) % 7
+
+const narrow = new Intl.DateTimeFormat(locale, { weekday: 'narrow' })
+const short = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+
+// 4 jan 2026 is a sunday, so 4 + day gives a date on that weekday
+export const weekdayLetter = (day: number) => narrow.format(new Date(2026, 0, 4 + day)).toLowerCase()
+
+// short weekday name, at most 3 letters and without dots: "thu", "jeu", "qui", "do", "tor"
+export const weekdayShort = (day: number) =>
+  short
+    .format(new Date(2026, 0, 4 + day))
+    .replace('.', '')
+    .slice(0, 3)
+    .toLowerCase()

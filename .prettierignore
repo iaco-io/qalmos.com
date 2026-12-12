@@ -1,0 +1,8 @@
+# generated or not ours
+package-lock.json
+build/
+.svelte-kit/
+android/
+ios/
+static/
+src/lib/fonts/
