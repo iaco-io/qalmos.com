@@ -52,7 +52,6 @@
             class="day"
             class:care
             class:today={sameDay(date, day.today)}
-            class:coming={week.shift !== 0 && index === weekIndex(day.selected)}
             aria-selected={sameDay(date, day.selected)}
             onclick={(event) => {
               droplet(event.currentTarget.querySelector('.pill')!);
@@ -172,19 +171,6 @@
   .day[aria-selected='true'] .pill::before {
     border-color: transparent;
     background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /* in the neighbouring weeks, the day that becomes selected if they slide in wears the pill already,
-     so the pill never vanishes while the weeks slide */
-  .coming .pill {
-    color: var(--on-forest);
-  }
-
-  .coming .pill::before {
-    border-color: transparent;
-    background: var(--forest);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
