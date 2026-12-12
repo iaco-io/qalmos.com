@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Carrot, TriangleAlert } from '@lucide/svelte';
+  import { Carrot, Check, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte';
   import Muscle from '#lib/icons/Muscle.svelte';
   import Sleep from '#lib/icons/Sleep.svelte';
   import Calendar from './Calendar.svelte';
@@ -15,17 +15,19 @@
     return String(days).padStart(3, '0');
   });
 
-  // placeholder numbers until there is real data
+  // placeholders until there is real data
   const random = () => 100 + Math.floor(Math.random() * 900);
+  const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
-  // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning
-  // (for now a random one: the warning half of the time)
-  const sleep = Math.random() < 0.5 ? null : 29 + Math.floor(Math.random() * 10);
+  // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning (half of the time)
+  const sleep = Math.random() < 0.5 ? TriangleAlert : 29 + Math.floor(Math.random() * 10);
+  // exercise: none, coming up, done, or a warning
+  const exercise = pick([Minus, ClockArrowRight, Check, TriangleAlert]);
 
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
     { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: random() },
-    { label: 'exercise', icon: Muscle, color: 'var(--green)', value: random() }
+    { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise }
   ];
 </script>
 
@@ -49,10 +51,11 @@
           onclick={(event) => droplet(event.currentTarget)}
         >
           <action.icon size={20} strokeWidth={1.5} color={action.color} aria-hidden="true" />
-          {#if action.value === null}
-            <TriangleAlert class="warning" size={16} strokeWidth={2} aria-label="unhealthy sleep" />
-          {:else}
+          {#if typeof action.value === 'number'}
             <span class="value">{action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}</span>
+          {:else}
+            <!-- a state shown as an icon; only the warning is red -->
+            <action.value class={action.value === TriangleAlert ? 'state warning' : 'state'} size={16} strokeWidth={2} aria-hidden="true" />
           {/if}
         </button>
       {/each}
@@ -136,6 +139,10 @@
 
   .unit {
     font-size: 0.7em;
+  }
+
+  .chip :global(.state) {
+    color: var(--text-muted);
   }
 
   .chip :global(.warning) {
