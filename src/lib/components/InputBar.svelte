@@ -30,6 +30,7 @@
 
   const GRACE = 96;
   const THRESHOLD = 48;
+  const HOLD = 350; // ms of holding the arrow that open the time slider (as all long presses)
 
   let start: { x: number; y: number } | null = null;
   let slide = $state<{ x: number; y: number } | null>(null);
@@ -83,22 +84,32 @@
   const fraction = $derived(
     slide ? Math.min(1, Math.max(0, (viewHeight - GRACE - slide.y) / (viewHeight - GRACE * 2))) : 0
   );
-  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.3);
+  const cancel = $derived(slide !== null && slide.x < viewWidth * 0.4); // the left 40% of the screen
+
+  // the time slider opens by sliding away from the arrow, or by holding it
+  let holding: ReturnType<typeof setTimeout> | undefined;
 
   function slideStart(event: PointerEvent) {
     start = { x: event.clientX, y: event.clientY };
     slid = false;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    holding = setTimeout(() => {
+      if (!start || slide) return;
+      input.blur();
+      slide = { ...start };
+    }, HOLD);
   }
 
   function slideMove(event: PointerEvent) {
     if (!start) return;
     if (!slide && Math.hypot(event.clientX - start.x, event.clientY - start.y) < THRESHOLD) return;
+    clearTimeout(holding);
     if (!slide) input.blur();
     slide = { x: event.clientX, y: event.clientY };
   }
 
   function slideEnd() {
+    clearTimeout(holding);
     if (slide) {
       slid = true;
       if (cancel && cancelCircle) droplet(cancelCircle);

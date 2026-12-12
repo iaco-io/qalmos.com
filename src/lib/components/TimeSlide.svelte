@@ -32,7 +32,7 @@
 </script>
 
 <div class="overlay" transition:fade={{ duration: 150 }}>
-  <div class="fill" style:height={fill(fraction)}>
+  <div class="fill" class:cancelling={cancel} style:height={fill(fraction)}>
     <div class="label">
       <span class="time">{percent}<span class="unit">%</span> — {time}</span>
       <span class="title">{title}</span>
@@ -60,6 +60,12 @@
     background: rgb(21 112 94 / 0.82);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
+    transition: background 0.15s;
+  }
+
+  /* over the cancel area, nothing will be saved: the filling turns grey */
+  .fill.cancelling {
+    background: rgb(112 118 116 / 0.82);
   }
 
   .label {
