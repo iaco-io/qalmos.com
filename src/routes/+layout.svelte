@@ -9,7 +9,7 @@
   import CalPetBar from '#lib/components/CalPetBar.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
   import FolderBar from '#lib/components/FolderBar.svelte';
-  import { shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
+  import { day, sameDay, shiftDay, keepToday, view } from '#lib/selected.svelte.ts';
   import { on } from 'svelte/events';
   import { Carousel } from '#lib/carousel.svelte.ts';
   import { listOrder } from '#lib/data.svelte.ts';
@@ -85,7 +85,7 @@
   const nextList = listOrder();
   const slide = (delta: number) => (view.list ? (view.list = nextList(view.list, delta)) : shiftDay(delta));
   const carousel = new Carousel(slide, {
-    canStart: (event) => empty(event),
+    canStart: (event) => !(view.overdue && !view.list) && empty(event), // the overdue entries don't slide
     distance: 80
   });
 
@@ -103,6 +103,11 @@
   });
 
   $effect(keepToday);
+
+  // the overdue entries belong to today: another day or a list closes them
+  $effect(() => {
+    if (view.overdue && (view.list || !sameDay(day.selected, day.today))) view.overdue = false;
+  });
 
   // on every start, look for a new version (it installs in the background and shows the next time the app opens)
   $effect(() => {
@@ -183,7 +188,7 @@
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
     <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
       <div class="days">
-        {#if view.list}<FolderBar />{:else}<TabBar />{/if}
+        {#if view.list}<FolderBar />{:else if !view.overdue}<TabBar />{/if}
       </div>
       <InputBar />
     </div>

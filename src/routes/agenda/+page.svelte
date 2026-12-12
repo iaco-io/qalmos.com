@@ -2,7 +2,7 @@
   import { getContext } from 'svelte';
   import { on } from 'svelte/events';
   import { hold } from '#lib/hold.ts';
-  import { Archive, ArchiveRestore, CalendarDays, Check, FolderInput, FolderX, Inbox, Undo, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
+  import { Archive, ArchiveRestore, CalendarDays, Check, ClockAlert, FolderInput, FolderX, Inbox, Undo, Sun, Trash2, Shredder, TrashOff, Undo2, Wind, X } from '@lucide/svelte';
   import Tomorrow from '#lib/icons/Tomorrow.svelte';
   import Ask from '#lib/components/Ask.svelte';
   import Calendar from '#lib/components/Calendar.svelte';
@@ -14,6 +14,7 @@
     moveTo,
     moveToFolder,
     folders,
+    overdueEntries,
     ordinal,
     problem,
     remove,
@@ -26,7 +27,7 @@
     type Entry,
     type FolderId
   } from '#lib/data.svelte.ts';
-  import { day, view } from '#lib/selected.svelte.ts';
+  import { day, sameDay, view } from '#lib/selected.svelte.ts';
 
   // the day shown: the selected one, or a neighbour while the days slide
   const shift = getContext<number | undefined>('day-shift') ?? 0;
@@ -37,7 +38,10 @@
   // a list (inbox, a folder…), or its neighbour while the lists slide
   const nextList = listOrder();
   const forList = listEntries(() => (view.list ? nextList(view.list, shift) : 'inbox'));
-  const entries = $derived(view.list ? forList.rows : forDay.rows);
+  // open entries left on earlier days: a button on today shows them in its place
+  const overdue = overdueEntries(() => ordinal(day.today));
+  const showOverdue = $derived(!view.list && view.overdue && sameDay(shown, day.today));
+  const entries = $derived(view.list ? forList.rows : showOverdue ? overdue.rows : forDay.rows);
 
   // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by
   let waited = $state(false);
@@ -45,7 +49,7 @@
     const timer = setTimeout(() => (waited = true), 1000);
     return () => clearTimeout(timer);
   });
-  const ready = $derived(waited || (view.list ? forList.loaded : forDay.loaded));
+  const ready = $derived(waited || (view.list ? forList.loaded : showOverdue ? overdue.loaded : forDay.loaded));
 
   // the time inside start (YYYYDDDTTTTPPPP) as hh:mm, or empty for the whole day
   function time(entry: Entry) {
@@ -55,6 +59,15 @@
     const minutes = Math.round((tttt / 10_000) * 1440);
     const two = (n: number) => String(n).padStart(2, '0');
     return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+  }
+
+  // the day inside start, short ("10 dec"; with the year when it's another one)
+  function date(entry: Entry) {
+    if (entry.start === null) return '';
+    const oday = Math.floor(entry.start / 100_000_000);
+    const on = new Date(Math.floor(oday / 1000), 0, oday % 1000);
+    const year = on.getFullYear() === day.today.getFullYear() ? undefined : 'numeric';
+    return on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year }).toLowerCase();
   }
 
   const QUIET = 150; // ms without trackpad movement that end a two-finger swipe
@@ -153,7 +166,7 @@
   }
 
   // a question about an entry, shown in a dialog: delete it? which day?
-  type Question = 'delete' | 'shred' | 'shred all' | 'day' | 'folder';
+  type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'day' | 'folder';
   let asking = $state<{ what: Question; entry?: Entry } | null>(null);
 
   // a long press on a button asks instead (and its click then does nothing)
@@ -207,6 +220,20 @@
 {/if}
 
 <ul class="entries" data-empty-space>
+  {#if !view.list && sameDay(shown, day.today) && (overdue.rows.length || view.overdue)}
+    <li class="overdue-row">
+      <button
+        type="button"
+        class="overdue"
+        class:on={view.overdue}
+        aria-label={view.overdue ? 'back to today' : 'show overdue entries'}
+        aria-pressed={view.overdue}
+        onclick={() => (view.overdue = !view.overdue)}
+      >
+        <ClockAlert size={18} strokeWidth={1.75} />{overdue.rows.length}
+      </button>
+    </li>
+  {/if}
   {#each entries as entry (entry.id)}
     <li
       class="entry"
@@ -244,7 +271,9 @@
             {#if entry.status === 'done'}<Check size={16} />{:else}<X size={16} />{/if}
           </button>
         {/if}
-        {#if time(entry)}<span class="time">{time(entry)}</span>{/if}
+        {#if showOverdue}
+          <span class="time when"><span>{date(entry)}</span>{#if time(entry)}<span>{time(entry)}</span>{/if}</span>
+        {:else if time(entry)}<span class="time">{time(entry)}</span>{/if}
         <span class="title">{entry.title}</span>
       </span>
       <span
@@ -312,19 +341,22 @@
   {/each}
 </ul>
 
-{#if view.list === 'trash' && entries.length}
+{#if (view.list === 'trash' || view.list === 'archive') && entries.length}
+  {@const trash = view.list === 'trash'}
   <button
     type="button"
-    class="shred-all"
-    {@attach outOfTheSlide} aria-label="delete all forever" onclick={() => (asking = { what: 'shred all' })}>
-    <Shredder size={22} />
+    class="all"
+    {@attach outOfTheSlide}
+    aria-label={trash ? 'delete all forever' : 'send all to trash'}
+    onclick={() => (asking = { what: trash ? 'shred all' : 'delete all' })}>
+    {#if trash}<Shredder size={22} />{:else}<Trash2 size={22} />{/if}
   </button>
 {/if}
 
 <Ask open={asking !== null} onclose={() => (asking = null)}>
-  {#if asking?.what === 'delete' || asking?.what === 'shred' || asking?.what === 'shred all'}
-    {@const forever = asking.what !== 'delete'}
-    <p>{asking.what === 'shred all' ? 'delete all forever?' : forever ? 'delete forever?' : 'delete?'}</p>
+  {#if asking?.what === 'delete' || asking?.what === 'delete all' || asking?.what === 'shred' || asking?.what === 'shred all'}
+    {@const forever = asking.what.startsWith('shred')}
+    <p>{{ delete: 'delete?', 'delete all': 'send all to trash?', shred: 'delete forever?', 'shred all': 'delete all forever?' }[asking.what]}</p>
     {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
@@ -334,6 +366,7 @@
         aria-label={forever ? 'delete forever' : 'delete'}
         onclick={() => {
           if (asking?.what === 'shred all') shred(entries);
+          else if (asking?.what === 'delete all') entries.forEach(remove);
           else answer(forever ? (entry) => shred([entry]) : remove);
           asking = null;
         }}
@@ -482,8 +515,8 @@
 
 
 
-  /* in the trash: delete all of it forever */
-  .shred-all {
+  /* in the archive: all to the trash; in the trash: all deleted forever */
+  .all {
     position: fixed;
     right: var(--space-3);
     bottom: calc(var(--overlap) + var(--space-3));
@@ -500,7 +533,7 @@
     cursor: pointer;
   }
 
-  .shred-all:active {
+  .all:active {
     filter: brightness(0.9);
   }
 
@@ -707,6 +740,46 @@
     color: var(--text);
     font-size: 0.8rem;
     overflow-wrap: anywhere;
+  }
+
+  /* on today: how many open entries were left on earlier days (a toggle to show them) */
+  .overdue-row {
+    justify-self: center;
+    padding-bottom: var(--space-1);
+  }
+
+  .overdue {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--purple) 14%, transparent);
+    color: color-mix(in srgb, var(--purple) var(--ink), black);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .overdue:active {
+    background: color-mix(in srgb, var(--purple) 24%, transparent);
+  }
+
+  .overdue.on {
+    background: color-mix(in srgb, var(--purple) var(--ink), black);
+    color: var(--surface);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .overdue:not(.on):hover {
+      background: color-mix(in srgb, var(--purple) 24%, transparent);
+    }
+  }
+
+  /* in the overdue entries: the day they were on, above their time */
+  .when {
+    display: inline-grid;
   }
 
   .empty {

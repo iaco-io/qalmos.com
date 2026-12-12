@@ -76,6 +76,21 @@ const dayQuery = (oday: number) =>
       .orderBy('createdAt')
   );
 
+// open entries left on days before today (YYYYDDD), the latest first
+const overdueQuery = (today: number) =>
+  query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(['id', 'title', 'start', 'end', 'status', 'archived', 'folder'])
+      .where('isDeleted', 'is not', sqliteTrue)
+      .where('archived', 'is', null)
+      .where('status', '=', 'open')
+      .where('start', 'is not', null)
+      .where('start', '<', NonNegativeInt.orThrow(today * 100_000_000))
+      .orderBy('start', 'desc')
+      .orderBy('createdAt', 'desc')
+  );
+
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
   query((db) =>
@@ -232,6 +247,7 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
 export type List = 'inbox' | 'trash' | 'archive' | FolderId;
 
 export const dayEntries = (oday: () => number) => live<Entry>(() => dayQuery(oday()));
+export const overdueEntries = (today: () => number) => live<Entry>(() => overdueQuery(today()));
 export const listEntries = (list: () => List) =>
   live<Entry>(() => {
     const current = list();

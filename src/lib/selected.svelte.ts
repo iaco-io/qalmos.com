@@ -6,8 +6,9 @@ function startOfToday() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-// the list the agenda shows instead of a day (inbox, trash, a folder), or none
-export const view = $state<{ list: List | null }>({ list: null });
+// the list the agenda shows instead of a day (inbox, trash, a folder), or none;
+// overdue: today's place shows the open entries left on earlier days
+export const view = $state<{ list: List | null; overdue: boolean }>({ list: null, overdue: false });
 
 // today, and the day the agenda is showing (ui state only, nothing is saved)
 export const day = $state({ today: startOfToday(), selected: startOfToday() });
