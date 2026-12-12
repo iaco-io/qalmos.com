@@ -172,14 +172,14 @@
     return () => node.remove();
   }
 
-  // a scrolling list fades out at an edge where more is hidden
+  // a list too long to show whole fades out at both edges (and gets room to scroll its ends clear)
+  // (measured once the popup is shown and laid out, and again if its size changes)
   function fadeEdges(list: HTMLElement) {
-    const update = () => {
-      list.classList.toggle('more-above', list.scrollTop > 1);
-      list.classList.toggle('more-below', list.scrollTop + list.clientHeight < list.scrollHeight - 1);
-    };
-    update();
-    return on(list, 'scroll', update);
+    const observer = new ResizeObserver(() => {
+      if (!list.classList.contains('scrolls')) list.classList.toggle('scrolls', list.scrollHeight > list.clientHeight + 1);
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
   }
 
   // the folders an entry can move into, and the one picked (confirmed with ✓)
@@ -528,17 +528,13 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
-    --above: 0rem;
-    --below: 0rem;
-    mask-image: linear-gradient(to bottom, transparent, black var(--above), black calc(100% - var(--below)), transparent);
   }
 
-  .folders:global(.more-above) {
-    --above: 2.5rem;
-  }
-
-  .folders:global(.more-below) {
-    --below: 2.5rem;
+  /* too long: both edges always fade, and the list has as much room at its ends,
+     so the first and last folders can scroll out from under the fade */
+  .folders:global(.scrolls) {
+    padding: 2rem 0;
+    mask-image: linear-gradient(to bottom, transparent, black 2rem, black calc(100% - 2rem), transparent);
   }
 
   .folders button {
