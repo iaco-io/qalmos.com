@@ -246,8 +246,6 @@
   .calendar {
     width: calc(150px * var(--scale, 1));
     flex-shrink: 0;
-    -webkit-user-select: none;
-    user-select: none;
     overflow: hidden;
     touch-action: pan-y;
   }

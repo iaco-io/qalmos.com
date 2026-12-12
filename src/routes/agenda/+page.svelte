@@ -414,8 +414,6 @@
     isolation: isolate;
     overflow: hidden;
     touch-action: pan-y; /* vertical scrolling stays the browser's, sideways is ours */
-    user-select: none;
-    -webkit-user-select: none;
     display: flex;
     align-items: baseline;
     gap: var(--space-2);

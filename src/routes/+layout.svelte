@@ -240,20 +240,6 @@
     pointer-events: none;
   }
 
-  /* the bars are controls, not text: no selecting (and no long-press callout); the text field still is */
-  .top,
-  .bottom,
-  .app :global(nav) {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  .bottom :global(input) {
-    -webkit-user-select: text;
-    user-select: text;
-  }
-
   .top {
     grid-area: top;
     position: relative;

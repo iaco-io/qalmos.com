@@ -84,8 +84,6 @@
     isolation: isolate;
     grid-template-columns: repeat(5, 1fr);
     padding-bottom: env(safe-area-inset-bottom);
-    user-select: none;
-    -webkit-user-select: none;
   }
 
   /* glass that reaches a little above the bar and fades in from transparent,
