@@ -11,7 +11,7 @@
     'var(--green)'
   ];
 
-  const SIZE = 7;
+  const SIZE = 9;
   const C = SIZE / 2;
 
   // the filled slice: from the top, clockwise, level/3 of the way round
@@ -25,7 +25,7 @@
 
 <span class="nutrition" role="img" aria-label={levels.map((level, index) => `${NAMES[index]} ${level} of 3`).join(', ')}>
   {#each levels as level, index (index)}
-    <span class="nutrient">
+    <span class="nutrient" style:width="{SIZE}px">
       <svg width={SIZE} height={SIZE} viewBox="0 0 {SIZE} {SIZE}" aria-hidden="true">
         <circle cx={C} cy={C} r={C} class="empty" />
         {#if level === 3}
@@ -41,10 +41,12 @@
 
 <style>
   .nutrition {
+    translate: 0 3px; /* centred with the carrot beside it */
     display: flex;
-    gap: 2px;
+    gap: 1px; /* whole pixels: the pies snap to them, and a half-pixel step made the gaps uneven */
   }
 
+  /* each column exactly a pie wide, whatever its letter's width, so the pies are evenly spaced */
   .nutrient {
     display: grid;
     justify-items: center;
@@ -55,9 +57,9 @@
     line-height: 1;
   }
 
-  /* at this size the letters' boxes sit a hair left of their ink's centre: nudged right, they're centred under the pies */
+  /* a hair left, so the letters' ink sits centred under the pies */
   .letter {
-    translate: 0.07em 0;
+    translate: -0.03em 0;
   }
 
   .empty {
