@@ -22,6 +22,9 @@ import { dayFraction, fromOrdinal, ordinal } from './dates.ts'
 // the app talks only to this module, so the engine can be swapped later.
 
 const AgendaId = id('Agenda')
+export type AgendaId = typeof AgendaId.Output
+export const DESCRIPTION = 20000 // characters in an entry's description
+const Description = maxLength(DESCRIPTION)(Text)
 const FolderId = id('Folder')
 export type FolderId = typeof FolderId.Output
 
@@ -29,7 +32,7 @@ const Schema = {
   agenda: {
     id: AgendaId,
     title: NonEmptyTrimmedString1000,
-    description: nullOr(maxLength(20000)(Text)), // markdown
+    description: nullOr(Description), // markdown
     tz: nullOr(NonEmptyTrimmedString100), // empty: floating, follows the user's time zone
     start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
@@ -65,6 +68,7 @@ const inboxQuery = query((db) =>
 )
 
 export type Entry = typeof inboxQuery.Row
+export type Status = NonNullable<Entry['status']>
 
 // entries starting on a day (YYYYDDD), in order of time and position
 const dayQuery = (oday: number) =>
@@ -94,6 +98,10 @@ const overdueQuery = (today: number) =>
       .orderBy('start', 'desc')
       .orderBy('createdAt', 'desc')
   )
+
+// one entry with its description, for its own screen
+const entryQuery = (id: AgendaId) =>
+  query((db) => db.selectFrom('agenda').select(['id', 'title', 'description', 'status']).where('id', '=', id))
 
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
@@ -278,6 +286,8 @@ export const listEntries = (list: () => List) =>
     return folderQuery(current)
   })
 export const folders = () => live<Folder>(() => foldersQuery)
+export const entryDetails = (id: () => AgendaId) =>
+  live<{ id: AgendaId; title: string; description: string | null; status: Status }>(() => entryQuery(id()))
 
 // the lists in the folder bar's order, for sliding from one to the next (around the ends)
 export function listOrder() {
@@ -331,6 +341,27 @@ export async function toggleDone(entry: Entry) {
     id: entry.id,
     status: entry.status === 'open' ? 'done' : 'open'
   })
+}
+
+// a new title (an empty one isn't saved: the entry keeps its last); line breaks become spaces
+export async function rename(id: AgendaId, title: string) {
+  const valid = NonEmptyTrimmedString1000.fromUnknown(title.replace(/\s*\n\s*/g, ' ').trim())
+  if (!valid.ok) return
+  const db = await evolu
+  db.update('agenda', { id, title: valid.value })
+}
+
+// a new description (empty: none)
+export async function describe(id: AgendaId, text: string) {
+  const valid = Description.fromUnknown(text)
+  if (!valid.ok) return
+  const db = await evolu
+  db.update('agenda', { id, description: text.trim() ? valid.value : null })
+}
+
+export async function setStatus(id: AgendaId, status: Status) {
+  const db = await evolu
+  db.update('agenda', { id, status })
 }
 
 // done ↔ canceled

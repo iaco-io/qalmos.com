@@ -15,6 +15,7 @@
   import { Carousel } from '#lib/carousel.svelte.ts'
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
+  import EntryScreen, { screen } from '#lib/components/EntryScreen.svelte'
 
   let { children }: { children: Snippet } = $props()
 
@@ -195,10 +196,15 @@
   {/if}
 
   {#if !isWelcome}<MenuBar />{/if}
+
+  {#if isAgenda && screen.entry}
+    {#key screen.entry.id}<EntryScreen entry={screen.entry} />{/key}
+  {/if}
 </div>
 
 <style>
   .app {
+    position: relative; /* an entry's screen covers it */
     height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -33,6 +33,7 @@
     X
   } from '@lucide/svelte'
   import Tomorrow from '#lib/icons/Tomorrow.svelte'
+  import { openEntry } from './EntryScreen.svelte'
   import { moveTo, timeOf, toggleArchived, toggleCanceled, toggleDone, untrash } from '#lib/data.svelte.ts'
 
   // one entry of a list: swiped right it's done (or open again); swiped left, its buttons show
@@ -75,6 +76,7 @@
 
   // this entry being swiped, and where it is (right: towards done; left: showing the buttons)
   let swipe = $state<{ dx: number } | null>(null)
+  let handled = false // the click that follows a swipe does nothing
 
   function swipeable() {
     return (element: HTMLElement) => {
@@ -91,6 +93,8 @@
       }
 
       const finish = () => {
+        // a swipe, or a tap that closes the buttons, isn't a tap that opens the entry
+        handled = swipe !== null || (start !== null && start.from < 0)
         if (swipe) {
           if (swipe.dx >= ENOUGH) toggleDone(entry)
           // 50px towards the other side opens (or closes) the buttons
@@ -101,6 +105,12 @@
       }
 
       const off = [
+        // a plain tap on the entry (not on its buttons) opens its screen
+        on(element, 'click', (event) => {
+          if (handled) return void (handled = false)
+          if ((event.target as Element).closest('button')) return
+          openEntry(entry)
+        }),
         on(element, 'pointerdown', (event) => {
           const button = !!(event.target as Element).closest('.actions')
           if (button && opened !== entry.id) return
