@@ -780,6 +780,7 @@
   /* in the overdue entries: the day they were on, above their time */
   .when {
     display: inline-grid;
+    justify-items: center;
   }
 
   .empty {
