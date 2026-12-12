@@ -82,6 +82,8 @@
   .track {
     display: flex;
     width: 300%;
+    /* always on its own layer: when a slide ends, Safari would otherwise redraw the text (a blink) */
+    will-change: translate;
   }
 
   .track.sliding {
