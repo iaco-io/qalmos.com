@@ -244,7 +244,7 @@ export const folders = () => live<Folder>(() => foldersQuery);
 // the lists in the folder bar's order, for sliding from one to the next (around the ends)
 export function listOrder() {
   const all = folders();
-  const lists = $derived<List[]>(['inbox', 'archive', 'trash', ...all.rows.map((folder) => folder.id)]);
+  const lists = $derived<List[]>(['inbox', ...all.rows.map((folder) => folder.id), 'archive', 'trash']);
   return (list: List, delta: number) => {
     const index = Math.max(lists.indexOf(list), 0);
     return lists[(index + delta + lists.length * 2) % lists.length];

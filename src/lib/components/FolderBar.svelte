@@ -9,7 +9,8 @@
   import { Glide } from '#lib/glide.svelte.ts';
   import GlideIndicator from './GlideIndicator.svelte';
 
-  // in place of the week while a list is shown: inbox, archive and trash (as icons), then the task folders
+  // in place of the week while a list is shown: inbox | the task folders | archive, trash (as icons)
+  // (with no folders yet: inbox, archive, trash | a new folder)
   const all = folders();
   const count = listCounts();
 
@@ -85,6 +86,12 @@
   }
 </script>
 
+{#snippet create()}
+  <button type="button" class="tab new" aria-label="new folder" onclick={() => open()}>
+    <span class="pill"><FolderPlus size={18} strokeWidth={1.5} aria-hidden="true" /></span>
+  </button>
+{/snippet}
+
 {#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, onhold?: () => void)}
   <button
     type="button"
@@ -120,15 +127,23 @@
 >
   <GlideIndicator {glide} />
   {@render tab('inbox', 'inbox', Inbox, 'var(--blue)')}
-  {@render tab('archive', 'archive', Archive, 'var(--purple)')}
-  {@render tab('trash', 'trash', Trash2, 'var(--red)')}
-  <span class="divider" aria-hidden="true"></span>
-  {#each all.rows as folder (folder.id)}
-    {@render tab(folder.id, folder.name ?? '', undefined, undefined, () => edit(folder))}
-  {/each}
-  <button type="button" class="tab new" aria-label="new folder" onclick={() => open()}>
-    <span class="pill"><FolderPlus size={18} strokeWidth={1.5} aria-hidden="true" /></span>
-  </button>
+  {#if all.rows.length}
+    <!-- inbox | the folders, then a new one | archive, trash -->
+    <span class="divider" aria-hidden="true"></span>
+    {#each all.rows as folder (folder.id)}
+      {@render tab(folder.id, folder.name ?? '', undefined, undefined, () => edit(folder))}
+    {/each}
+    {@render create()}
+    <span class="divider" aria-hidden="true"></span>
+    {@render tab('archive', 'archive', Archive, 'var(--purple)')}
+    {@render tab('trash', 'trash', Trash2, 'var(--red)')}
+  {:else}
+    <!-- no folders yet: inbox, archive, trash | a new folder -->
+    {@render tab('archive', 'archive', Archive, 'var(--purple)')}
+    {@render tab('trash', 'trash', Trash2, 'var(--red)')}
+    <span class="divider" aria-hidden="true"></span>
+    {@render create()}
+  {/if}
 </div>
 
 <Ask open={naming} onclose={close}>
