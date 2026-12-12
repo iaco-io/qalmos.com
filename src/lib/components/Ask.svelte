@@ -7,6 +7,8 @@
   let { open, onclose, children }: { open: boolean; onclose: () => void; children: Snippet } = $props();
 
   let dialog: HTMLDialogElement;
+  // a tap outside closes it, if it also began outside (the finger that opened it, lifting, doesn't)
+  let pressedOutside = false;
   $effect(() => {
     if (open) {
       dialog.showModal();
@@ -17,7 +19,13 @@
   });
 </script>
 
-<dialog bind:this={dialog} tabindex="-1" {onclose} onclick={(event) => event.target === dialog && onclose()}>
+<dialog
+  bind:this={dialog}
+  tabindex="-1"
+  {onclose}
+  onpointerdown={(event) => (pressedOutside = event.target === dialog)}
+  onclick={(event) => pressedOutside && event.target === dialog && onclose()}
+>
   {#if open}{@render children()}{/if}
 </dialog>
 
