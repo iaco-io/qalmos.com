@@ -110,6 +110,8 @@ body {
   font-weight: var(--weight-normal);
   /* inter variants: alternate 1, tailed l, simple u, barred I, single-story a, round quotes */
   font-feature-settings: 'cv01', 'cv05', 'cv06', 'cv08', 'cv11', 'ss03';
+  /* inter's display drawing at every size: more compact letters */
+  font-variation-settings: 'opsz' 32;
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
@@ -165,6 +167,14 @@ h3 {
   font-weight: var(--weight-light);
   letter-spacing: 0.02em;
   margin: 0;
+}
+
+/* form controls don't inherit the font's settings by themselves */
+button,
+input,
+textarea {
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
 }
 
 /* an app, not a page: nothing is selectable (nor long-press callouts), except where you type */
