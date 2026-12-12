@@ -4,6 +4,7 @@
   import Sleep from '#lib/icons/Sleep.svelte';
   import Calendar from './Calendar.svelte';
   import Pet from './Pet.svelte';
+  import Nutrition from './Nutrition.svelte';
   import { droplet } from '#lib/droplet.ts';
   import { day, shiftMonth } from '#lib/selected.svelte.ts';
 
@@ -16,7 +17,6 @@
   });
 
   // placeholders until there is real data
-  const random = () => 100 + Math.floor(Math.random() * 900);
   const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
   // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning (half of the time)
@@ -24,9 +24,12 @@
   // exercise: none, coming up, done, or a warning
   const exercise = pick([Minus, ClockArrowRight, Check, TriangleAlert]);
 
+  // nutrition: fiber, carbs, protein, fat, each 1 (low), 2 (fair) or 3 (good)
+  const nutrients = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 3));
+
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
-    { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: random() },
+    { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: 'pies' as const },
     { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise }
   ];
 </script>
@@ -51,7 +54,9 @@
           onclick={(event) => droplet(event.currentTarget)}
         >
           <action.icon size={20} strokeWidth={1.5} color={action.color} aria-hidden="true" />
-          {#if typeof action.value === 'number'}
+          {#if action.value === 'pies'}
+            <Nutrition levels={nutrients} />
+          {:else if typeof action.value === 'number'}
             <span class="value">{action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}</span>
           {:else}
             <!-- a state shown as an icon; only the warning is red -->
