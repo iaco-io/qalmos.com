@@ -71,10 +71,11 @@
 </div>
 
 <style>
-  /* the visible window; a little vertical room so pressed pills aren't clipped */
+  /* the visible window, out to the screen's sides (no clipping while sliding);
+     a little vertical room so pressed pills aren't clipped */
   .tabbar {
     overflow: hidden;
-    margin: -4px calc(-1 * var(--space-1) / 2);
+    margin: -4px calc(-1 * var(--space-3));
     padding: 4px 0;
     touch-action: pan-y;
   }
@@ -96,7 +97,8 @@
     display: flex;
     flex: 1;
     gap: var(--space-1);
-    padding: 0 calc(var(--space-1) / 2);
+    /* each week spans the whole window; its pills keep their place inside it */
+    padding: 0 var(--space-3);
   }
 
   .day {
