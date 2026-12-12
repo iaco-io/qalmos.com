@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Inbox, AudioLines, AudioLinesX, ArrowUp, Undo, Cloud, CloudOff, Plus, CalendarDays, Undo2, Clock } from '@lucide/svelte';
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte';
-  import { inbox, add } from '#lib/data.svelte.ts';
+  import { inbox, add, TITLE } from '#lib/data.svelte.ts';
   import { day, view } from '#lib/selected.svelte.ts';
   import { droplet } from '#lib/droplet.ts';
   import { canDictate, dictate, type Dictation } from '#lib/speech.ts';
@@ -132,15 +132,19 @@
 
   // without a day it goes to the inbox; the arrow and the keyboard's send key save it
   // on the day shown (whole day), sliding the arrow saves it at the chosen time
-  function send(on?: Date, time?: number) {
-    add(title, on, time);
-    title = '';
+  // what's in the field right now (a fast typist's last letters may not have reached `title` yet)
+  const typed = () => (title = input.value);
+
+  // the field empties only once the entry is saved: on a failure, nothing typed is lost
+  async function send(on?: Date, time?: number) {
+    const text = typed();
+    if (text.trim() && (await add(text, on, time))) title = '';
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (hasText) send(day.selected);
+    if (typed().trim()) send(day.selected);
     else input.blur();
   }
 </script>
@@ -154,7 +158,7 @@
     onclick={(event) => {
       droplet(event.currentTarget);
       // with text it goes to the inbox; empty, it opens (or closes) the inbox list
-      if (hasText) send();
+      if (typed().trim()) send();
       else view.list = view.list ? null : 'inbox';
     }}
   >
@@ -184,6 +188,7 @@
       bind:this={input}
       onblur={stayFocused}
       bind:value={title}
+      maxlength={TITLE}
       aria-label="type a title here"
       autocomplete="off"
       enterkeyhint="send"

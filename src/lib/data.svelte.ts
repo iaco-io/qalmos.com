@@ -285,9 +285,12 @@ export const ordinal = (date: Date) => {
  * a new open entry: in the inbox without a day, or on that day; time is the
  * fraction of a fixed 24-hour day (TTTT 0000 means the whole day)
  */
+export const TITLE = 1000; // characters in an entry's title
+
+// a new entry; tells whether it was saved
 export async function add(title: string, on?: Date, time = 0) {
   const valid = NonEmptyTrimmedString1000.fromUnknown(title);
-  if (!valid.ok) return;
+  if (!valid.ok) return false;
   const db = await evolu;
   let start: number | null = null;
   if (on) {
@@ -304,6 +307,7 @@ export async function add(title: string, on?: Date, time = 0) {
     status: 'open',
     start: start === null ? null : NonNegativeInt.orThrow(start)
   });
+  return true;
 }
 
 // open → done; done or canceled → open
