@@ -35,7 +35,7 @@
     { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--text-muted)' },
     { tag: [tags.link, tags.url], color: 'var(--accent)' },
     { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', fontSize: '0.9em' },
-    { tag: tags.quote, color: 'var(--text-muted)', fontStyle: 'italic' },
+    { tag: tags.quote, color: 'color-mix(in srgb, var(--text) 88%, var(--accent))', fontStyle: 'italic' },
     // the marks themselves: # ** _ > - [ ] `
     { tag: tags.processingInstruction, color: 'var(--text-muted)', opacity: '0.6' }
   ])

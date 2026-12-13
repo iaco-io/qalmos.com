@@ -176,6 +176,11 @@ export const livePreview = [
       verticalAlign: 'middle',
       borderTop: '1px solid var(--border)'
     },
-    '.cm-quote': { borderLeft: '2px solid var(--border)', paddingLeft: 'calc(var(--space-2) + 0.5rem) !important' }
+    // the bar lines up with the text around it, the quote's words a little in from it
+    '.cm-quote': {
+      marginLeft: 'var(--space-2)',
+      borderLeft: '2px solid var(--border)',
+      paddingLeft: '0.6rem !important'
+    }
   })
 ]
