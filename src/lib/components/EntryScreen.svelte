@@ -120,8 +120,9 @@
     else toNotes(next)
   }
 
-  // scrolls the notes so the cursor shows: a hidden copy of the text, cut at the cursor, tells how far down it is
-  function showCaret(field: HTMLTextAreaElement) {
+  // scrolls the notes so the cursor shows clear of the fades at their ends (a hidden copy of the text, cut at the
+  // cursor, tells how far down it is): just enough while typing, or a third of the way down after a jump
+  function showCaret(field: HTMLTextAreaElement, jump = true) {
     const style = getComputedStyle(field)
     const copy = document.createElement('div')
     for (const property of [
@@ -152,8 +153,11 @@
     const top = marker.offsetTop
     const line = marker.offsetHeight
     copy.remove()
-    if (top < field.scrollTop || top + line > field.scrollTop + field.clientHeight)
-      field.scrollTop = top - field.clientHeight / 3
+    const above = field.scrollTop + parseFloat(style.paddingTop)
+    const below = field.scrollTop + field.clientHeight - parseFloat(style.paddingBottom)
+    if (top >= above && top + line <= below) return
+    if (jump) field.scrollTop = top - field.clientHeight / 3
+    else field.scrollTop += top < above ? top - above : top + line - below
   }
 
   // open → done → canceled → open
@@ -165,6 +169,8 @@
     const fit = () => {
       field.style.height = 'auto'
       field.style.height = `${field.scrollHeight}px`
+      // past 5 lines it scrolls: the line being typed stays clear of the fades
+      requestAnimationFrame(() => showCaret(field, false))
     }
     fit()
     const off = on(field, 'input', fit)
@@ -330,6 +336,8 @@
     oninput={(event) => {
       description = event.currentTarget.value
       later(saveDescription)
+      const field = event.currentTarget
+      requestAnimationFrame(() => showCaret(field, false))
     }}></textarea>
 
   <input class="round" aria-label="to the next paragraph" onfocus={() => step(1)} />
