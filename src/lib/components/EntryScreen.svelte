@@ -322,7 +322,7 @@
     class="description"
     data-scroll
     bind:this={notes}
-    placeholder="notes"
+    placeholder="..."
     maxlength={DESCRIPTION}
     aria-label="description"
     onfocus={() => (last = notes)}
