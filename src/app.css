@@ -8,6 +8,15 @@
   src: url('./lib/fonts/InterVariable.woff2') format('woff2');
 }
 
+/* inter's own italic (not the upright one slanted), loaded only when italic text shows */
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./lib/fonts/InterVariable-Italic.woff2') format('woff2');
+}
+
 :root {
   /* brand */
   --mint: #15705e;

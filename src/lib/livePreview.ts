@@ -158,7 +158,7 @@ export const livePreview = [
       width: '1em',
       height: '1em',
       marginRight: '0.1em',
-      verticalAlign: '-0.15em',
+      verticalAlign: '0', // its middle level with the letters' (between lowercase and capitals)
       border: '1.5px solid var(--text-muted)',
       borderRadius: '0.25em',
       boxSizing: 'border-box',
