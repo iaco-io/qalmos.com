@@ -279,13 +279,13 @@
       bind:value={title}
       oninput={() => later(saveTitle)}
       onkeydown={(event) => {
-        // a title is one line: enter goes on to the description
-        if (event.key !== 'Enter') return
+        // a title is one line: enter goes on to the end of the notes, scrolled into view
+        if (event.key !== 'Enter' || !notes) return
         event.preventDefault()
-        event.currentTarget
-          .closest('.screen')
-          ?.querySelector<HTMLTextAreaElement>('.description')
-          ?.focus({ preventScroll: true })
+        const end = notes.value.length
+        notes.focus({ preventScroll: true })
+        notes.setSelectionRange(end, end)
+        showCaret(notes)
       }}
       {@attach grow}></textarea>
   </div>
