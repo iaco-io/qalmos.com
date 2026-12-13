@@ -97,6 +97,24 @@
   let asking = $state<{ what: Question; entry?: Entry } | null>(null)
   const movable = $derived(saved !== undefined && (listOf(saved) === 'inbox' || saved.folder !== null))
 
+  // the keyboard's ^ v step through the notes paragraph by paragraph (a paragraph: a line), and from the
+  // last (or before the first) on to the title, round and round
+  let last: HTMLElement | undefined // the field focused before an invisible one took the focus
+  function toNotes(at: number) {
+    if (!notes) return
+    const caret = Math.min(at, notes.value.length)
+    notes.focus({ preventScroll: true })
+    notes.setSelectionRange(caret, caret)
+  }
+  function step(by: 1 | -1) {
+    if (!notes) return
+    const starts = [0, ...[...notes.value.matchAll(/\n/g)].map((match) => match.index + 1)]
+    const here = starts.findLastIndex((start) => start <= notes!.selectionStart)
+    const next = starts[here + by]
+    if (next === undefined) titleField?.focus({ preventScroll: true })
+    else toNotes(next)
+  }
+
   // open → done → canceled → open
   const NEXT: Record<Status, Status> = { open: 'done', done: 'canceled', canceled: 'open' }
 
@@ -218,6 +236,9 @@
     </span>
   </div>
 
+  <!-- the keyboard's ^ v: an invisible field between the others takes the focus and hands it on (see below) -->
+  <input class="round" aria-label="to the notes" onfocus={() => toNotes(Infinity)} />
+
   <div class="title">
     <button
       type="button"
@@ -233,6 +254,7 @@
       rows="1"
       maxlength={TITLE}
       aria-label="title"
+      onfocus={() => (last = titleField)}
       data-scroll
       enterkeyhint="next"
       bind:value={title}
@@ -249,6 +271,12 @@
       {@attach grow}></textarea>
   </div>
 
+  <input
+    class="round"
+    aria-label="to the previous paragraph"
+    onfocus={() => (last === notes ? step(-1) : toNotes(0))}
+  />
+
   <textarea
     class="description"
     data-scroll
@@ -256,11 +284,14 @@
     placeholder="notes"
     maxlength={DESCRIPTION}
     aria-label="description"
+    onfocus={() => (last = notes)}
     value={description ?? ''}
     oninput={(event) => {
       description = event.currentTarget.value
       later(saveDescription)
     }}></textarea>
+
+  <input class="round" aria-label="to the next paragraph" onfocus={() => step(1)} />
 </section>
 
 <EntryPopups bind:asking entries={[]} />
@@ -305,6 +336,19 @@
       animation: none;
       transition: none;
     }
+  }
+
+  /* there to be focused, never seen */
+  .round {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: none;
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* a quiet bar on top: back on the left */
