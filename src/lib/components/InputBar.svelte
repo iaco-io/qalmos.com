@@ -13,6 +13,7 @@
     Undo,
     Undo2
   } from '@lucide/svelte'
+  import Ask from './Ask.svelte'
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte'
   import { add, count, TITLE, type List } from '#lib/data.svelte.ts'
   import { day, view } from '#lib/selected.svelte.ts'
@@ -30,6 +31,16 @@
     }
   }
   let title = $state(stored())
+
+  // chronos: its timers (placeholders for now), and its popup
+  const TIMERS = [
+    { name: '💪 gym', minutes: 64 },
+    { name: '🐢 qalmos', minutes: 208 },
+    { name: '👨‍💻 T', minutes: 409 }
+  ]
+  const clock = (minutes: number) =>
+    `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  let timing = $state(false)
   $effect(() => {
     try {
       if (title) localStorage.setItem(DRAFT, title)
@@ -240,11 +251,29 @@
 
   <!-- chronos, while the field is empty: a clock and its time, a twin of the inbox button (nothing behind it yet) -->
   {#if !hasText}
-    <button type="button" class="chip chronos" aria-label="chronos, 00:00">
+    <button type="button" class="chip chronos" aria-label="chronos, 00:00" onclick={() => (timing = true)}>
       <ClockFading size={20} strokeWidth={1.5} aria-hidden="true" />
       <span class="number">00:00</span>
     </button>
   {/if}
+  <Ask open={timing} onclose={() => (timing = false)}>
+    <ul class="timers">
+      {#each TIMERS as timer (timer.name)}
+        <li>
+          <button type="button">
+            <span>{timer.name}</span>
+            <span class="number">
+              {clock(timer.minutes)}
+              <small>({Math.round((timer.minutes / 1440) * 100)}<span class="unit">%</span>)</small>
+            </span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
+    </div>
+  </Ask>
   {#if speechStatus}
     <p class="speech-status">
       {speechStatus.lang}
@@ -269,6 +298,46 @@
 {/if}
 
 <style>
+  /* chronos' timers: a name, then its time and share of the day */
+  .timers {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: var(--space-1);
+    margin: 0 -0.75rem var(--space-3); /* wide: into the popup's own padding */
+    padding: 0;
+    list-style: none;
+  }
+
+  .timers button {
+    display: grid;
+    width: 100%;
+    justify-items: center;
+    padding: var(--space-2) 0.95rem;
+    line-height: 1.4;
+    border: none;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+    color: var(--text);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .timers button:active {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+
+  /* a percent sign, smaller than its number */
+  .unit {
+    font-size: 0.7em;
+  }
+
+  .timers small {
+    margin-left: 0.15em;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
   form {
     position: relative;
     grid-area: input;

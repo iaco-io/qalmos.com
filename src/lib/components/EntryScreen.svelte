@@ -158,7 +158,7 @@
       day: `${on.getFullYear()}-${two(on.getMonth() + 1)}-${two(on.getDate())}`,
       ordinal: String(dayOfYear(on)).padStart(3, '0'), // its day of the year, 001 … 366
       time: minutes === null ? '' : `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`, // all day: one line
-      share: fraction === null ? '' : `${(fraction * 100).toFixed(1)}%`
+      share: fraction === null ? '' : (fraction * 100).toFixed(1)
     }
   })
   const TOOLS = 64 // px: the bar's height and its gap to the bottom, kept clear under the notes
@@ -340,7 +340,7 @@
             {when.day}{#if when.ordinal}<small>({when.ordinal})</small>{/if}
           </span>
           {#if when.time}<span>
-              {when.time}{#if when.share}<small>({when.share})</small>{/if}
+              {when.time}{#if when.share}<small>({when.share}<span class="unit">%</span>)</small>{/if}
             </span>{/if}
         </span>
       </button>
@@ -349,7 +349,7 @@
         <BellRing size={20} strokeWidth={1.5} aria-hidden="true" />
         <span class="when">
           <span>15 min</span>
-          <span>1%<small>(2+)</small></span>
+          <span>1<span class="unit">%</span><small>(2+)</small></span>
         </span>
       </button>
       <!-- placeholders for now: text styles, and more -->
@@ -556,6 +556,11 @@
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
+  }
+
+  /* a percent sign, smaller than its number */
+  .unit {
+    font-size: 0.7em;
   }
 
   .when small {
