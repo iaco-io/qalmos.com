@@ -162,8 +162,9 @@
   }
 
   @media (max-width: 767px) {
-    /* while typing in the input bar (the keyboard is up), not in a popup */
-    :global(.app:has(.field input:focus)) nav {
+    /* while typing in the input bar or an entry's screen (the keyboard is up), not in a popup:
+       left up, the bar's glass shows behind the keyboard's toolbar */
+    :global(.app:has(.field input:focus, .screen textarea:focus)) nav {
       display: none;
     }
   }
