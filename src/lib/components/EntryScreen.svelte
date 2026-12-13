@@ -279,6 +279,8 @@
     overflow: hidden; /* only the notes scroll, inside themselves */
     background: var(--bg);
     box-shadow: -8px 0 24px color-mix(in srgb, var(--text) 8%, transparent);
+    /* the shadow falls only to the left (below, it showed behind the keyboard's toolbar) */
+    clip-path: inset(0 0 0 -40px);
     touch-action: pan-y; /* sideways is the swipe back */
     animation: slide-in 0.3s ease-out;
     transition: translate 0.3s ease-out;
