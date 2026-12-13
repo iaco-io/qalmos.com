@@ -3,6 +3,7 @@
     ArrowUp,
     AudioLines,
     AudioLinesX,
+    CircleFadingPlus,
     CalendarDays,
     Clock,
     ClockFading,
@@ -272,6 +273,8 @@
     </ul>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
+      <!-- a new timer (nothing behind it yet) -->
+      <button type="button" class="ok" aria-label="new timer"><CircleFadingPlus size={20} /></button>
     </div>
   </Ask>
   {#if speechStatus}
@@ -298,12 +301,18 @@
 {/if}
 
 <style>
+  /* chronos' popup: the same narrow margin all around, so its timers get the width */
+  :global(dialog:has(.timers)) {
+    max-width: calc(100% - var(--space-3)); /* nearer the screen's edges than the browser's own limit */
+    padding: var(--space-2);
+  }
+
   /* chronos' timers: a name, then its time and share of the day */
   .timers {
     display: grid;
     grid-template-columns: repeat(3, auto);
     gap: var(--space-1);
-    margin: 0 -0.75rem var(--space-3); /* wide: into the popup's own padding */
+    margin: 0 0 var(--space-2);
     padding: 0;
     list-style: none;
   }
@@ -312,7 +321,7 @@
     display: grid;
     width: 100%;
     justify-items: center;
-    padding: var(--space-2) 0.95rem;
+    padding: var(--space-2) var(--space-3);
     line-height: 1.4;
     border: none;
     border-radius: 1rem;
