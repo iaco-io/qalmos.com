@@ -84,7 +84,21 @@
     })
     // only the notes scroll (the layout lets a drag through to what's marked so)
     view.scrollDOM.dataset.scroll = ''
-    return () => view?.destroy()
+
+    // when the keyboard comes up the notes get shorter: the cursor scrolls back into view
+    const editor = view
+    const resized = new ResizeObserver(() => {
+      if (!editor.hasFocus) return
+      requestAnimationFrame(() =>
+        editor.dispatch({ effects: EditorView.scrollIntoView(editor.state.selection.main.head, { yMargin: FADE }) })
+      )
+    })
+    resized.observe(editor.scrollDOM)
+
+    return () => {
+      resized.disconnect()
+      editor.destroy()
+    }
   })
 
   // the cursor at the end of the notes, scrolled into view

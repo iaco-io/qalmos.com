@@ -141,13 +141,13 @@
   // open → done → canceled → open
   const NEXT: Record<Status, Status> = { open: 'done', done: 'canceled', canceled: 'open' }
 
-  // the title grows with its lines, up to 5 (then it scrolls)
+  // the title grows with its lines, up to 3 (then it scrolls)
   function grow(field: HTMLTextAreaElement) {
     titleField = field
     const fit = () => {
       field.style.height = 'auto'
       field.style.height = `${field.scrollHeight}px`
-      // past 5 lines it scrolls: the line being typed stays clear of the fades
+      // past 3 lines it scrolls: the line being typed stays clear of the fades
       requestAnimationFrame(() => showCaret(field))
     }
     fit()
@@ -532,12 +532,12 @@
 
   .title textarea {
     overscroll-behavior: contain;
-    /* one line sits in the middle of the status button; five lines at most. it reaches the box's top and
+    /* one line sits in the middle of the status button; three lines at most. it reaches the box's top and
        bottom edges, so a longer title scrolling inside fades out there instead of stopping short and sharp */
     --fade: calc((2.5rem - 1.4em) / 2 + var(--space-1));
     margin: calc(-1 * var(--space-1)) 0;
     padding: var(--fade) var(--space-1);
-    max-height: calc(5 * 1.4em + 2 * var(--fade));
+    max-height: calc(3 * 1.4em + 2 * var(--fade));
     font-size: 1.1rem;
     line-height: 1.4;
     -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
