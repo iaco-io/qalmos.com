@@ -7,6 +7,7 @@
   import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
   import { tags } from '@lezer/highlight'
   import { livePreview } from '#lib/livePreview.ts'
+  import { Highlight } from '#lib/highlight.ts'
 
   // an entry's notes, as markdown styled while typing (headings bigger, bold bold), its marks shown only on
   // the line being edited (and faint there); the text stays plain markdown
@@ -70,7 +71,7 @@
         extensions: [
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          markdown({ base: markdownLanguage }), // with checklists, strikethrough, tables
+          markdown({ base: markdownLanguage, extensions: [Highlight] }), // with checklists, strikethrough, tables, ==highlights==
           syntaxHighlighting(look),
           livePreview,
           EditorView.lineWrapping,

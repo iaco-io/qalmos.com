@@ -1,8 +1,9 @@
 import { syntaxTree } from '@codemirror/language'
+import { BLACK, colorAt, WHITE } from './highlight.ts'
 import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
-// markdown as it reads: the marks (# ** _ ~~ ` > and a link's address) step aside, except on the lines
+// markdown as it reads: the marks (# ** _ ~~ == ` > and a link's address) step aside, except on the lines
 // the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule, and a
 // checklist's "[ ]" a box to tick
 
@@ -97,6 +98,23 @@ function decorate(view: EditorView): DecorationSet {
             marks.push(quote.range(state.doc.line(line).from))
           return
         }
+        // a highlight, mint or in its emoji's colour (the emoji shows only while its line is edited)
+        if (node.name === 'Highlight') {
+          const start = node.from + 2
+          const end = node.to - 2
+          const pick = colorAt(state.doc.sliceString(start, Math.min(start + 3, end)))
+          const color = pick?.color ?? 'var(--accent)'
+          if (end > start)
+            marks.push(
+              Decoration.mark({
+                // black and white get a clearer edge: one or the other nearly vanishes into the page
+                class: color === BLACK || color === WHITE ? 'cm-highlight cm-edged' : 'cm-highlight',
+                attributes: { style: `--highlight: ${color}` }
+              }).range(start, end)
+            )
+          if (pick && !shown(node.from)) marks.push(hidden.range(start, start + pick.length))
+          // (its "==" marks are hidden below, with the others)
+        }
         // a checklist's box shows on every line, the one being edited too (to be tapped); a ticked one's text fades
         if (node.name === 'TaskMarker') {
           const checked = state.doc.sliceString(node.from + 1, node.to - 1).toLowerCase() === 'x'
@@ -117,6 +135,7 @@ function decorate(view: EditorView): DecorationSet {
             break
           case 'EmphasisMark':
           case 'StrikethroughMark':
+          case 'HighlightMark':
             marks.push(hidden.range(node.from, node.to))
             break
           case 'CodeMark': // inline code's backticks (a code block's fences stay)
@@ -168,6 +187,14 @@ export const livePreview = [
     '.cm-box[aria-checked="true"]': { borderColor: 'var(--accent)' },
     '.cm-box svg': { width: '0.75em', height: '0.75em', visibility: 'hidden' },
     '.cm-box[aria-checked="true"] svg': { visibility: 'visible' },
+    // a soft wash of the colour, with a faint edge (so white shows on light, and black on dark)
+    '.cm-highlight': {
+      background: 'color-mix(in srgb, var(--highlight) 38%, transparent)',
+      boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--highlight) 55%, var(--border))',
+      borderRadius: '0.2em',
+      padding: '0 0.12em'
+    },
+    '.cm-edged': { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent)' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
     '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
     '.cm-rule': {
