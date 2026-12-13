@@ -1,0 +1,9 @@
+# hashed files never change: kept forever
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# what tells the app about updates: always asked fresh
+/service-worker.js
+  Cache-Control: no-cache
+/_app/version.json
+  Cache-Control: no-cache
