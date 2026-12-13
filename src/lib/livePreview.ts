@@ -69,6 +69,7 @@ class Box extends WidgetType {
 const hidden = Decoration.replace({})
 const done = Decoration.mark({ class: 'cm-done' })
 const task = Decoration.line({ class: 'cm-task' })
+const number = Decoration.mark({ class: 'cm-number' })
 const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
@@ -124,6 +125,9 @@ function decorate(view: EditorView): DecorationSet {
           if (checked && node.to < line.to) marks.push(done.range(withSpace(node.to), line.to))
           return
         }
+        // a numbered list's numbers are mint, on every line
+        if (node.name === 'ListMark' && node.node.parent?.parent?.name === 'OrderedList')
+          marks.push(number.range(node.from, node.to))
         if (shown(node.from)) return
         switch (node.name) {
           case 'HeaderMark':
@@ -170,7 +174,9 @@ export const livePreview = [
     { decorations: (plugin) => plugin.decorations }
   ),
   EditorView.baseTheme({
-    '.cm-bullet': { color: 'var(--text-muted)' },
+    // lists and rules in shades of mint
+    '.cm-bullet': { color: 'color-mix(in srgb, var(--accent) 75%, transparent)' },
+    '.cm-number, .cm-number *': { color: 'var(--accent) !important', opacity: '1 !important' },
     '.cm-box': {
       display: 'inline-grid',
       placeItems: 'center',
@@ -201,7 +207,7 @@ export const livePreview = [
       display: 'inline-block',
       width: '100%',
       verticalAlign: 'middle',
-      borderTop: '1px solid var(--border)'
+      borderTop: '1px solid color-mix(in srgb, var(--accent) 50%, var(--border))'
     },
     // the bar a little left of the text around it, the quote's words where they were
     '.cm-quote': {
