@@ -1,0 +1,109 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { EditorState } from '@codemirror/state'
+  import { EditorView, keymap, placeholder as hint } from '@codemirror/view'
+  import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+  import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+  import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+  import { tags } from '@lezer/highlight'
+
+  // an entry's notes, as markdown styled while typing (headings bigger, bold bold, the marks faint);
+  // the text stays plain markdown
+  let {
+    value,
+    maxlength,
+    placeholder = '',
+    onchange
+  }: {
+    value: string
+    maxlength: number
+    placeholder?: string
+    onchange: (text: string) => void
+  } = $props()
+
+  let host: HTMLElement
+  let view: EditorView | undefined
+
+  // the markdown, in the app's own look
+  const look = HighlightStyle.define([
+    { tag: tags.heading1, fontSize: '1.4em', fontWeight: '600' },
+    { tag: tags.heading2, fontSize: '1.25em', fontWeight: '600' },
+    { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontSize: '1.1em', fontWeight: '600' },
+    { tag: tags.strong, fontWeight: '650' },
+    { tag: tags.emphasis, fontStyle: 'italic' },
+    { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--text-muted)' },
+    { tag: [tags.link, tags.url], color: 'var(--accent)' },
+    { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', fontSize: '0.9em' },
+    { tag: tags.quote, color: 'var(--text-muted)', fontStyle: 'italic' },
+    // the marks themselves: # ** _ > - [ ] `
+    { tag: tags.processingInstruction, color: 'var(--text-muted)', opacity: '0.6' }
+  ])
+
+  // how far the fades at the ends reach: the text and the cursor keep clear of them
+  const FADE = 24 // px
+
+  const theme = EditorView.theme({
+    '&': { height: '100%', background: 'none', color: 'var(--text)', fontSize: 'inherit' },
+    '&.cm-focused': { outline: 'none' },
+    '.cm-scroller': {
+      fontFamily: 'inherit',
+      lineHeight: '1.5',
+      overscrollBehavior: 'contain',
+      maskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`,
+      WebkitMaskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`
+    },
+    '.cm-content': {
+      padding: `${FADE}px 0 calc(${FADE}px + env(safe-area-inset-bottom))`,
+      caretColor: 'var(--accent)'
+    },
+    '.cm-line': { padding: '0 var(--space-2)' },
+    '.cm-placeholder': { color: 'var(--text-muted)' },
+    '.cm-cursor': { borderLeftColor: 'var(--accent)' }
+  })
+
+  onMount(() => {
+    view = new EditorView({
+      parent: host,
+      state: EditorState.create({
+        doc: value,
+        extensions: [
+          history(),
+          keymap.of([...defaultKeymap, ...historyKeymap]),
+          markdown({ base: markdownLanguage }), // with checklists, strikethrough, tables
+          syntaxHighlighting(look),
+          EditorView.lineWrapping,
+          hint(placeholder),
+          theme,
+          EditorView.scrollMargins.of(() => ({ top: FADE, bottom: FADE })),
+          EditorView.contentAttributes.of({ autocapitalize: 'sentences', spellcheck: 'true', 'aria-label': 'notes' }),
+          // never longer than what can be saved
+          EditorState.transactionFilter.of((change) => (change.newDoc.length > maxlength ? [] : change)),
+          EditorView.updateListener.of((update) => update.docChanged && onchange(update.state.doc.toString()))
+        ]
+      })
+    })
+    // only the notes scroll (the layout lets a drag through to what's marked so)
+    view.scrollDOM.dataset.scroll = ''
+    return () => view?.destroy()
+  })
+
+  // the cursor at the end of the notes, scrolled into view
+  export function focusEnd() {
+    if (!view) return
+    const end = view.state.doc.length
+    view.focus()
+    view.dispatch({ selection: { anchor: end }, scrollIntoView: true })
+  }
+</script>
+
+<div class="notes" bind:this={host}></div>
+
+<style>
+  .notes {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 40rem;
+    margin: calc(-1 * var(--space-3)) auto 0; /* right under the title */
+  }
+</style>

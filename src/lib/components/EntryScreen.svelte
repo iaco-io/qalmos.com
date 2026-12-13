@@ -57,7 +57,9 @@
   $effect(() => {
     if (description === null && saved) description = saved.description ?? ''
   })
-  let notes = $state<HTMLTextAreaElement>()
+  // the notes' editor (CodeMirror, loaded only when a screen opens: it's large)
+  const editor = import('./NotesEditor.svelte')
+  let notes = $state<{ focusEnd: () => void }>()
   const status = $derived<Status>(saved?.status ?? entry.status ?? 'open')
 
   // typing saves a moment after the last key, and at once when the screen goes away
@@ -97,7 +99,7 @@
   let asking = $state<{ what: Question; entry?: Entry } | null>(null)
   const movable = $derived(saved !== undefined && (listOf(saved) === 'inbox' || saved.folder !== null))
 
-  // while typing, scrolls a field just enough that the cursor's line shows clear of the fades at its ends
+  // while typing a long title, scrolls it just enough that the cursor's line shows clear of the fades at its ends
   // (a hidden copy of the text, cut at the cursor, tells how far down it is)
   function showCaret(field: HTMLTextAreaElement) {
     const style = getComputedStyle(field)
@@ -169,7 +171,7 @@
     let start: { x: number; time: number } | null = null
     return [
       // a tap on empty space goes to the description
-      on(element, 'click', (event) => event.target === element && notes?.focus({ preventScroll: true })),
+      on(element, 'click', (event) => event.target === element && notes?.focusEnd()),
       on(element, 'pointerdown', (event) => {
         if (event.clientX - element.getBoundingClientRect().left > EDGE) return
         start = { x: event.clientX, time: event.timeStamp }
@@ -280,30 +282,27 @@
       oninput={() => later(saveTitle)}
       onkeydown={(event) => {
         // a title is one line: enter goes on to the end of the notes, scrolled into view
-        if (event.key !== 'Enter' || !notes) return
+        if (event.key !== 'Enter') return
         event.preventDefault()
-        const end = notes.value.length
-        notes.focus({ preventScroll: true })
-        notes.setSelectionRange(end, end)
-        showCaret(notes)
+        notes?.focusEnd()
       }}
       {@attach grow}></textarea>
   </div>
 
-  <textarea
-    class="description"
-    data-scroll
-    bind:this={notes}
-    placeholder="..."
-    maxlength={DESCRIPTION}
-    aria-label="description"
-    value={description ?? ''}
-    oninput={(event) => {
-      description = event.currentTarget.value
-      later(saveDescription)
-      const field = event.currentTarget
-      requestAnimationFrame(() => showCaret(field))
-    }}></textarea>
+  {#if description !== null}
+    {#await editor then { default: NotesEditor }}
+      <NotesEditor
+        bind:this={notes}
+        value={description}
+        maxlength={DESCRIPTION}
+        placeholder="..."
+        onchange={(text) => {
+          description = text
+          later(saveDescription)
+        }}
+      />
+    {/await}
+  {/if}
 </section>
 
 <EntryPopups bind:asking entries={[]} />
@@ -543,26 +542,5 @@
     line-height: 1.4;
     -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
     mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
-  }
-
-  .description {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    width: 100%;
-    max-width: 40rem;
-    /* right under the title and down to the screen's edge: the text fades out at both ends instead of
-       being cut, and its own padding gives the first and last lines room clear of the fades */
-    margin: calc(-1 * var(--space-3)) auto 0;
-    padding: var(--fade) var(--space-2) calc(var(--fade) + env(safe-area-inset-bottom));
-    line-height: 1.5;
-    --fade: 1.5rem;
-    -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
-    mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
-  }
-
-  .description::placeholder {
-    color: var(--text-muted);
   }
 </style>
