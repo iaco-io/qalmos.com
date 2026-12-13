@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { EditorState } from '@codemirror/state'
   import { EditorView, keymap, placeholder as hint } from '@codemirror/view'
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
@@ -15,11 +15,13 @@
     value,
     maxlength,
     placeholder = '',
+    room = 0,
     onchange
   }: {
     value: string
     maxlength: number
     placeholder?: string
+    room?: number // px kept clear at the bottom (for a bar floating over it): the last line can scroll above it
     onchange: (text: string) => void
   } = $props()
 
@@ -43,6 +45,7 @@
 
   // how far the fades at the ends reach: the text and the cursor keep clear of them
   const FADE = 24 // px
+  const BOTTOM = untrack(() => FADE + room) // the room under the last line (set once)
 
   const theme = EditorView.theme({
     '&': { height: '100%', background: 'none', color: 'var(--text)', fontSize: 'inherit' },
@@ -55,7 +58,7 @@
       WebkitMaskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`
     },
     '.cm-content': {
-      padding: `${FADE}px 0 calc(${FADE}px + env(safe-area-inset-bottom))`,
+      padding: `${FADE}px 0 calc(${BOTTOM}px + env(safe-area-inset-bottom))`,
       caretColor: 'var(--accent)'
     },
     '.cm-line': { padding: '0 var(--space-2)' },
@@ -77,7 +80,7 @@
           EditorView.lineWrapping,
           hint(placeholder),
           theme,
-          EditorView.scrollMargins.of(() => ({ top: FADE, bottom: FADE })),
+          EditorView.scrollMargins.of(() => ({ top: FADE, bottom: BOTTOM })),
           EditorView.contentAttributes.of({ autocapitalize: 'sentences', spellcheck: 'true', 'aria-label': 'notes' }),
           // never longer than what can be saved
           EditorState.transactionFilter.of((change) => (change.newDoc.length > maxlength ? [] : change)),
