@@ -3,8 +3,12 @@ import { immutable, assets } from '$app/manifest'
 import { version } from '$app/env'
 
 const CACHE = `qalmos-${version}`
-const SHELL = 'index.html'
-const PRECACHE = [...immutable, ...assets].map((file) => file.path).concat(SHELL)
+const SHELL = './' // the app's own address (cloudflare sends index.html there, and a redirect can't answer a page)
+// every file, but _headers: cloudflare's caching rules, which it reads and never serves
+const PRECACHE = [...immutable, ...assets]
+  .map((file) => file.path)
+  .filter((path) => path !== '_headers')
+  .concat(SHELL)
 
 // a new version installs in the background and waits: it takes over the next time the app opens
 // (not while it runs, so the open app keeps all of its own files)
