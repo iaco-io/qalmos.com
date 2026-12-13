@@ -2,8 +2,8 @@
   import { flushSync, untrack } from 'svelte'
   import type { Entry } from '#lib/data.svelte.ts'
 
-  // the entry whose screen is open, if any
-  export const screen = $state<{ entry: Entry | null }>({ entry: null })
+  // the entry whose screen is open, if any; on a wide screen, whether it fills it (or sits on the right)
+  export const screen = $state<{ entry: Entry | null; full: boolean }>({ entry: null, full: false })
 
   let titleField: HTMLTextAreaElement | undefined
 
@@ -11,13 +11,16 @@
   export function openEntry(entry: Entry) {
     screen.entry = entry
     flushSync()
-    titleField?.focus()
+    // without scrolling: the screen is still off to the right, and the page would jump to reach the field
+    titleField?.focus({ preventScroll: true })
   }
 </script>
 
 <script lang="ts">
   import { on } from 'svelte/events'
-  import { Archive, Check, ChevronLeft, Inbox, Square, Trash2, X } from '@lucide/svelte'
+  import EntryPopups from './EntryPopups.svelte'
+  import type { Question } from './EntryRow.svelte'
+  import { Archive, Check, ChevronLeft, Inbox, Maximize2, Minimize2, Square, Trash2, X } from '@lucide/svelte'
   import {
     describe,
     DESCRIPTION,
@@ -79,6 +82,10 @@
     return folder ? { icon: null, color: 'var(--text-muted)', name: folder.name ?? '' } : null
   })
 
+  // the inbox's or a folder's pill opens the move-to-folder popup
+  let asking = $state<{ what: Question; entry?: Entry } | null>(null)
+  const movable = $derived(saved !== undefined && (listOf(saved) === 'inbox' || saved.folder !== null))
+
   // open → done → canceled → open
   const NEXT: Record<Status, Status> = { open: 'done', done: 'canceled', canceled: 'open' }
 
@@ -110,7 +117,7 @@
     let start: { x: number; time: number } | null = null
     return [
       // a tap on empty space goes to the description
-      on(element, 'click', (event) => event.target === element && notes?.focus()),
+      on(element, 'click', (event) => event.target === element && notes?.focus({ preventScroll: true })),
       on(element, 'pointerdown', (event) => {
         if (event.clientX - element.getBoundingClientRect().left > EDGE) return
         start = { x: event.clientX, time: event.timeStamp }
@@ -149,22 +156,45 @@
 
 <section
   class="screen"
+  class:full={screen.full}
   class:dragging
   class:leaving
   style:translate={dx ? `${dx}px 0` : undefined}
   ontransitionend={(event) => event.target === event.currentTarget && leaving && (screen.entry = null)}
-  data-scroll
   {@attach edgeSwipe}
 >
   <div class="bar">
     <button type="button" class="back" aria-label="back" onclick={leave}>
-      <ChevronLeft size={24} strokeWidth={1.5} />
+      <!-- beside the agenda it closes (x); filling the screen it goes back (chevron) -->
+      <ChevronLeft class="chevron" size={24} strokeWidth={1.5} />
+      <X class="close" size={22} strokeWidth={1.5} />
     </button>
-    {#if place}
-      <span class="place" style:--place-color={place.color}>
-        {#if place.icon}<place.icon size={16} />{/if}{place.name}
-      </span>
-    {/if}
+    <span class="end">
+      {#if place && movable}
+        <button
+          type="button"
+          class="place"
+          style:--place-color={place.color}
+          aria-label="move to a folder"
+          onclick={() => (asking = { what: 'folder', entry: saved })}
+        >
+          {#if place.icon}<place.icon size={16} />{/if}{place.name}
+        </button>
+      {:else if place}
+        <span class="place" style:--place-color={place.color}>
+          {#if place.icon}<place.icon size={16} />{/if}{place.name}
+        </span>
+      {/if}
+      <!-- on a wide screen: fill it, or go back to the right side -->
+      <button
+        type="button"
+        class="size"
+        aria-label={screen.full ? 'beside the agenda' : 'full screen'}
+        onclick={() => (screen.full = !screen.full)}
+      >
+        {#if screen.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2 size={18} strokeWidth={1.5} />{/if}
+      </button>
+    </span>
   </div>
 
   <div class="title">
@@ -182,6 +212,7 @@
       rows="1"
       maxlength={TITLE}
       aria-label="title"
+      data-scroll
       enterkeyhint="next"
       bind:value={title}
       oninput={() => later(saveTitle)}
@@ -189,13 +220,17 @@
         // a title is one line: enter goes on to the description
         if (event.key !== 'Enter') return
         event.preventDefault()
-        event.currentTarget.closest('.screen')?.querySelector<HTMLTextAreaElement>('.description')?.focus()
+        event.currentTarget
+          .closest('.screen')
+          ?.querySelector<HTMLTextAreaElement>('.description')
+          ?.focus({ preventScroll: true })
       }}
       {@attach grow}></textarea>
   </div>
 
   <textarea
     class="description"
+    data-scroll
     bind:this={notes}
     placeholder="notes"
     maxlength={DESCRIPTION}
@@ -206,6 +241,8 @@
       later(saveDescription)
     }}></textarea>
 </section>
+
+<EntryPopups bind:asking entries={[]} />
 
 <style>
   /* over everything, sliding in from the right */
@@ -218,7 +255,7 @@
     gap: var(--space-3);
     padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3))
       var(--space-3) calc(env(safe-area-inset-left) + var(--space-3));
-    overflow-y: auto;
+    overflow: hidden; /* only the notes scroll, inside themselves */
     background: var(--bg);
     box-shadow: -8px 0 24px color-mix(in srgb, var(--text) 8%, transparent);
     touch-action: pan-y; /* sideways is the swipe back */
@@ -280,6 +317,62 @@
     }
   }
 
+  .end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .back :global(.close) {
+    display: none;
+  }
+
+  /* only on a wide screen, where the editor sits beside the agenda */
+  .size {
+    display: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .size:active {
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .size:hover {
+      background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    }
+  }
+
+  /* wide enough: the editor takes the right side, the agenda stays on the left (the layout makes room) */
+  @media (min-width: 900px) {
+    .screen:not(.full) {
+      left: auto;
+      width: var(--editor-width);
+      border-left: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .size {
+      display: grid;
+    }
+
+    .screen:not(.full) .back :global(.chevron) {
+      display: none;
+    }
+
+    .screen:not(.full) .back :global(.close) {
+      display: block;
+    }
+  }
+
   /* the list it's in, quietly in its colour */
   .place {
     display: flex;
@@ -293,6 +386,16 @@
     font-size: 0.85rem;
     font-weight: 450;
     white-space: nowrap;
+  }
+
+  button.place {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button.place:active {
+    background: color-mix(in srgb, var(--place-color) 22%, transparent);
   }
 
   .place :global(svg) {
@@ -347,6 +450,7 @@
   }
 
   .title textarea {
+    overscroll-behavior: contain;
     /* one line sits in the middle of the status button; five lines at most */
     padding: calc((2.5rem - 1.4em) / 2) var(--space-1);
     max-height: calc(5 * 1.4em + 2.5rem - 1.4em);
@@ -356,6 +460,9 @@
 
   .description {
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     width: 100%;
     max-width: 40rem;
     margin: 0 auto;

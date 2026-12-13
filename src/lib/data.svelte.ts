@@ -104,7 +104,7 @@ const entryQuery = (id: AgendaId) =>
   query((db) =>
     db
       .selectFrom('agenda')
-      .select(['id', 'title', 'description', 'status', 'start', 'folder', 'archived', 'isDeleted'])
+      .select([...ENTRY, 'description', 'isDeleted'])
       .where('id', '=', id)
   )
 
@@ -287,16 +287,7 @@ export const listEntries = (list: () => List) =>
   })
 export const folders = () => live<Folder>(() => foldersQuery)
 export const entryDetails = (id: () => AgendaId) =>
-  live<{
-    id: AgendaId
-    title: string
-    description: string | null
-    status: Status
-    start: number | null
-    folder: FolderId | null
-    archived: number | null
-    isDeleted: unknown
-  }>(() => entryQuery(id()))
+  live<Entry & { description: string | null; isDeleted: unknown }>(() => entryQuery(id()))
 
 // the list an entry is in: the trash, the archive, its folder, or the inbox (none: it's only on a day)
 export function listOf(entry: {

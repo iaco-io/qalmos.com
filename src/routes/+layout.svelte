@@ -52,7 +52,8 @@
   const EDGE = 27 // px from the screen edges where the browser's own back/forward swipe starts
 
   // touch gestures for the whole app:
-  // - only main pans (and anything marked data-scroll, like the folder bar); everything else stays put
+  // - only main pans (and anything marked data-scroll that has more to show, like the folder bar or a long
+  //   text); everything else stays put, so the page itself never slides
   // - sideways moves that start at an edge never reach the browser (history back/forward)
   $effect(() => {
     let start: { x: number; y: number } | null = null
@@ -63,7 +64,11 @@
     }
 
     const touchMove = (event: TouchEvent) => {
-      const outsideMain = !(event.target instanceof Element && event.target.closest('main, [data-scroll]'))
+      const pane = event.target instanceof Element ? event.target.closest<HTMLElement>('main, [data-scroll]') : null
+      const scrolls =
+        pane !== null &&
+        (pane.tagName === 'MAIN' || pane.scrollHeight > pane.clientHeight || pane.scrollWidth > pane.clientWidth)
+      const outsideMain = !scrolls
       const { clientX, clientY } = event.touches[0]
       const sideways = start && Math.abs(clientX - start.x) > Math.abs(clientY - start.y)
       if (outsideMain || sideways) event.preventDefault()
@@ -277,6 +282,17 @@
   .days {
     padding: 0 var(--space-3);
     margin-bottom: var(--space-1);
+  }
+
+  /* wide enough, an open entry's editor sits on the right: the app makes room for it */
+  @media (min-width: 900px) {
+    .app {
+      --editor-width: min(45%, 36rem);
+    }
+
+    .app:has(> :global(.screen:not(.full))) {
+      padding-right: var(--editor-width);
+    }
   }
 
   @media (min-width: 768px) {
