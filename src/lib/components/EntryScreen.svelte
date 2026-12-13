@@ -515,7 +515,7 @@
   .tools {
     position: absolute;
     right: calc(env(safe-area-inset-right) + var(--space-3));
-    bottom: calc(var(--inset) + var(--space-2));
+    bottom: calc(var(--inset) + var(--space-1));
     left: calc(env(safe-area-inset-left) + var(--space-3));
     display: flex;
     gap: var(--space-1);
