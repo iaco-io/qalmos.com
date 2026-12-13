@@ -3,7 +3,7 @@ import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 // markdown as it reads: the marks (# ** _ ~~ ` > and a link's address) step aside, except on the lines
-// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot
+// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule
 
 class Bullet extends WidgetType {
   eq() {
@@ -17,7 +17,20 @@ class Bullet extends WidgetType {
   }
 }
 
+// a "---" line, drawn as a thin rule
+class Rule extends WidgetType {
+  eq() {
+    return true
+  }
+  toDOM() {
+    const line = document.createElement('span')
+    line.className = 'cm-rule'
+    return line
+  }
+}
+
 const hidden = Decoration.replace({})
+const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
 
@@ -51,6 +64,9 @@ function decorate(view: EditorView): DecorationSet {
           case 'HeaderMark':
           case 'QuoteMark':
             marks.push(hidden.range(node.from, withSpace(node.to)))
+            break
+          case 'HorizontalRule':
+            marks.push(rule.range(node.from, node.to))
             break
           case 'EmphasisMark':
           case 'StrikethroughMark':
@@ -89,6 +105,12 @@ export const livePreview = [
   ),
   EditorView.baseTheme({
     '.cm-bullet': { color: 'var(--text-muted)' },
+    '.cm-rule': {
+      display: 'inline-block',
+      width: '100%',
+      verticalAlign: 'middle',
+      borderTop: '1px solid var(--border)'
+    },
     '.cm-quote': { borderLeft: '2px solid var(--border)', paddingLeft: 'calc(var(--space-2) + 0.5rem) !important' }
   })
 ]
