@@ -97,32 +97,9 @@
   let asking = $state<{ what: Question; entry?: Entry } | null>(null)
   const movable = $derived(saved !== undefined && (listOf(saved) === 'inbox' || saved.folder !== null))
 
-  // the keyboard's ^ v step through the notes paragraph by paragraph (a paragraph: a line), and from the
-  // last (or before the first) on to the title, round and round
-  let last: HTMLElement | undefined // the field focused before an invisible one took the focus
-  function toNotes(at: number) {
-    if (!notes) return
-    const caret = Math.min(at, notes.value.length)
-    notes.focus({ preventScroll: true })
-    notes.setSelectionRange(caret, caret)
-    showCaret(notes)
-  }
-
-  // where each paragraph ends (a line break, or the end of the text)
-  const ends = (text: string) => [...[...text.matchAll(/\n/g)].map((match) => match.index), text.length]
-
-  function step(by: 1 | -1) {
-    if (!notes) return
-    const all = ends(notes.value)
-    const here = all.findIndex((end) => end >= notes!.selectionStart)
-    const next = all[here + by]
-    if (next === undefined) titleField?.focus({ preventScroll: true })
-    else toNotes(next)
-  }
-
-  // scrolls the notes so the cursor shows clear of the fades at their ends (a hidden copy of the text, cut at the
-  // cursor, tells how far down it is): just enough while typing, or a third of the way down after a jump
-  function showCaret(field: HTMLTextAreaElement, jump = true) {
+  // while typing, scrolls a field just enough that the cursor's line shows clear of the fades at its ends
+  // (a hidden copy of the text, cut at the cursor, tells how far down it is)
+  function showCaret(field: HTMLTextAreaElement) {
     const style = getComputedStyle(field)
     const copy = document.createElement('div')
     for (const property of [
@@ -156,8 +133,7 @@
     const above = field.scrollTop + parseFloat(style.paddingTop)
     const below = field.scrollTop + field.clientHeight - parseFloat(style.paddingBottom)
     if (top >= above && top + line <= below) return
-    if (jump) field.scrollTop = top - field.clientHeight / 3
-    else field.scrollTop += top < above ? top - above : top + line - below
+    field.scrollTop += top < above ? top - above : top + line - below
   }
 
   // open → done → canceled → open
@@ -170,7 +146,7 @@
       field.style.height = 'auto'
       field.style.height = `${field.scrollHeight}px`
       // past 5 lines it scrolls: the line being typed stays clear of the fades
-      requestAnimationFrame(() => showCaret(field, false))
+      requestAnimationFrame(() => showCaret(field))
     }
     fit()
     const off = on(field, 'input', fit)
@@ -283,9 +259,6 @@
     </span>
   </div>
 
-  <!-- the keyboard's ^ v: an invisible field between the others takes the focus and hands it on (see below) -->
-  <input class="round" aria-label="to the notes" onfocus={() => toNotes(Infinity)} />
-
   <div class="title">
     <button
       type="button"
@@ -301,7 +274,6 @@
       rows="1"
       maxlength={TITLE}
       aria-label="title"
-      onfocus={() => (last = titleField)}
       data-scroll
       enterkeyhint="next"
       bind:value={title}
@@ -318,12 +290,6 @@
       {@attach grow}></textarea>
   </div>
 
-  <input
-    class="round middle"
-    aria-label="to the previous paragraph"
-    onfocus={() => (last === notes ? step(-1) : toNotes(ends(notes?.value ?? '')[0]))}
-  />
-
   <textarea
     class="description"
     data-scroll
@@ -331,16 +297,13 @@
     placeholder="..."
     maxlength={DESCRIPTION}
     aria-label="description"
-    onfocus={() => (last = notes)}
     value={description ?? ''}
     oninput={(event) => {
       description = event.currentTarget.value
       later(saveDescription)
       const field = event.currentTarget
-      requestAnimationFrame(() => showCaret(field, false))
+      requestAnimationFrame(() => showCaret(field))
     }}></textarea>
-
-  <input class="round last" aria-label="to the next paragraph" onfocus={() => step(1)} />
 </section>
 
 <EntryPopups bind:asking entries={[]} />
@@ -385,33 +348,6 @@
       animation: none;
       transition: none;
     }
-  }
-
-  /* there to be focused, never seen: iOS's ^ v skip fields it finds hidden or tiny, so these sit in
-     the flow, in their place between the others, a line wide but one pixel tall, all but transparent */
-  .round {
-    flex-shrink: 0;
-    width: 100%;
-    max-width: 40rem;
-    height: 1px;
-    margin: 0 auto calc(-1 * var(--space-3));
-    padding: 0;
-    border: none;
-    background: none;
-    color: transparent;
-    caret-color: transparent;
-    font-size: 16px; /* smaller, iOS would zoom in on focus */
-    opacity: 0.01;
-  }
-
-  /* each takes no room: the gap before and after it is taken back (and none of them may sit under
-     another element, or outside the screen, or iOS skips it) */
-  .round.middle {
-    margin-top: calc(-1 * var(--space-3));
-  }
-
-  .round.last {
-    margin: calc(-1 * var(--space-3)) auto var(--space-1); /* not on the screen's very edge, by the keyboard */
   }
 
   /* a quiet bar on top: back on the left */
@@ -618,7 +554,7 @@
     max-width: 40rem;
     /* right under the title and down to the screen's edge: the text fades out at both ends instead of
        being cut, and its own padding gives the first and last lines room clear of the fades */
-    margin: 0 auto;
+    margin: calc(-1 * var(--space-3)) auto 0;
     padding: var(--fade) var(--space-2) calc(var(--fade) + env(safe-area-inset-bottom));
     line-height: 1.5;
     --fade: 1.5rem;
