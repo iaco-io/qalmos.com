@@ -105,14 +105,55 @@
     const caret = Math.min(at, notes.value.length)
     notes.focus({ preventScroll: true })
     notes.setSelectionRange(caret, caret)
+    showCaret(notes)
   }
+
+  // where each paragraph ends (a line break, or the end of the text)
+  const ends = (text: string) => [...[...text.matchAll(/\n/g)].map((match) => match.index), text.length]
+
   function step(by: 1 | -1) {
     if (!notes) return
-    const starts = [0, ...[...notes.value.matchAll(/\n/g)].map((match) => match.index + 1)]
-    const here = starts.findLastIndex((start) => start <= notes!.selectionStart)
-    const next = starts[here + by]
+    const all = ends(notes.value)
+    const here = all.findIndex((end) => end >= notes!.selectionStart)
+    const next = all[here + by]
     if (next === undefined) titleField?.focus({ preventScroll: true })
     else toNotes(next)
+  }
+
+  // scrolls the notes so the cursor shows: a hidden copy of the text, cut at the cursor, tells how far down it is
+  function showCaret(field: HTMLTextAreaElement) {
+    const style = getComputedStyle(field)
+    const copy = document.createElement('div')
+    for (const property of [
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'fontVariationSettings',
+      'lineHeight',
+      'letterSpacing',
+      'paddingTop',
+      'paddingLeft',
+      'paddingRight'
+    ] as const)
+      copy.style[property] = style[property]
+    Object.assign(copy.style, {
+      position: 'absolute',
+      boxSizing: 'border-box',
+      visibility: 'hidden',
+      width: `${field.clientWidth}px`,
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'break-word'
+    })
+    copy.textContent = field.value.slice(0, field.selectionStart)
+    const marker = document.createElement('span')
+    marker.textContent = '\u200b'
+    copy.append(marker)
+    document.body.append(copy)
+    const top = marker.offsetTop
+    const line = marker.offsetHeight
+    copy.remove()
+    if (top < field.scrollTop || top + line > field.scrollTop + field.clientHeight)
+      field.scrollTop = top - field.clientHeight / 3
   }
 
   // open → done → canceled → open
@@ -274,7 +315,7 @@
   <input
     class="round"
     aria-label="to the previous paragraph"
-    onfocus={() => (last === notes ? step(-1) : toNotes(0))}
+    onfocus={() => (last === notes ? step(-1) : toNotes(ends(notes?.value ?? '')[0]))}
   />
 
   <textarea
