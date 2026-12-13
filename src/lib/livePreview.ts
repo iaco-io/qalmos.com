@@ -46,12 +46,18 @@ class Box extends WidgetType {
     box.innerHTML = this.checked
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
       : ''
-    // a tap ticks it, without moving the cursor or bringing up the keyboard
-    box.addEventListener('pointerdown', (event) => event.preventDefault())
-    box.addEventListener('click', () => {
+    // a tap ticks it, without moving the cursor or bringing up the keyboard: on a phone the touch's end is
+    // taken (left alone, the browser would go on to focus the text under it), a mouse only clicks
+    const tick = () => {
       const at = view.posAtDOM(box)
       view.dispatch({ changes: { from: at + 1, to: at + 2, insert: this.checked ? ' ' : 'x' } })
+    }
+    box.addEventListener('mousedown', (event) => event.preventDefault())
+    box.addEventListener('touchend', (event) => {
+      event.preventDefault()
+      tick()
     })
+    box.addEventListener('click', tick)
     return box
   }
   ignoreEvent() {
