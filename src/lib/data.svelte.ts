@@ -101,7 +101,12 @@ const overdueQuery = (today: number) =>
 
 // one entry with its description, for its own screen
 const entryQuery = (id: AgendaId) =>
-  query((db) => db.selectFrom('agenda').select(['id', 'title', 'description', 'status']).where('id', '=', id))
+  query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(['id', 'title', 'description', 'status', 'start', 'folder', 'archived', 'isDeleted'])
+      .where('id', '=', id)
+  )
 
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
@@ -221,12 +226,7 @@ if (browser) {
     const update = () => {
       const next: Record<string, number> = {}
       for (const entry of db.getQueryRows(openQuery)) {
-        const list =
-          entry.isDeleted === sqliteTrue
-            ? 'trash'
-            : entry.archived !== null
-              ? 'archive'
-              : (entry.folder ?? (entry.start === null ? 'inbox' : null))
+        const list = listOf(entry)
         if (list) next[list] = (next[list] ?? 0) + 1
       }
       counts = next
@@ -287,7 +287,28 @@ export const listEntries = (list: () => List) =>
   })
 export const folders = () => live<Folder>(() => foldersQuery)
 export const entryDetails = (id: () => AgendaId) =>
-  live<{ id: AgendaId; title: string; description: string | null; status: Status }>(() => entryQuery(id()))
+  live<{
+    id: AgendaId
+    title: string
+    description: string | null
+    status: Status
+    start: number | null
+    folder: FolderId | null
+    archived: number | null
+    isDeleted: unknown
+  }>(() => entryQuery(id()))
+
+// the list an entry is in: the trash, the archive, its folder, or the inbox (none: it's only on a day)
+export function listOf(entry: {
+  start: number | null
+  folder: FolderId | null
+  archived: number | null
+  isDeleted: unknown
+}): List | null {
+  if (entry.isDeleted === sqliteTrue) return 'trash'
+  if (entry.archived !== null) return 'archive'
+  return entry.folder ?? (entry.start === null ? 'inbox' : null)
+}
 
 // the lists in the folder bar's order, for sliding from one to the next (around the ends)
 export function listOrder() {

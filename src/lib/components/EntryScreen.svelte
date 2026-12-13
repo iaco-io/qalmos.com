@@ -17,8 +17,18 @@
 
 <script lang="ts">
   import { on } from 'svelte/events'
-  import { Check, Square, X } from '@lucide/svelte'
-  import { describe, DESCRIPTION, entryDetails, rename, setStatus, TITLE, type Status } from '#lib/data.svelte.ts'
+  import { Archive, Check, ChevronLeft, Inbox, Square, Trash2, X } from '@lucide/svelte'
+  import {
+    describe,
+    DESCRIPTION,
+    entryDetails,
+    folders,
+    listOf,
+    rename,
+    setStatus,
+    TITLE,
+    type Status
+  } from '#lib/data.svelte.ts'
 
   // an entry's own screen: it slides in from the right, and a swipe from the left edge puts it away.
   // every change saves itself
@@ -53,6 +63,21 @@
   const saveTitle = () => rename(entry.id, title)
   const saveDescription = () => description !== null && describe(entry.id, description)
   $effect(() => saveNow)
+
+  // where it lives, shown on the right of the top bar: inbox, archive, trash or its folder
+  const all = folders()
+  const PLACES = {
+    inbox: { icon: Inbox, color: 'var(--blue)', name: 'inbox' },
+    archive: { icon: Archive, color: 'var(--purple)', name: 'archive' },
+    trash: { icon: Trash2, color: 'var(--red)', name: 'trash' }
+  }
+  const place = $derived.by(() => {
+    const list = saved && listOf(saved)
+    if (!list) return null
+    if (list in PLACES) return PLACES[list as keyof typeof PLACES]
+    const folder = all.rows.find((folder) => folder.id === list)
+    return folder ? { icon: null, color: 'var(--text-muted)', name: folder.name ?? '' } : null
+  })
 
   // open → done → canceled → open
   const NEXT: Record<Status, Status> = { open: 'done', done: 'canceled', canceled: 'open' }
@@ -131,6 +156,17 @@
   data-scroll
   {@attach edgeSwipe}
 >
+  <div class="bar">
+    <button type="button" class="back" aria-label="back" onclick={leave}>
+      <ChevronLeft size={24} strokeWidth={1.5} />
+    </button>
+    {#if place}
+      <span class="place" style:--place-color={place.color}>
+        {#if place.icon}<place.icon size={16} />{/if}{place.name}
+      </span>
+    {/if}
+  </div>
+
   <div class="title">
     <button
       type="button"
@@ -209,6 +245,58 @@
       animation: none;
       transition: none;
     }
+  }
+
+  /* a quiet bar on top: back on the left */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+
+  .back {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: calc(-1 * var(--space-1));
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .back:active {
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    }
+  }
+
+  /* the list it's in, quietly in its colour */
+  .place {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 60%;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--place-color) 12%, transparent);
+    color: color-mix(in srgb, var(--place-color) var(--ink), black);
+    font-size: 0.85rem;
+    font-weight: 450;
+    white-space: nowrap;
+  }
+
+  .place :global(svg) {
+    flex-shrink: 0;
   }
 
   /* the status, then the title: one soft rounded box */
