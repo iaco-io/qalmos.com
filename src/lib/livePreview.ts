@@ -3,7 +3,8 @@ import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 // markdown as it reads: the marks (# ** _ ~~ ` > and a link's address) step aside, except on the lines
-// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule
+// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule, and a
+// checklist's "[ ]" a box to tick
 
 class Bullet extends WidgetType {
   eq() {
@@ -29,7 +30,38 @@ class Rule extends WidgetType {
   }
 }
 
+// a checklist's "[ ]" or "[x]", drawn as a box that ticks itself (it swaps the text between the two)
+class Box extends WidgetType {
+  constructor(readonly checked: boolean) {
+    super()
+  }
+  eq(other: Box) {
+    return other.checked === this.checked
+  }
+  toDOM(view: EditorView) {
+    const box = document.createElement('span')
+    box.className = 'cm-box'
+    box.role = 'checkbox'
+    box.ariaChecked = String(this.checked)
+    box.innerHTML = this.checked
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      : ''
+    // a tap ticks it, without moving the cursor or bringing up the keyboard
+    box.addEventListener('pointerdown', (event) => event.preventDefault())
+    box.addEventListener('click', () => {
+      const at = view.posAtDOM(box)
+      view.dispatch({ changes: { from: at + 1, to: at + 2, insert: this.checked ? ' ' : 'x' } })
+    })
+    return box
+  }
+  ignoreEvent() {
+    return true
+  }
+}
+
 const hidden = Decoration.replace({})
+const done = Decoration.mark({ class: 'cm-done' })
+const task = Decoration.line({ class: 'cm-task' })
 const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
@@ -59,6 +91,15 @@ function decorate(view: EditorView): DecorationSet {
             marks.push(quote.range(state.doc.line(line).from))
           return
         }
+        // a checklist's box shows on every line, the one being edited too (to be tapped); a ticked one's text fades
+        if (node.name === 'TaskMarker') {
+          const checked = state.doc.sliceString(node.from + 1, node.to - 1).toLowerCase() === 'x'
+          marks.push(Decoration.replace({ widget: new Box(checked) }).range(node.from, node.to))
+          const line = state.doc.lineAt(node.from)
+          marks.push(task.range(line.from))
+          if (checked && node.to < line.to) marks.push(done.range(withSpace(node.to), line.to))
+          return
+        }
         if (shown(node.from)) return
         switch (node.name) {
           case 'HeaderMark':
@@ -79,9 +120,9 @@ function decorate(view: EditorView): DecorationSet {
           case 'URL': // [text](address): only the text shows
             if (parent === 'Link') marks.push(hidden.range(node.from, node.to))
             break
-          case 'ListMark': // "- " of a bullet list (not of a checklist)
-            if (node.node.parent?.parent?.name === 'BulletList' && !node.node.nextSibling?.name.startsWith('Task'))
-              marks.push(bullet.range(node.from, node.to))
+          case 'ListMark': // "- " of a bullet list becomes a dot; a checklist's goes (its box is enough)
+            if (node.node.nextSibling?.name === 'Task') marks.push(hidden.range(node.from, withSpace(node.to)))
+            else if (node.node.parent?.parent?.name === 'BulletList') marks.push(bullet.range(node.from, node.to))
             break
         }
       }
@@ -105,6 +146,23 @@ export const livePreview = [
   ),
   EditorView.baseTheme({
     '.cm-bullet': { color: 'var(--text-muted)' },
+    '.cm-box': {
+      display: 'inline-grid',
+      placeItems: 'center',
+      width: '1em',
+      height: '1em',
+      marginRight: '0.1em',
+      verticalAlign: '-0.15em',
+      border: '1.5px solid var(--text-muted)',
+      borderRadius: '0.25em',
+      boxSizing: 'border-box',
+      color: 'var(--accent)',
+      cursor: 'pointer'
+    },
+    '.cm-box[aria-checked="true"]': { borderColor: 'var(--accent)' },
+    '.cm-box svg': { width: '0.75em', height: '0.75em' },
+    '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
+    '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
     '.cm-rule': {
       display: 'inline-block',
       width: '100%',
