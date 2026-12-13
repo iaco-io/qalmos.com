@@ -58,7 +58,7 @@
       WebkitMaskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`
     },
     '.cm-content': {
-      padding: `${FADE}px 0 calc(${BOTTOM}px + env(safe-area-inset-bottom))`,
+      padding: `${FADE}px 0 calc(${BOTTOM}px + var(--inset, env(safe-area-inset-bottom)))`,
       caretColor: 'var(--accent)'
     },
     '.cm-line': { padding: '0 var(--space-2)' },
