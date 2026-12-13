@@ -1,16 +1,17 @@
 <script lang="ts">
   import {
-    Inbox,
+    ArrowUp,
     AudioLines,
     AudioLinesX,
-    ArrowUp,
-    Undo,
+    CalendarDays,
+    Clock,
+    ClockFading,
     Cloud,
     CloudOff,
+    Inbox,
     Plus,
-    CalendarDays,
-    Undo2,
-    Clock
+    Undo,
+    Undo2
   } from '@lucide/svelte'
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte'
   import { add, count, TITLE, type List } from '#lib/data.svelte.ts'
@@ -236,6 +237,14 @@
       </button>
     {/if}
   </div>
+
+  <!-- chronos, while the field is empty: a clock and its time, a twin of the inbox button (nothing behind it yet) -->
+  {#if !hasText}
+    <button type="button" class="chip chronos" aria-label="chronos, 00:00">
+      <ClockFading size={20} strokeWidth={1.5} aria-hidden="true" />
+      <span class="number">00:00</span>
+    </button>
+  {/if}
   {#if speechStatus}
     <p class="speech-status">
       {speechStatus.lang}
@@ -265,14 +274,21 @@
     grid-area: input;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: calc(var(--space-2) * 0.6);
     padding: var(--space-2) var(--space-3);
   }
 
-  .inbox {
+  .inbox,
+  .chronos {
     background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the tabbar pills */
     font-size: 0.85rem;
     line-height: 1;
+  }
+
+  /* chronos a little narrower: its clock and time closer, less room at its ends */
+  .chronos {
+    gap: 0.2rem;
+    padding: 0 0.5rem;
   }
 
   .count {
@@ -283,6 +299,7 @@
 
   .number {
     text-box: trim-both cap alphabetic;
+    font-variant-numeric: tabular-nums;
   }
 
   .inbox.ready {
@@ -398,7 +415,8 @@
 
   /* with a mouse, the buttons light up in mint */
   @media (hover: hover) and (pointer: fine) {
-    .inbox:hover {
+    .inbox:hover,
+    .chronos:hover {
       background: color-mix(in srgb, var(--accent) 20%, transparent);
     }
 
