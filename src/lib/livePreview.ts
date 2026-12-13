@@ -43,9 +43,9 @@ class Box extends WidgetType {
     box.className = 'cm-box'
     box.role = 'checkbox'
     box.ariaChecked = String(this.checked)
-    box.innerHTML = this.checked
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
-      : ''
+    // the check is always there (hidden while empty): an empty box would sit on another baseline, lower
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
     // a tap ticks it, without moving the cursor or bringing up the keyboard: on a phone the touch's end is
     // taken (left alone, the browser would go on to focus the text under it), a mouse only clicks
     const tick = () => {
@@ -166,7 +166,8 @@ export const livePreview = [
       cursor: 'pointer'
     },
     '.cm-box[aria-checked="true"]': { borderColor: 'var(--accent)' },
-    '.cm-box svg': { width: '0.75em', height: '0.75em' },
+    '.cm-box svg': { width: '0.75em', height: '0.75em', visibility: 'hidden' },
+    '.cm-box[aria-checked="true"] svg': { visibility: 'visible' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
     '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
     '.cm-rule': {
