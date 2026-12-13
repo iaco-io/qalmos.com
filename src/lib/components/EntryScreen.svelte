@@ -346,8 +346,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3))
-      var(--space-3) calc(env(safe-area-inset-left) + var(--space-3));
+    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3)) 0
+      calc(env(safe-area-inset-left) + var(--space-3));
     overflow: hidden; /* only the notes scroll, inside themselves */
     background: var(--bg);
     box-shadow: -8px 0 24px color-mix(in srgb, var(--text) 8%, transparent);
@@ -579,11 +579,16 @@
 
   .title textarea {
     overscroll-behavior: contain;
-    /* one line sits in the middle of the status button; five lines at most */
-    padding: calc((2.5rem - 1.4em) / 2) var(--space-1);
-    max-height: calc(5 * 1.4em + 2.5rem - 1.4em);
+    /* one line sits in the middle of the status button; five lines at most. it reaches the box's top and
+       bottom edges, so a longer title scrolling inside fades out there instead of stopping short and sharp */
+    --fade: calc((2.5rem - 1.4em) / 2 + var(--space-1));
+    margin: calc(-1 * var(--space-1)) 0;
+    padding: var(--fade) var(--space-1);
+    max-height: calc(5 * 1.4em + 2 * var(--fade));
     font-size: 1.1rem;
     line-height: 1.4;
+    -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
   }
 
   .description {
@@ -593,9 +598,14 @@
     overscroll-behavior: contain;
     width: 100%;
     max-width: 40rem;
-    margin: 0 auto;
-    padding: 0 var(--space-2);
+    /* right under the title and down to the screen's edge: the text fades out at both ends instead of
+       being cut, and its own padding gives the first and last lines room clear of the fades */
+    margin: calc(-1 * var(--space-3)) auto 0;
+    padding: var(--fade) var(--space-2) calc(var(--fade) + env(safe-area-inset-bottom));
     line-height: 1.5;
+    --fade: 1.5rem;
+    -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
   }
 
   .description::placeholder {
