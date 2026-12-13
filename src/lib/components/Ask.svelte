@@ -1,3 +1,13 @@
+<script module lang="ts">
+  // where the last tap or click landed: a popup grows out of there
+  let touched: { x: number; y: number } | null = null
+  if (typeof document !== 'undefined')
+    document.addEventListener('pointerdown', (event) => (touched = { x: event.clientX, y: event.clientY }), {
+      capture: true,
+      passive: true
+    })
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
@@ -9,12 +19,45 @@
   let dialog: HTMLDialogElement
   // a tap outside closes it, if it also began outside (the finger that opened it, lifting, doesn't)
   let pressedOutside = false
+  // its content stays while it shrinks away
+  let shown = $state(false)
+
+  // it grows out of the tap that opened it, settling in the middle, and shrinks back into it when it goes
+  const GROW = 220 // ms
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  function grow(reverse = false) {
+    const box = dialog.getBoundingClientRect()
+    const at = touched ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    dialog.style.transformOrigin = `${at.x - box.left}px ${at.y - box.top}px`
+    return dialog.animate(
+      [
+        { scale: '0.15', opacity: 0 },
+        { scale: '1', opacity: 1 }
+      ],
+      {
+        duration: GROW,
+        easing: reverse ? 'cubic-bezier(0.4, 0, 1, 1)' : 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        direction: reverse ? 'reverse' : 'normal'
+      }
+    )
+  }
+
   $effect(() => {
     if (open) {
+      shown = true
       dialog.showModal()
       // the popup itself takes the focus, not its first button (which would show a focus ring)
       dialog.focus()
-    } else dialog.close()
+      if (!calm()) grow()
+    } else if (dialog.open && !calm()) {
+      grow(true).finished.then(() => {
+        dialog.close()
+        shown = false
+      })
+    } else {
+      dialog.close()
+      shown = false
+    }
   })
 </script>
 
@@ -25,7 +68,7 @@
   onpointerdown={(event) => (pressedOutside = event.target === dialog)}
   onclick={(event) => pressedOutside && event.target === dialog && onclose()}
 >
-  {#if open}{@render children()}{/if}
+  {#if open || shown}{@render children()}{/if}
 </dialog>
 
 <style>
@@ -44,6 +87,19 @@
     background: color-mix(in srgb, var(--bg) 40%, transparent);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
+    animation: fade-in 0.22s ease-out;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog::backdrop {
+      animation: none;
+    }
   }
 
   dialog :global(p) {
