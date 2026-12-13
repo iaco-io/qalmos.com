@@ -338,17 +338,21 @@
     }
   }
 
-  /* there to be focused, never seen */
+  /* there to be focused, never seen: iOS's ^ v skip fields it finds hidden or tiny, so these sit in
+     the flow, in their place between the others, a line wide but one pixel tall, all but transparent */
   .round {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
+    flex-shrink: 0;
+    width: 100%;
+    max-width: 40rem;
     height: 1px;
+    margin: 0 auto calc(-1 * var(--space-3));
     padding: 0;
     border: none;
-    opacity: 0;
-    pointer-events: none;
+    background: none;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 16px; /* smaller, iOS would zoom in on focus */
+    opacity: 0.01;
   }
 
   /* a quiet bar on top: back on the left */
