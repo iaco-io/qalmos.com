@@ -319,7 +319,7 @@
   </div>
 
   <input
-    class="round"
+    class="round middle"
     aria-label="to the previous paragraph"
     onfocus={() => (last === notes ? step(-1) : toNotes(ends(notes?.value ?? '')[0]))}
   />
@@ -340,7 +340,7 @@
       requestAnimationFrame(() => showCaret(field, false))
     }}></textarea>
 
-  <input class="round" aria-label="to the next paragraph" onfocus={() => step(1)} />
+  <input class="round last" aria-label="to the next paragraph" onfocus={() => step(1)} />
 </section>
 
 <EntryPopups bind:asking entries={[]} />
@@ -402,6 +402,16 @@
     caret-color: transparent;
     font-size: 16px; /* smaller, iOS would zoom in on focus */
     opacity: 0.01;
+  }
+
+  /* each takes no room: the gap before and after it is taken back (and none of them may sit under
+     another element, or outside the screen, or iOS skips it) */
+  .round.middle {
+    margin-top: calc(-1 * var(--space-3));
+  }
+
+  .round.last {
+    margin: calc(-1 * var(--space-3)) auto var(--space-1); /* not on the screen's very edge, by the keyboard */
   }
 
   /* a quiet bar on top: back on the left */
@@ -608,7 +618,7 @@
     max-width: 40rem;
     /* right under the title and down to the screen's edge: the text fades out at both ends instead of
        being cut, and its own padding gives the first and last lines room clear of the fades */
-    margin: calc(-1 * var(--space-3)) auto 0;
+    margin: 0 auto;
     padding: var(--fade) var(--space-2) calc(var(--fade) + env(safe-area-inset-bottom));
     line-height: 1.5;
     --fade: 1.5rem;
