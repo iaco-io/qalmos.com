@@ -20,7 +20,18 @@
   import { on } from 'svelte/events'
   import EntryPopups from './EntryPopups.svelte'
   import type { Question } from './EntryRow.svelte'
-  import { Archive, Check, ChevronLeft, Inbox, Maximize2, Minimize2, Square, Trash2, X } from '@lucide/svelte'
+  import {
+    Archive,
+    Check,
+    ChevronLeft,
+    FolderInput,
+    Inbox,
+    Maximize2,
+    Minimize2,
+    Square,
+    Trash2,
+    X
+  } from '@lucide/svelte'
   import {
     describe,
     DESCRIPTION,
@@ -178,17 +189,27 @@
           aria-label="move to a folder"
           onclick={() => (asking = { what: 'folder', entry: saved })}
         >
-          {#if place.icon}<place.icon size={16} />{/if}{place.name}
+          {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
+        </button>
+      {:else if saved && !place}
+        <!-- only on a day, in no folder: an icon to put it in one -->
+        <button
+          type="button"
+          class="icon"
+          aria-label="move to a folder"
+          onclick={() => (asking = { what: 'folder', entry: saved })}
+        >
+          <FolderInput size={20} strokeWidth={1.5} />
         </button>
       {:else if place}
         <span class="place" style:--place-color={place.color}>
-          {#if place.icon}<place.icon size={16} />{/if}{place.name}
+          {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
         </span>
       {/if}
       <!-- on a wide screen: fill it, or go back to the right side -->
       <button
         type="button"
-        class="size"
+        class="icon size"
         aria-label={screen.full ? 'beside the agenda' : 'full screen'}
         onclick={() => (screen.full = !screen.full)}
       >
@@ -322,6 +343,7 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
+    max-width: 75%;
   }
 
   .back :global(.close) {
@@ -329,8 +351,13 @@
   }
 
   /* only on a wide screen, where the editor sits beside the agenda */
-  .size {
+  .icon.size {
     display: none;
+  }
+
+  /* a plain round icon button */
+  .icon {
+    display: grid;
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
@@ -341,12 +368,12 @@
     cursor: pointer;
   }
 
-  .size:active {
+  .icon:active {
     background: color-mix(in srgb, var(--text-muted) 14%, transparent);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .size:hover {
+    .icon:hover {
       background: color-mix(in srgb, var(--text-muted) 14%, transparent);
     }
   }
@@ -360,7 +387,7 @@
       box-shadow: none;
     }
 
-    .size {
+    .icon.size {
       display: grid;
     }
 
@@ -378,7 +405,7 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    max-width: 60%;
+    min-width: 0;
     padding: 0.35rem 0.75rem;
     border-radius: 999px;
     background: color-mix(in srgb, var(--place-color) 12%, transparent);
@@ -396,6 +423,12 @@
 
   button.place:active {
     background: color-mix(in srgb, var(--place-color) 22%, transparent);
+  }
+
+  /* a long folder name ends in … inside its pill */
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .place :global(svg) {
@@ -417,11 +450,15 @@
     background: var(--surface);
   }
 
+  /* the whole left column is the button (however many lines the title has); its icon stays by the first line */
   .status {
     display: grid;
-    place-items: center;
+    justify-items: center;
+    align-items: start;
+    align-self: stretch;
     width: 2.5rem;
-    height: 2.5rem;
+    min-height: 2.5rem;
+    padding: calc((2.5rem - 18px) / 2) 0 0;
     border: none;
     border-radius: 0.75rem;
     background: none;
