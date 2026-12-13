@@ -274,7 +274,7 @@
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
       <!-- a new timer (nothing behind it yet) -->
-      <button type="button" class="ok" aria-label="new timer"><CircleFadingPlus size={20} /></button>
+      <button type="button" class="new-timer" aria-label="new timer"><CircleFadingPlus size={20} /></button>
     </div>
   </Ask>
   {#if speechStatus}
@@ -305,6 +305,12 @@
   :global(dialog:has(.timers)) {
     max-width: calc(100% - var(--space-3)); /* nearer the screen's edges than the browser's own limit */
     padding: var(--space-2);
+  }
+
+  /* a new timer: a light green */
+  .answers .new-timer {
+    background: color-mix(in srgb, var(--green) 18%, var(--surface));
+    color: color-mix(in srgb, var(--green) var(--ink), black);
   }
 
   /* chronos' timers: a name, then its time and share of the day */
