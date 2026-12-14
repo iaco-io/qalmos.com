@@ -1,16 +1,27 @@
 <script lang="ts">
   import Ask from './Ask.svelte'
-  import { pick, picking } from '#lib/browser.svelte.ts'
+  import { pick, picking, type Browser } from '#lib/browser.svelte.ts'
+  import brave from '#lib/browsers/brave.webp'
+  import firefox from '#lib/browsers/firefox.webp'
+  import safari from '#lib/browsers/safari.webp'
 
-  // the first link tapped asks which browser links open in, from then on
+  // the first link tapped asks which browser links open in, from then on: firefox in the middle
+  const BROWSERS: { name: Browser; logo: string }[] = [
+    { name: 'brave', logo: brave },
+    { name: 'firefox', logo: firefox },
+    { name: 'safari', logo: safari }
+  ]
 </script>
 
 <Ask open={picking.href !== null} onclose={() => (picking.href = null)}>
   <p>open links in</p>
   <div class="browsers">
-    <button type="button" onclick={() => pick('brave')}>brave</button>
-    <button type="button" class="main" onclick={() => pick('firefox')}>firefox</button>
-    <button type="button" onclick={() => pick('safari')}>safari</button>
+    {#each BROWSERS as browser (browser.name)}
+      <button type="button" class:main={browser.name === 'firefox'} onclick={() => pick(browser.name)}>
+        <img src={browser.logo} alt="" />
+        {browser.name}
+      </button>
+    {/each}
   </div>
 </Ask>
 
@@ -24,14 +35,27 @@
   }
 
   button {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: 999px;
+    border-radius: 1rem;
     background: color-mix(in srgb, var(--text-muted) 10%, transparent);
     color: var(--text);
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
+  }
+
+  img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .main img {
+    width: 3rem;
+    height: 3rem;
   }
 
   .main {
