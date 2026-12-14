@@ -4,8 +4,8 @@ import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 // markdown as it reads: the marks (# ** _ ~~ == ` > and a link's address) step aside, except on the lines
-// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule, and a
-// checklist's "[ ]" a box to tick
+// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule, a
+// checklist's "[ ]" a box to tick, and links open with a tap
 
 class Bullet extends WidgetType {
   eq() {
@@ -73,6 +73,13 @@ const number = Decoration.mark({ class: 'cm-number' })
 const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
+// a link to tap, to its address (one without a scheme, like "www.…", goes over https)
+// (a [named](link) is underlined, an address alone isn't: it already looks like one)
+const link = (address: string, named = false) =>
+  Decoration.mark({
+    class: named ? 'cm-link cm-named' : 'cm-link',
+    attributes: { 'data-href': /^[a-z][\w+.-]*:/i.test(address) ? address : `https://${address}` }
+  })
 
 function decorate(view: EditorView): DecorationSet {
   const { state } = view
@@ -145,9 +152,17 @@ function decorate(view: EditorView): DecorationSet {
           case 'CodeMark': // inline code's backticks (a code block's fences stay)
             if (parent === 'InlineCode') marks.push(hidden.range(node.from, node.to))
             break
+          case 'Link': {
+            const address = node.node.getChild('URL')
+            if (address)
+              marks.push(link(state.doc.sliceString(address.from, address.to), true).range(node.from, node.to))
+            break
+          }
           case 'LinkMark':
-          case 'URL': // [text](address): only the text shows
+          case 'URL': // [text](address): only the text shows; an address alone is itself the link
             if (parent === 'Link') marks.push(hidden.range(node.from, node.to))
+            else if (node.name === 'URL')
+              marks.push(link(state.doc.sliceString(node.from, node.to)).range(node.from, node.to))
             break
           case 'ListMark': // "- " of a bullet list becomes a dot; a checklist's goes (its box is enough)
             if (node.node.nextSibling?.name === 'Task') marks.push(hidden.range(node.from, withSpace(node.to)))
@@ -159,7 +174,35 @@ function decorate(view: EditorView): DecorationSet {
   return Decoration.set(marks, true)
 }
 
+// a tap on a link (off the line being edited) opens it, without moving the cursor or bringing up the keyboard;
+// a finger that slid (scrolling) opens nothing
+const SLID = 10 // px
+let touched: { x: number; y: number } | null = null
+const linkAt = (event: Event) => (event.target as Element).closest?.('.cm-link')?.getAttribute('data-href')
+const openLink = (href: string) => window.open(href, '_blank', 'noopener')
+const links = EditorView.domEventHandlers({
+  touchstart: (event) => {
+    touched = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+  },
+  touchend: (event) => {
+    const href = linkAt(event)
+    const touch = event.changedTouches[0]
+    if (!href || !touched || Math.hypot(touch.clientX - touched.x, touch.clientY - touched.y) > SLID) return false
+    event.preventDefault()
+    openLink(href)
+    return true
+  },
+  mousedown: (event) => {
+    const href = linkAt(event)
+    if (!href) return false
+    event.preventDefault()
+    openLink(href)
+    return true
+  }
+})
+
 export const livePreview = [
+  links,
   ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
@@ -200,6 +243,8 @@ export const livePreview = [
       borderRadius: '0.2em',
       padding: '0 0.12em'
     },
+    '.cm-link': { cursor: 'pointer' },
+    '.cm-named': { textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '0.15em' },
     '.cm-edged': { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent)' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
     '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
