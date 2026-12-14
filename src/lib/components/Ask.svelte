@@ -1,11 +1,15 @@
 <script module lang="ts">
-  // where the last tap or click landed: a popup grows out of there
-  let touched: { x: number; y: number } | null = null
+  // what the last tap or click landed on (its button, if inside one): a popup grows out of its middle
+  let touched: DOMRect | null = null
   if (typeof document !== 'undefined')
-    document.addEventListener('pointerdown', (event) => (touched = { x: event.clientX, y: event.clientY }), {
-      capture: true,
-      passive: true
-    })
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null
+        touched = (target?.closest('button, a, [role="button"]') ?? target)?.getBoundingClientRect() ?? null
+      },
+      { capture: true, passive: true }
+    )
 </script>
 
 <script lang="ts">
@@ -22,30 +26,31 @@
   // its content stays while it shrinks away
   let shown = $state(false)
 
-  // it sits by the tap that opened it: just above the finger (or below, without room), centered on it,
+  // it sits by what was tapped to open it: just above it (or below, without room), centered on it,
   // and always inside the screen (above the keyboard too). without a tap, it's in the middle
   const EDGE = 8 // px, kept from the screen's edges
-  const GAP = 12 // px, between the finger and the popup
+  const GAP = 12 // px, between what was tapped and the popup
   function place() {
     dialog.style.cssText = ''
     if (!touched) return
     const { width, height } = dialog.getBoundingClientRect()
     const screen = { width: innerWidth, height: visualViewport?.height ?? innerHeight }
     const fit = (at: number, size: number, room: number) => Math.min(Math.max(at, EDGE), room - size - EDGE)
-    const above = touched.y - GAP - height
-    const top = above >= EDGE ? above : touched.y + GAP
+    const above = touched.top - GAP - height
+    const top = above >= EDGE ? above : touched.bottom + GAP
     dialog.style.inset = 'auto'
     dialog.style.margin = '0'
-    dialog.style.left = `${fit(touched.x - width / 2, width, screen.width)}px`
+    dialog.style.left = `${fit(touched.left + touched.width / 2 - width / 2, width, screen.width)}px`
     dialog.style.top = `${fit(top, height, screen.height)}px`
   }
 
-  // it grows out of the tap that opened it, and shrinks back into it when it goes
+  // it grows out of the middle of what was tapped, and shrinks back into it when it goes
   const GROW = 220 // ms
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function grow(reverse = false) {
     const box = dialog.getBoundingClientRect()
-    const at = touched ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    const from = touched ?? box
+    const at = { x: from.left + from.width / 2, y: from.top + from.height / 2 }
     dialog.style.transformOrigin = `${at.x - box.left}px ${at.y - box.top}px`
     return dialog.animate(
       [
