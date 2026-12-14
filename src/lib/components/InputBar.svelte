@@ -11,6 +11,7 @@
     CloudOff,
     Inbox,
     Plus,
+    RotateCwFadingClock,
     Undo,
     Undo2
   } from '@lucide/svelte'
@@ -41,6 +42,8 @@
   ]
   const clock = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  const share = (minutes: number) => Math.round((minutes / 1440) * 100) // of the day, in %
+  const total = TIMERS.reduce((sum, timer) => sum + share(timer.minutes), 0)
   let timing = $state(false)
   $effect(() => {
     try {
@@ -265,7 +268,7 @@
             <span>{timer.name}</span>
             <span class="number">
               {clock(timer.minutes)}
-              <small>({Math.round((timer.minutes / 1440) * 100)}<span class="unit">%</span>)</small>
+              <small>({share(timer.minutes)}<span class="unit">%</span>)</small>
             </span>
           </button>
         </li>
@@ -274,6 +277,11 @@
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
       <!-- a new timer (nothing behind it yet) -->
+      <!-- all the timers together, as a share of the day -->
+      <span class="total" aria-label="all together, {total}%">
+        <RotateCwFadingClock size={16} strokeWidth={1.5} aria-hidden="true" />
+        <span class="number">{total}<span class="unit">%</span></span>
+      </span>
       <button type="button" class="new-timer" aria-label="new timer"><CircleFadingPlus size={20} /></button>
     </div>
   </Ask>
@@ -311,6 +319,18 @@
   .answers .new-timer {
     background: color-mix(in srgb, var(--green) 18%, var(--surface));
     color: color-mix(in srgb, var(--green) var(--ink), black);
+  }
+
+  /* the timers' total, in the popup's bottom right corner */
+  .total {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
   }
 
   /* chronos' timers: a name, then its time and share of the day */
