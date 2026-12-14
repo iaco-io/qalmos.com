@@ -179,7 +179,25 @@ function decorate(view: EditorView): DecorationSet {
 const SLID = 10 // px
 let touched: { x: number; y: number } | null = null
 const linkAt = (event: Event) => (event.target as Element).closest?.('.cm-link')?.getAttribute('data-href')
-const openLink = (href: string) => window.open(href, '_blank', 'noopener')
+// on an iPhone or iPad, a web link goes to a real browser (an installed app would show it in its own small
+// one): firefox, or else brave, or else safari. there is no asking which are there, so each one is tried in
+// turn, and once one of them opens (the app leaves the screen), the rest are not
+const TRY = 800 // ms, given to each browser to open
+const apple = typeof navigator !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent)
+function openLink(href: string) {
+  if (!apple || !/^https?:/.test(href)) return void window.open(href, '_blank', 'noopener')
+  const url = encodeURIComponent(href)
+  const browsers = [`firefox://open-url?url=${url}`, `brave://open-url?url=${url}`, `x-safari-${href}`]
+  let left = false
+  const leave = () => (left = left || document.hidden)
+  document.addEventListener('visibilitychange', leave)
+  const next = (index: number) => {
+    if (left || index === browsers.length) return document.removeEventListener('visibilitychange', leave)
+    location.href = browsers[index]
+    setTimeout(() => next(index + 1), TRY)
+  }
+  next(0)
+}
 const links = EditorView.domEventHandlers({
   touchstart: (event) => {
     touched = { x: event.touches[0].clientX, y: event.touches[0].clientY }
@@ -244,7 +262,9 @@ export const livePreview = [
       padding: '0 0.12em'
     },
     '.cm-link': { cursor: 'pointer' },
+    // a [named](link): its words in the text's own colour, underlined
     '.cm-named': { textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '0.15em' },
+    '.cm-named, .cm-named *': { color: 'var(--text) !important' },
     '.cm-edged': { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent)' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
     '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
