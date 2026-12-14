@@ -22,7 +22,25 @@
   // its content stays while it shrinks away
   let shown = $state(false)
 
-  // it grows out of the tap that opened it, settling in the middle, and shrinks back into it when it goes
+  // it sits by the tap that opened it: just above the finger (or below, without room), centered on it,
+  // and always inside the screen (above the keyboard too). without a tap, it's in the middle
+  const EDGE = 8 // px, kept from the screen's edges
+  const GAP = 12 // px, between the finger and the popup
+  function place() {
+    dialog.style.cssText = ''
+    if (!touched) return
+    const { width, height } = dialog.getBoundingClientRect()
+    const screen = { width: innerWidth, height: visualViewport?.height ?? innerHeight }
+    const fit = (at: number, size: number, room: number) => Math.min(Math.max(at, EDGE), room - size - EDGE)
+    const above = touched.y - GAP - height
+    const top = above >= EDGE ? above : touched.y + GAP
+    dialog.style.inset = 'auto'
+    dialog.style.margin = '0'
+    dialog.style.left = `${fit(touched.x - width / 2, width, screen.width)}px`
+    dialog.style.top = `${fit(top, height, screen.height)}px`
+  }
+
+  // it grows out of the tap that opened it, and shrinks back into it when it goes
   const GROW = 220 // ms
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function grow(reverse = false) {
@@ -46,6 +64,7 @@
     if (open) {
       shown = true
       dialog.showModal()
+      place()
       // the popup itself takes the focus, not its first button (which would show a focus ring)
       dialog.focus()
       if (!calm()) grow()
