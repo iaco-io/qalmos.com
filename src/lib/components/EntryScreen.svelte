@@ -374,7 +374,8 @@
 
   <!-- a glass bar floating over the bottom of the notes (its buttons do nothing yet) -->
   {#if when}
-    <div class="tools">
+    <!-- tapping it leaves the focus and cursor where they are -->
+    <div class="tools" role="toolbar" tabindex="-1" onmousedown={(event) => event.preventDefault()}>
       <button type="button" class="tool" aria-label="day and time">
         <CalendarClock size={20} strokeWidth={1.5} aria-hidden="true" />
         <span class="when">
