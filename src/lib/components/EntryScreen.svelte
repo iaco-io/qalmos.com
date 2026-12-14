@@ -25,6 +25,7 @@
     Archive,
     BellRing,
     CalendarClock,
+    CircleFadingPlay,
     Check,
     Ellipsis,
     ChevronLeft,
@@ -291,6 +292,11 @@
       <X class="close" size={22} strokeWidth={1.5} />
     </button>
     <span class="end">
+      <!-- a timer for this entry (nothing behind it yet) -->
+      <button type="button" class="icon timer" aria-label="timer, 00:00">
+        <CircleFadingPlay size={20} strokeWidth={1.5} aria-hidden="true" />
+        <span class="number">00:00</span>
+      </button>
       {#if place && movable}
         <button
           type="button"
@@ -520,6 +526,23 @@
     background: none;
     color: var(--text-muted);
     cursor: pointer;
+  }
+
+  /* the timer: an icon with its time */
+  .icon.timer {
+    display: flex;
+    gap: 0.25rem;
+    width: auto;
+    padding: 0 var(--space-2);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  /* the digits, centered on the icon */
+  .timer .number {
+    translate: 0 0.05em;
   }
 
   .icon:active {
