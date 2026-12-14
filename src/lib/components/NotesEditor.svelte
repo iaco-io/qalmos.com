@@ -81,7 +81,12 @@
           hint(placeholder),
           theme,
           EditorView.scrollMargins.of(() => ({ top: FADE, bottom: BOTTOM })),
-          EditorView.contentAttributes.of({ autocapitalize: 'sentences', spellcheck: 'true', 'aria-label': 'notes' }),
+          EditorView.contentAttributes.of({
+            autocapitalize: 'sentences',
+            autocorrect: 'on',
+            spellcheck: 'true',
+            'aria-label': 'notes'
+          }),
           // never longer than what can be saved
           EditorState.transactionFilter.of((change) => (change.newDoc.length > maxlength ? [] : change)),
           EditorView.updateListener.of((update) => update.docChanged && onchange(update.state.doc.toString()))

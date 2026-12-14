@@ -224,6 +224,47 @@
     ].reduce((all, off) => () => (all(), off()))
   }
 
+  // a slide down, from the middle to the bottom (near the keyboard), puts the keyboard away
+  const DOWN = 80 // px, at least
+  function keyboardAway(element: HTMLElement) {
+    let from: { x: number; y: number } | null = null
+    return [
+      on(
+        element,
+        'touchstart',
+        (event) => {
+          const touch = event.touches[0]
+          from = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+        },
+        { passive: true }
+      ),
+      on(element, 'touchend', (event) => {
+        if (!from) return
+        const touch = event.changedTouches[0]
+        const down = touch.clientY - from.y
+        const bottom = visualViewport?.height ?? innerHeight
+        const typing = document.activeElement
+        // not while selecting text (in the title, or in the notes)
+        const selecting =
+          typing instanceof HTMLTextAreaElement
+            ? typing.selectionStart !== typing.selectionEnd
+            : getSelection()?.isCollapsed === false
+        if (
+          !selecting &&
+          typing instanceof HTMLElement &&
+          element.contains(typing) &&
+          down > DOWN &&
+          down > 2 * Math.abs(touch.clientX - from.x) &&
+          touch.clientY > bottom * 0.75
+        )
+          typing.blur()
+        from = null
+      }),
+      // the system took the touch over (like dragging a selection's handles)
+      on(element, 'touchcancel', () => (from = null))
+    ].reduce((all, off) => () => (all(), off()))
+  }
+
   function leave() {
     saveNow()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -241,6 +282,7 @@
   style:translate={dx ? `${dx}px 0` : undefined}
   ontransitionend={(event) => event.target === event.currentTarget && leaving && (screen.entry = null)}
   {@attach edgeSwipe}
+  {@attach keyboardAway}
 >
   <div class="bar">
     <button type="button" class="back" aria-label="back" onclick={leave}>
