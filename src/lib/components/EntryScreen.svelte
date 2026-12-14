@@ -19,6 +19,7 @@
 <script lang="ts">
   import { on } from 'svelte/events'
   import EntryPopups from './EntryPopups.svelte'
+  import BrowserPick from './BrowserPick.svelte'
   import { dayOfYear } from '#lib/dates.ts'
   import type { Question } from './EntryRow.svelte'
   import {
@@ -413,6 +414,7 @@
 </section>
 
 <EntryPopups bind:asking entries={[]} />
+<BrowserPick />
 
 <style>
   /* over everything, sliding in from the right */

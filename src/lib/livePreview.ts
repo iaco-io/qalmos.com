@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language'
 import { BLACK, colorAt, WHITE } from './highlight.ts'
+import { openLink } from './browser.svelte.ts'
 import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
@@ -179,29 +180,6 @@ function decorate(view: EditorView): DecorationSet {
 const SLID = 10 // px
 let touched: { x: number; y: number } | null = null
 const linkAt = (event: Event) => (event.target as Element).closest?.('.cm-link')?.getAttribute('data-href')
-// on an iPhone or iPad, a web link goes to a real browser (an installed app would show it in its own small
-// one): firefox, or else brave. there is no asking which are there, so each one is tried in turn, and once
-// one of them opens (the app leaves the screen), the rest are not; with neither, it opens as anywhere else
-const TRY = 800 // ms, given to each browser to open
-const apple = typeof navigator !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent)
-function openLink(href: string) {
-  if (!apple || !/^https?:/.test(href)) return void window.open(href, '_blank', 'noopener')
-  const url = encodeURIComponent(href)
-  const browsers = [`firefox://open-url?url=${url}`, `brave://open-url?url=${url}`]
-  let left = false
-  const leave = () => (left = left || document.hidden)
-  document.addEventListener('visibilitychange', leave)
-  const next = (index: number) => {
-    if (left || index === browsers.length) {
-      document.removeEventListener('visibilitychange', leave)
-      if (!left) window.open(href, '_blank', 'noopener')
-      return
-    }
-    location.href = browsers[index]
-    setTimeout(() => next(index + 1), TRY)
-  }
-  next(0)
-}
 const links = EditorView.domEventHandlers({
   touchstart: (event) => {
     touched = { x: event.touches[0].clientX, y: event.touches[0].clientY }
