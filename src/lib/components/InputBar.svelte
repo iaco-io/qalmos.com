@@ -157,7 +157,7 @@
   }
 
   const inboxCount = $derived(count('inbox'))
-  const shownCount = $derived(Math.min(inboxCount, 99))
+  const shownCount = $derived(inboxCount > 999 ? '∞' : inboxCount) // up to 999, then ∞
   const hasText = $derived(title.trim() !== '')
 
   // without a day it goes to the inbox; the arrow and the keyboard's send key save it
@@ -253,9 +253,17 @@
     {/if}
   </div>
 
-  <!-- chronos, while the field is empty: a clock and its time, a twin of the inbox button (nothing behind it yet) -->
+  <!-- chronos, while the field is empty: a clock and its time, a twin of the inbox button; it opens the timers -->
   {#if !hasText}
-    <button type="button" class="chip chronos" aria-label="chronos, 00:00" onclick={() => (timing = true)}>
+    <button
+      type="button"
+      class="chip chronos"
+      aria-label="chronos, 00:00"
+      onclick={(event) => {
+        droplet(event.currentTarget)
+        timing = true
+      }}
+    >
       <ClockFading size={20} strokeWidth={1.5} aria-hidden="true" />
       <span class="number">00:00</span>
     </button>
@@ -384,6 +392,8 @@
 
   .inbox,
   .chronos {
+    justify-content: center;
+    min-width: 70px; /* both the same, so the field sits in the middle */
     background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the tabbar pills */
     font-size: 0.85rem;
     line-height: 1;
@@ -392,7 +402,7 @@
   /* chronos a little narrower: its clock and time closer, less room at its ends */
   .chronos {
     gap: 0.2rem;
-    padding: 0 0.5rem;
+    padding: 0 0.25rem;
   }
 
   .count {
@@ -535,7 +545,8 @@
   }
 
   /* while pressed, buttons light up too (on touch as well) */
-  .inbox:active {
+  .inbox:active,
+  .chronos:active {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
