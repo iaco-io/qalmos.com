@@ -45,6 +45,16 @@
   const clock = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
   const share = (minutes: number) => Math.round((minutes / 1440) * 100) // of the day, in %
+  // in rows of three at most, as even as can be, the fuller ones first (4: 2 + 2, 7: 3 + 2 + 2)
+  const ROW = 3
+  function inRows<T>(items: T[]) {
+    const count = Math.ceil(items.length / ROW)
+    let from = 0
+    return Array.from({ length: count }, (_, row) =>
+      items.slice(from, (from += Math.floor(items.length / count) + (row < items.length % count ? 1 : 0)))
+    )
+  }
+  const rows = inRows(TIMERS)
   const total = TIMERS.reduce((sum, timer) => sum + share(timer.minutes), 0)
   let timing = $state(false)
   $effect(() => {
@@ -271,19 +281,24 @@
     </button>
   {/if}
   <Ask open={timing} onclose={() => (timing = false)}>
-    <ul class="timers">
-      {#each TIMERS as timer (timer.name)}
-        <li>
-          <button type="button">
-            <span class="name">{timer.name}</span>
-            <span class="number">
-              {clock(timer.minutes)}
-              <small>({share(timer.minutes)}<span class="unit">%</span>)</small>
-            </span>
-          </button>
-        </li>
+    <div class="timers">
+      {#each rows as row, index (index)}
+        <ul>
+          {#each row as timer (timer.name)}
+            <li>
+              <button type="button">
+                <span class="name">{timer.name}</span>
+                <span class="number">
+                  {share(timer.minutes)}<span class="unit">%</span>
+                  <span class="dot">•</span>
+                  {clock(timer.minutes)}
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
       {/each}
-    </ul>
+    </div>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
       <!-- a new timer (nothing behind it yet) -->
@@ -346,18 +361,24 @@
 
   /* chronos' timers: a name, then its time and share of the day */
   .timers {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* rows no wider than the popup */
     gap: var(--space-1);
     margin: 0 0 var(--space-2);
+  }
+
+  /* a row's timers share its whole width */
+  .timers ul {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* every timer the same width: three a row, a shorter last row centred */
   .timers li {
-    flex: 0 0 calc((100% - 2 * var(--space-1)) / 3);
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   /* a name too long for its timer ends in "…" */
@@ -391,10 +412,10 @@
     font-size: 0.7em;
   }
 
-  .timers small {
-    margin-left: 0.15em;
+  .timers .dot {
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.6em;
+    vertical-align: 0.15em;
   }
 
   form {
