@@ -25,13 +25,15 @@ export class Glide {
         }
         if (!target) return
 
+        // measured unscaled: a popup still growing open (scaled down) mustn't shrink or shift it
         const outer = container.getBoundingClientRect()
         const inner = target.getBoundingClientRect()
+        const scale = outer.width / container.offsetWidth || 1
         this.animate = animate
-        this.x = inner.left - outer.left - container.clientLeft + container.scrollLeft
-        this.y = inner.top - outer.top - container.clientTop + container.scrollTop
-        this.width = inner.width
-        this.height = inner.height
+        this.x = (inner.left - outer.left) / scale - container.clientLeft + container.scrollLeft
+        this.y = (inner.top - outer.top) / scale - container.clientTop + container.scrollTop
+        this.width = inner.width / scale
+        this.height = inner.height / scale
       }
 
       const observer = new ResizeObserver(() => place(untrack(() => this.visible)))

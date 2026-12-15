@@ -245,6 +245,8 @@
   }
 
   .pick-day {
-    --scale: 1.9;
+    --scale: 1.7;
+    display: flex;
+    justify-content: center;
   }
 </style>
