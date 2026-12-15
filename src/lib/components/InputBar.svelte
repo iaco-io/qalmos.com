@@ -412,6 +412,11 @@
     font-size: 0.7em;
   }
 
+  /* the second line, its share and time: a bit grey */
+  .timers .number {
+    color: var(--text-muted);
+  }
+
   .timers .dot {
     color: var(--text-muted);
     font-size: 0.6em;
