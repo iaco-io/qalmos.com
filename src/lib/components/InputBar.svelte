@@ -275,7 +275,7 @@
       {#each TIMERS as timer (timer.name)}
         <li>
           <button type="button">
-            <span>{timer.name}</span>
+            <span class="name">{timer.name}</span>
             <span class="number">
               {clock(timer.minutes)}
               <small>({share(timer.minutes)}<span class="unit">%</span>)</small>
@@ -321,6 +321,7 @@
 <style>
   /* chronos' popup: the same narrow margin all around, so its timers get the width */
   :global(dialog:has(.timers)) {
+    width: 24rem; /* room for three timers a row */
     max-width: calc(100% - var(--space-3)); /* nearer the screen's edges than the browser's own limit */
     padding: var(--space-2);
   }
@@ -352,6 +353,18 @@
     margin: 0 0 var(--space-2);
     padding: 0;
     list-style: none;
+  }
+
+  /* every timer the same width: three a row, a shorter last row centred */
+  .timers li {
+    flex: 0 0 calc((100% - 2 * var(--space-1)) / 3);
+  }
+
+  /* a name too long for its timer ends in "…" */
+  .timers .name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .timers button {
