@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
+  import { Check, Folder, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
   import Ask from './Ask.svelte'
   import Calendar from './Calendar.svelte'
   import { target, type Question } from './EntryRow.svelte'
@@ -125,9 +125,26 @@
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
       {#if asking.entry?.start !== null}
-        <button type="button" class="to-inbox-answer" aria-label="back to the inbox" onclick={() => answer(unschedule)}>
-          <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
-        </button>
+        <!-- no day: back to its folder, if it has one, or else to the inbox -->
+        {#if asking.entry?.folder}
+          <button
+            type="button"
+            class="to-inbox-answer to-folder"
+            aria-label="back to its folder"
+            onclick={() => answer(unschedule)}
+          >
+            <Folder size={20} strokeWidth={1.5} /><Undo size={16} />
+          </button>
+        {:else}
+          <button
+            type="button"
+            class="to-inbox-answer"
+            aria-label="back to the inbox"
+            onclick={() => answer(unschedule)}
+          >
+            <Inbox size={20} strokeWidth={1.5} /><Undo size={16} />
+          </button>
+        {/if}
       {/if}
       <button
         type="button"
@@ -138,6 +155,10 @@
         <Check size={20} />
       </button>
     </div>
+    <!-- the folder it goes back to -->
+    {#if asking.entry?.folder}
+      <p class="folder-name">{all.rows.find((folder) => folder.id === asking?.entry?.folder)?.name}</p>
+    {/if}
   {/if}
 </Ask>
 
@@ -150,6 +171,12 @@
     gap: 0.2rem;
     background: color-mix(in srgb, var(--blue) 18%, var(--surface));
     color: color-mix(in srgb, var(--blue) var(--ink), black);
+  }
+
+  /* or back to its folder: a light green */
+  .answers .to-folder {
+    background: color-mix(in srgb, var(--green) 18%, var(--surface));
+    color: color-mix(in srgb, var(--green) var(--ink), black);
   }
 
   .icon {
@@ -207,6 +234,14 @@
   .answers .out-of-folder {
     background: color-mix(in srgb, var(--purple) 18%, var(--surface));
     color: color-mix(in srgb, var(--purple) var(--ink), black);
+  }
+
+  .folder-name {
+    margin: var(--space-1) 0 calc(-1 * var(--space-1));
+    line-height: 1.2;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-align: center;
   }
 
   .pick-day {

@@ -58,7 +58,7 @@
   let viewHeight = $state(0)
 
   const GRACE = 96
-  const THRESHOLD = 48
+  const THRESHOLD = 80
 
   let start: { x: number; y: number } | null = null
   let slide = $state<{ x: number; y: number } | null>(null)
