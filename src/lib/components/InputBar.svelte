@@ -38,7 +38,9 @@
   const TIMERS = [
     { name: '💪 gym', minutes: 64 },
     { name: '🐢 qalmos', minutes: 208 },
-    { name: '👨‍💻 T', minutes: 409 }
+    { name: '👨‍💻 T', minutes: 409 },
+    { name: '😴 sleep', minutes: 462 },
+    { name: '🧘‍♂️ meditation', minutes: 20 }
   ]
   const clock = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -343,8 +345,9 @@
 
   /* chronos' timers: a name, then its time and share of the day */
   .timers {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-1);
     margin: 0 0 var(--space-2);
     padding: 0;
