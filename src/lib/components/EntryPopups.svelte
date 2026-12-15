@@ -2,8 +2,10 @@
   import { Check, Folder, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
   import Ask from './Ask.svelte'
   import Calendar from './Calendar.svelte'
-  import { target, type Question } from './EntryRow.svelte'
+  import { type Question } from './EntryRow.svelte'
+  import { day } from '#lib/selected.svelte.ts'
   import {
+    dayOf,
     folders,
     moveTo,
     moveToFolder,
@@ -28,8 +30,8 @@
   const all = folders()
   let picked = $derived<FolderId | null>(asking?.entry?.folder ?? null)
 
-  // the day picked, confirmed with its check button (it starts where the day button would send it)
-  let chosen = $derived(asking?.entry ? target(asking.entry) : new Date())
+  // the day picked, confirmed with its check button (it starts on the entry's own day, or today without one)
+  let chosen = $derived((asking?.entry && dayOf(asking.entry)) || day.today)
 
   function answer(action?: (entry: Entry) => unknown) {
     if (asking?.entry && action) action(asking.entry)
