@@ -65,6 +65,18 @@
   // the description's editor (CodeMirror, loaded only when an editor opens: it's large)
   const loading = import('./DescriptionEditor.svelte')
   let notes = $state<{ focusEnd: () => void }>()
+
+  // to the end of the notes; asked for before their editor has loaded (it's large), once it has
+  let toNotes = false
+  function goToNotes() {
+    if (notes) notes.focusEnd()
+    else toNotes = true
+  }
+  $effect(() => {
+    if (!notes || !toNotes) return
+    toNotes = false
+    notes.focusEnd()
+  })
   const status = $derived<Status>(saved?.status ?? entry.status ?? 'open')
 
   // typing saves a moment after the last key, and at once when the screen goes away
@@ -270,7 +282,7 @@
         // a title is one line: enter goes on to the end of the notes, scrolled into view
         if (event.key !== 'Enter') return
         event.preventDefault()
-        notes?.focusEnd()
+        goToNotes()
       }}
       {@attach grow}></textarea>
   </div>

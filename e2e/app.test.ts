@@ -73,7 +73,8 @@ test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   await add(page, 'plan the trip')
   await row(page, 'plan the trip').locator('.title').click()
   await expect(page.locator('.editor').getByRole('textbox', { name: 'title' })).toBeFocused()
-  await page.keyboard.press('Enter') // on to the notes
+  await page.keyboard.press('Enter') // on to the notes (once their editor has loaded)
+  await expect(page.locator('.cm-content')).toBeFocused()
   await page.keyboard.type('read [the guide](https://example.org)')
   await page.keyboard.press('Enter')
   await page.keyboard.type('- [ ] book the train')
