@@ -85,6 +85,7 @@ test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
     await row(page, 'plan the trip').locator('.title').click()
   }
   await reopen()
+  await expect(page.locator('.cm-content')).toContainText('read the guide') // what was saved, as it reads
   await expect(page.locator('.cm-link.cm-named')).toHaveText('the guide')
   const box = page.locator('.cm-box')
   await expect(box).toHaveAttribute('aria-checked', 'false')

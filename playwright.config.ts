@@ -6,7 +6,10 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // a failure fails fast: no second try, and short waits (the app answers in well under a second)
+  retries: 0,
+  timeout: 15_000,
+  expect: { timeout: 3_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173',
