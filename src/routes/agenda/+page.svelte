@@ -1,11 +1,21 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { on } from 'svelte/events'
-  import { ClockAlert, Inbox, Shredder, Trash2 } from '@lucide/svelte'
+  import { ClockAlert, Inbox, Plus, Search, SearchX, Shredder, Trash2 } from '@lucide/svelte'
   import EntryRow, { type Question } from '#lib/components/EntryRow.svelte'
   import EntryPopups from '#lib/components/EntryPopups.svelte'
-  import { count, dayEntries, listEntries, listOrder, overdueEntries, problem, type Entry } from '#lib/data.svelte.ts'
-  import { day, view } from '#lib/selected.svelte.ts'
+  import SearchBar from '#lib/components/SearchBar.svelte'
+  import {
+    count,
+    dayEntries,
+    listEntries,
+    listOrder,
+    overdueEntries,
+    problem,
+    searchEntries,
+    type Entry
+  } from '#lib/data.svelte.ts'
+  import { day, search, SEARCH_FROM, view } from '#lib/selected.svelte.ts'
   import { addDays, sameDay } from '#lib/dates.ts'
 
   // the day shown: the selected one, or a neighbour while the days slide
@@ -22,7 +32,21 @@
   $effect(() => {
     if (shift === 0 && view.overdue && overdue.loaded && !overdue.rows.length) view.overdue = false
   })
-  const entries = $derived(view.list ? forList.rows : showOverdue ? overdue.rows : forDay.rows)
+  // a search (3 characters or more) shows what it finds, in any list, in place of the rest
+  const term = $derived(search.text.trim())
+  const searching = $derived(shift === 0 && search.open && term.length >= SEARCH_FROM)
+  // found 200 at a time: one more is asked for, to know whether there are more to show
+  const PAGE = 200
+  let limit = $state(PAGE)
+  $effect(() => {
+    void term
+    limit = PAGE
+  })
+  const found = searchEntries(() => (searching ? { text: term, limit: limit + 1 } : null))
+  const more = $derived(searching && found.rows.length > limit)
+  const entries = $derived(
+    searching ? found.rows.slice(0, limit) : view.list ? forList.rows : showOverdue ? overdue.rows : forDay.rows
+  )
 
   // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by
   let waited = $state(false)
@@ -30,7 +54,9 @@
     const timer = setTimeout(() => (waited = true), 1000)
     return () => clearTimeout(timer)
   })
-  const ready = $derived(waited || (view.list ? forList.loaded : showOverdue ? overdue.loaded : forDay.loaded))
+  const ready = $derived(
+    waited || (searching ? found.loaded : view.list ? forList.loaded : showOverdue ? overdue.loaded : forDay.loaded)
+  )
 
   // the entry whose buttons are shown (one at a time); a tap anywhere else closes them
   let opened = $state<string | null>(null)
@@ -56,7 +82,8 @@
 {/if}
 
 <ul class="entries" data-empty-space>
-  {#if !view.list && sameDay(shown, day.today) && (overdue.rows.length || view.overdue)}
+  {#if shift === 0}<SearchBar />{/if}
+  {#if !searching && !view.list && sameDay(shown, day.today) && (overdue.rows.length || view.overdue)}
     <li class="overdue-row">
       <button
         type="button"
@@ -80,7 +107,9 @@
     />
   {:else}
     <li class="empty" class:ready>
-      {#if count('inbox') > 0}
+      {#if searching}
+        <SearchX size={22} strokeWidth={1.5} aria-label="nothing found" />
+      {:else if count('inbox') > 0}
         <!-- nothing here, but the inbox waits -->
         <button type="button" class="to-inbox" aria-label="open the inbox" onclick={() => (view.list = 'inbox')}>
           <Inbox size={18} strokeWidth={1.5} />{count('inbox')}
@@ -90,6 +119,13 @@
       {/if}
     </li>
   {/each}
+  {#if more}
+    <li class="more-row">
+      <button type="button" class="more" onclick={() => (limit += PAGE)}>
+        <Search size={16} strokeWidth={1.75} /><Plus size={14} strokeWidth={2} />more results
+      </button>
+    </li>
+  {/if}
 </ul>
 
 {#if (view.list === 'trash' || view.list === 'archive') && entries.length}
@@ -186,6 +222,30 @@
     .overdue:not(.on):hover {
       background: color-mix(in srgb, var(--purple) 24%, transparent);
     }
+  }
+
+  /* a search found more than shown: the next ones */
+  .more-row {
+    justify-self: center;
+    padding-top: var(--space-2);
+  }
+
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .more:active {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   .empty {

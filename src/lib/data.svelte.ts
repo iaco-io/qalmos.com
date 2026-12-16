@@ -85,6 +85,20 @@ const dayQuery = (oday: number) =>
   )
 
 // open entries left on days before today (YYYYDDD), the latest first
+// entries whose title or notes hold the text (any list, any status), newest first, as many as asked
+const searchQuery = (text: string, limit: number) => {
+  const like = `%${text}%` as never // a pattern, not a title: the columns' own types don't fit it
+  return query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(ENTRY)
+      .where('isDeleted', 'is not', sqliteTrue)
+      .where((where) => where.or([where('title', 'like', like), where('description', 'like', like)]))
+      .orderBy('createdAt', 'desc')
+      .limit(limit)
+  )
+}
+
 const overdueQuery = (today: number) =>
   query((db) =>
     db
@@ -241,11 +255,13 @@ if (browser) {
  * rows of a query that stay up to date; the query may depend on reactive state
  * (it's re-run when that changes). call it while a component initialises
  */
-function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[0]) {
+// (no query: no rows, like a search not typed yet)
+function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[0] | null) {
   let rows: readonly R[] = $state.raw([])
   let loaded = $state(false) // the first rows arrived (till then, empty means "not yet", not "nothing")
   $effect(() => {
     const current = observed()
+    if (!current) return void (rows = [])
     let stop = () => {}
     let gone = false
     evolu.then((db) => {
@@ -277,6 +293,11 @@ export type List = 'inbox' | 'trash' | 'archive' | FolderId
 
 export const dayEntries = (on: () => Date) => live<Entry>(() => dayQuery(ordinal(on())))
 export const overdueEntries = (today: () => Date) => live<Entry>(() => overdueQuery(ordinal(today())))
+export const searchEntries = (asked: () => { text: string; limit: number } | null) =>
+  live<Entry>(() => {
+    const current = asked()
+    return current ? searchQuery(current.text, current.limit) : null
+  })
 export const listEntries = (list: () => List) =>
   live<Entry>(() => {
     const current = list()
