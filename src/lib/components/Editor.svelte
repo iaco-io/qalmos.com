@@ -3,13 +3,13 @@
   import type { Entry } from '#lib/data.svelte.ts'
 
   // the entry whose screen is open, if any; on a wide screen, whether it fills it (or sits on the right)
-  export const screen = $state<{ entry: Entry | null; full: boolean }>({ entry: null, full: false })
+  export const editor = $state<{ entry: Entry | null; full: boolean }>({ entry: null, full: false })
 
   let titleField: HTMLTextAreaElement | undefined
 
-  // opens an entry's screen with its title focused (in the same tap, so the phone's keyboard opens too)
+  // opens an entry's editor with its title focused (in the same tap, so the phone's keyboard opens too)
   export function openEntry(entry: Entry) {
-    screen.entry = entry
+    editor.entry = entry
     flushSync()
     // without scrolling: the screen is still off to the right, and the page would jump to reach the field
     titleField?.focus({ preventScroll: true })
@@ -21,8 +21,8 @@
   import { listen, touchDrag } from '#lib/gestures.ts'
   import { growing } from '#lib/textarea.ts'
   import EntryPopups from './EntryPopups.svelte'
-  import EntryTools, { ROOM } from './EntryTools.svelte'
-  import BrowserPick from './BrowserPick.svelte'
+  import EditorToolbar, { ROOM } from './EditorToolbar.svelte'
+  import BrowserPicker from './BrowserPicker.svelte'
   import type { Question } from './EntryRow.svelte'
   import {
     Archive,
@@ -39,17 +39,17 @@
   } from '@lucide/svelte'
   import {
     describe,
-    DESCRIPTION,
+    DESCRIPTION_MAX,
     entryDetails,
     folders,
     listOf,
     rename,
     setStatus,
-    TITLE,
+    TITLE_MAX,
     type Status
   } from '#lib/data.svelte.ts'
 
-  // an entry's own screen: it slides in from the right, and a swipe from the left edge puts it away.
+  // an entry's own editor: it slides in from the right, and a swipe from the left edge puts it away.
   // every change saves itself
   let { entry }: { entry: Entry } = $props()
 
@@ -62,8 +62,8 @@
   $effect(() => {
     if (description === null && saved) description = saved.description ?? ''
   })
-  // the notes' editor (CodeMirror, loaded only when a screen opens: it's large)
-  const editor = import('./NotesEditor.svelte')
+  // the description's editor (CodeMirror, loaded only when an editor opens: it's large)
+  const loading = import('./DescriptionEditor.svelte')
   let notes = $state<{ focusEnd: () => void }>()
   const status = $derived<Status>(saved?.status ?? entry.status ?? 'open')
 
@@ -189,12 +189,12 @@
 </script>
 
 <section
-  class="screen"
-  class:full={screen.full}
+  class="editor"
+  class:full={editor.full}
   class:dragging
   class:leaving
   style:translate={dx ? `${dx}px 0` : undefined}
-  ontransitionend={(event) => event.target === event.currentTarget && leaving && (screen.entry = null)}
+  ontransitionend={(event) => event.target === event.currentTarget && leaving && (editor.entry = null)}
   {@attach edgeSwipe}
   {@attach keyboardAway}
 >
@@ -239,10 +239,10 @@
       <button
         type="button"
         class="icon size"
-        aria-label={screen.full ? 'beside the agenda' : 'full screen'}
-        onclick={() => (screen.full = !screen.full)}
+        aria-label={editor.full ? 'beside the agenda' : 'full screen'}
+        onclick={() => (editor.full = !editor.full)}
       >
-        {#if screen.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2 size={18} strokeWidth={1.5} />{/if}
+        {#if editor.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2 size={18} strokeWidth={1.5} />{/if}
       </button>
     </span>
   </div>
@@ -260,7 +260,7 @@
     </button>
     <textarea
       rows="1"
-      maxlength={TITLE}
+      maxlength={TITLE_MAX}
       aria-label="title"
       data-scroll
       enterkeyhint="next"
@@ -276,12 +276,12 @@
   </div>
 
   {#if description !== null}
-    {#await editor then { default: NotesEditor }}
-      <NotesEditor
+    {#await loading then { default: DescriptionEditor }}
+      <DescriptionEditor
         bind:this={notes}
         room={ROOM}
         value={description}
-        maxlength={DESCRIPTION}
+        maxlength={DESCRIPTION_MAX}
         placeholder="..."
         onchange={(text) => {
           description = text
@@ -291,24 +291,24 @@
     {/await}
   {/if}
 
-  {#if saved}<EntryTools entry={saved} />{/if}
+  {#if saved}<EditorToolbar entry={saved} />{/if}
 </section>
 
 <EntryPopups bind:asking entries={[]} />
-<BrowserPick />
+<BrowserPicker />
 
 <style>
   /* over everything, sliding in from the right */
   /* the home bar's room at the bottom, gone while typing: the keyboard covers it */
-  .screen {
+  .editor {
     --inset: env(safe-area-inset-bottom);
   }
 
-  .screen:focus-within {
+  .editor:focus-within {
     --inset: 0px;
   }
 
-  .screen {
+  .editor {
     position: absolute;
     inset: 0;
     z-index: 20;
@@ -327,11 +327,11 @@
     transition: translate 0.3s ease-out;
   }
 
-  .screen.dragging {
+  .editor.dragging {
     transition: none;
   }
 
-  .screen.leaving {
+  .editor.leaving {
     translate: 100% 0 !important;
   }
 
@@ -342,7 +342,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .screen {
+    .editor {
       animation: none;
       transition: none;
     }
@@ -440,7 +440,7 @@
 
   /* wide enough: the editor takes the right side, the agenda stays on the left (the layout makes room) */
   @media (min-width: 900px) {
-    .screen:not(.full) {
+    .editor:not(.full) {
       left: auto;
       width: var(--editor-width);
       border-left: 1px solid var(--border);
@@ -451,11 +451,11 @@
       display: grid;
     }
 
-    .screen:not(.full) .back :global(.chevron) {
+    .editor:not(.full) .back :global(.chevron) {
       display: none;
     }
 
-    .screen:not(.full) .back :global(.close) {
+    .editor:not(.full) .back :global(.close) {
       display: block;
     }
   }

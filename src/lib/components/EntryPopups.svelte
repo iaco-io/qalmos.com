@@ -1,15 +1,15 @@
 <script lang="ts">
   import { Check, Folder, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
-  import Ask from './Ask.svelte'
+  import Popup from './Popup.svelte'
   import Calendar from './Calendar.svelte'
   import { type Question } from './EntryRow.svelte'
-  import { day } from '#lib/selected.svelte.ts'
+  import { day } from '#lib/ui.svelte.ts'
   import {
     dayOf,
     folders,
     moveTo,
     moveToFolder,
-    remove,
+    trash,
     shred,
     unschedule,
     type Entry,
@@ -50,7 +50,7 @@
   }
 </script>
 
-<Ask open={asking !== null} onclose={() => (asking = null)}>
+<Popup open={asking !== null} onclose={() => (asking = null)}>
   {#if asking?.what === 'delete' || asking?.what === 'delete all' || asking?.what === 'shred' || asking?.what === 'shred all'}
     {@const forever = asking.what.startsWith('shred')}
     <p>
@@ -70,8 +70,8 @@
         aria-label={forever ? 'delete forever' : 'delete'}
         onclick={() => {
           if (asking?.what === 'shred all') shred(entries)
-          else if (asking?.what === 'delete all') entries.forEach(remove)
-          else answer(forever ? (entry) => shred([entry]) : remove)
+          else if (asking?.what === 'delete all') entries.forEach(trash)
+          else answer(forever ? (entry) => shred([entry]) : trash)
           asking = null
         }}
       >
@@ -162,7 +162,7 @@
       <p class="folder-name">{all.rows.find((folder) => folder.id === asking?.entry?.folder)?.name}</p>
     {/if}
   {/if}
-</Ask>
+</Popup>
 
 <style>
   /* in the day picker: no day at all, back to the inbox */

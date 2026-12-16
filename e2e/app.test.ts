@@ -53,7 +53,7 @@ test('a swipe to the left shows its buttons, and one moves it to tomorrow', asyn
   await expect(row(page, 'buy oat milk')).toHaveCount(0)
 })
 
-test('a new folder, and an entry moved into it from its screen', async ({ page }) => {
+test('a new folder, and an entry moved into it from its editor', async ({ page }) => {
   await page.locator('.inbox').click()
   await page.getByRole('button', { name: 'new folder' }).click()
   await page.keyboard.type('home')
@@ -63,31 +63,31 @@ test('a new folder, and an entry moved into it from its screen', async ({ page }
 
   await add(page, 'paint the door')
   await row(page, 'paint the door').locator('.title').click()
-  await page.locator('.screen').getByRole('button', { name: 'move to a folder' }).click()
+  await page.locator('.editor').getByRole('button', { name: 'move to a folder' }).click()
   await page.locator('dialog[open]').getByRole('button', { name: 'home' }).click()
   await page.getByRole('button', { name: 'move to that folder' }).click()
-  await expect(page.locator('.screen .end')).toContainText('home')
+  await expect(page.locator('.editor .end')).toContainText('home')
 })
 
 test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   await add(page, 'plan the trip')
   await row(page, 'plan the trip').locator('.title').click()
-  await expect(page.locator('.screen').getByRole('textbox', { name: 'title' })).toBeFocused()
+  await expect(page.locator('.editor').getByRole('textbox', { name: 'title' })).toBeFocused()
   await page.keyboard.press('Enter') // on to the notes
   await page.keyboard.type('read [the guide](https://example.org)')
   await page.keyboard.press('Enter')
   await page.keyboard.type('- [ ] book the train')
-  await page.locator('.screen').getByRole('textbox', { name: 'title' }).focus() // off the notes: they show as they read
+  await page.locator('.editor').getByRole('textbox', { name: 'title' }).focus() // off the notes: they show as they read
+  await expect(page.locator('.cm-link.cm-named')).toHaveText('the guide')
 
   const box = page.locator('.cm-box')
   await expect(box).toHaveAttribute('aria-checked', 'false')
   await box.click()
   await expect(box).toHaveAttribute('aria-checked', 'true')
-  await expect(page.locator('.cm-link.cm-named')).toHaveText('the guide')
 
   // gone and back: it was all saved
-  await page.locator('.screen').getByRole('button', { name: 'back' }).click()
-  await expect(page.locator('.screen')).toHaveCount(0)
+  await page.locator('.editor').getByRole('button', { name: 'back' }).click()
+  await expect(page.locator('.editor')).toHaveCount(0)
   await row(page, 'plan the trip').locator('.title').click()
   await expect(page.locator('.cm-box')).toHaveAttribute('aria-checked', 'true')
 })
@@ -124,7 +124,8 @@ test('chronos shows its timers, and their total', async ({ page }) => {
   await expect(popup.locator('.total')).toContainText('79')
 })
 
-test('it opens offline, once its service worker is in', async ({ page, context }) => {
+test('it opens offline, once its service worker is in', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', "playwright's webkit can't reload offline (an internal error), unlike safari")
   await add(page, 'still here')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)

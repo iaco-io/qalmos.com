@@ -25,8 +25,8 @@ export { dayOf, listOf, timeOf } from './entries.ts'
 
 const AgendaId = id('Agenda')
 export type AgendaId = typeof AgendaId.Output
-export const DESCRIPTION = 20000 // characters in an entry's description
-const Description = maxLength(DESCRIPTION)(Text)
+export const DESCRIPTION_MAX = 20000 // characters in an entry's description
+const Description = maxLength(DESCRIPTION_MAX)(Text)
 const FolderId = id('Folder')
 export type FolderId = typeof FolderId.Output
 
@@ -308,7 +308,7 @@ export function listOrder() {
   }
 }
 
-export const TITLE = 1000 // characters in an entry's title
+export const TITLE_MAX = 1000 // characters in an entry's title
 
 /**
  * a new open entry; tells whether it was saved. in the inbox without a day, or on that day, where
@@ -411,7 +411,7 @@ export async function moveTo(entry: Entry, on: Date) {
 }
 
 // to the trash
-export async function remove(entry: Entry) {
+export async function trash(entry: Entry) {
   const db = await evolu
   db.update('agenda', { id: entry.id, isDeleted: sqliteTrue })
 }

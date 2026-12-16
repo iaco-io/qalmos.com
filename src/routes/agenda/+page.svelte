@@ -15,7 +15,7 @@
     searchEntries,
     type Entry
   } from '#lib/data.svelte.ts'
-  import { day, search, SEARCH_FROM, view } from '#lib/selected.svelte.ts'
+  import { day, search, SEARCH_FROM, view } from '#lib/ui.svelte.ts'
   import { addDays, sameDay } from '#lib/dates.ts'
 
   // the day shown: the selected one, or a neighbour while the days slide

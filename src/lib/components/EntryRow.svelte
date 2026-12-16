@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { addDays, hhmm, sameDay } from '#lib/dates.ts'
   import { dayOf, type Entry } from '#lib/data.svelte.ts'
-  import { day } from '#lib/selected.svelte.ts'
+  import { day } from '#lib/ui.svelte.ts'
 
   // a question an entry's buttons ask with a long press, shown in a dialog
   export type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'day' | 'folder'
@@ -34,7 +34,7 @@
     X
   } from '@lucide/svelte'
   import Tomorrow from '#lib/icons/Tomorrow.svelte'
-  import { openEntry } from './EntryScreen.svelte'
+  import { openEntry } from './Editor.svelte'
   import { moveTo, timeOf, toggleArchived, toggleCanceled, toggleDone, untrash } from '#lib/data.svelte.ts'
 
   // one entry of a list: swiped right it's done (or open again); swiped left, its buttons show
@@ -104,7 +104,7 @@
       }
 
       return listen(
-        // a plain tap on the entry (not on its buttons) opens its screen
+        // a plain tap on the entry (not on its buttons) opens its editor
         on(element, 'click', (event) => {
           if (handled) return void (handled = false)
           if ((event.target as Element).closest('button')) return

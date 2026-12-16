@@ -1,6 +1,6 @@
 import { syntaxTree } from '@codemirror/language'
 import { BLACK, colorAt, WHITE } from './highlight.ts'
-import { openLink } from './browser.svelte.ts'
+import { openLink } from './links.svelte.ts'
 import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 

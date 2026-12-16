@@ -4,7 +4,7 @@
   import { droplet } from '#lib/droplet.ts'
   import { HOLD } from '#lib/hold.ts'
   import { FIRST_DAY, CARE_DAYS, locale, sameDay, weekdayLetter, weekdayShort, weekIndex } from '#lib/dates.ts'
-  import { day } from '#lib/selected.svelte.ts'
+  import { day } from '#lib/ui.svelte.ts'
   import { Glide } from '#lib/glide.svelte.ts'
   import GlideIndicator from './GlideIndicator.svelte'
   import { Carousel } from '#lib/carousel.svelte.ts'

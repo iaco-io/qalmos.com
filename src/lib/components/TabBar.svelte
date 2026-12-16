@@ -1,7 +1,7 @@
 <script lang="ts">
   import FolderBar from './FolderBar.svelte'
   import WeekBar from './WeekBar.svelte'
-  import { view } from '#lib/selected.svelte.ts'
+  import { view } from '#lib/ui.svelte.ts'
 
   // the space above the input bar: the week's days, or the lists in a list view (and nothing over the
   // overdue entries, which have no day of their own)

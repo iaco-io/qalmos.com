@@ -6,7 +6,7 @@
   import Pet from './Pet.svelte'
   import Nutrition from './Nutrition.svelte'
   import { droplet } from '#lib/droplet.ts'
-  import { day, shiftMonth } from '#lib/selected.svelte.ts'
+  import { day, shiftMonth } from '#lib/ui.svelte.ts'
   import { dayOfYear, pad } from '#lib/dates.ts'
   import { EXERCISE, NUTRIENTS, SLEEP } from '#lib/placeholders.ts'
 

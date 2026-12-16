@@ -8,14 +8,14 @@
   import InputBar from '#lib/components/InputBar.svelte'
   import CalPetBar from '#lib/components/CalPetBar.svelte'
   import TabBar from '#lib/components/TabBar.svelte'
-  import { day, shiftDay, keepToday, view } from '#lib/selected.svelte.ts'
+  import { day, shiftDay, keepToday, view } from '#lib/ui.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
   import { listen } from '#lib/gestures.ts'
   import { Carousel } from '#lib/carousel.svelte.ts'
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
-  import EntryScreen, { screen } from '#lib/components/EntryScreen.svelte'
+  import Editor, { editor } from '#lib/components/Editor.svelte'
 
   let { children }: { children: Snippet } = $props()
 
@@ -198,14 +198,14 @@
 
   {#if !isWelcome}<MenuBar />{/if}
 
-  {#if isAgenda && screen.entry}
-    {#key screen.entry.id}<EntryScreen entry={screen.entry} />{/key}
+  {#if isAgenda && editor.entry}
+    {#key editor.entry.id}<Editor entry={editor.entry} />{/key}
   {/if}
 </div>
 
 <style>
   .app {
-    position: relative; /* an entry's screen covers it */
+    position: relative; /* an entry's editor covers it */
     height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -288,7 +288,7 @@
       --editor-width: min(45%, 36rem);
     }
 
-    .app:has(> :global(.screen:not(.full))) {
+    .app:has(> :global(.editor:not(.full))) {
       padding-right: var(--editor-width);
     }
   }

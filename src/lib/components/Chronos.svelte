@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CircleFadingPlus, RotateCwFadingClock, Undo2 } from '@lucide/svelte'
-  import Ask from './Ask.svelte'
+  import Popup from './Popup.svelte'
   import { hhmm } from '#lib/dates.ts'
   import { inRows } from '#lib/rows.ts'
   import { TIMERS } from '#lib/placeholders.ts'
@@ -14,7 +14,7 @@
   const total = TIMERS.reduce((sum, timer) => sum + share(timer.minutes), 0)
 </script>
 
-<Ask {open} onclose={() => (open = false)}>
+<Popup {open} onclose={() => (open = false)}>
   <div class="timers">
     {#each rows as row, index (index)}
       <ul>
@@ -43,7 +43,7 @@
     </span>
     <button type="button" class="new-timer" aria-label="new timer"><CircleFadingPlus size={20} /></button>
   </div>
-</Ask>
+</Popup>
 
 <style>
   /* chronos' popup: the same narrow margin all around, so its timers get the width */

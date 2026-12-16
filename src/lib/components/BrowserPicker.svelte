@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Ask from './Ask.svelte'
-  import { pick, picking, type Browser } from '#lib/browser.svelte.ts'
+  import Popup from './Popup.svelte'
+  import { pick, picking, type Browser } from '#lib/links.svelte.ts'
   import brave from '#lib/browsers/brave.webp'
   import firefox from '#lib/browsers/firefox.webp'
   import safari from '#lib/browsers/safari.webp'
@@ -13,7 +13,7 @@
   ]
 </script>
 
-<Ask open={picking.href !== null} onclose={() => (picking.href = null)}>
+<Popup open={picking.href !== null} onclose={() => (picking.href = null)}>
   <p>open links in</p>
   <div class="browsers">
     {#each BROWSERS as browser (browser.name)}
@@ -23,7 +23,7 @@
       </button>
     {/each}
   </div>
-</Ask>
+</Popup>
 
 <style>
   /* firefox in the middle and bigger, the other two beside it */

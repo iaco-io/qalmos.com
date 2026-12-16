@@ -2,9 +2,9 @@
   import { Archive, Check, FolderPen, FolderPlus, Inbox, Trash2, Undo2 } from '@lucide/svelte'
   import { flushSync } from 'svelte'
   import { hold } from '#lib/hold.ts'
-  import Ask from '#lib/components/Ask.svelte'
+  import Popup from './Popup.svelte'
   import { addFolder, count, folders, removeFolder, renameFolder, type FolderId, type List } from '#lib/data.svelte.ts'
-  import { view } from '#lib/selected.svelte.ts'
+  import { view } from '#lib/ui.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
   import { Glide } from '#lib/glide.svelte.ts'
   import GlideIndicator from './GlideIndicator.svelte'
@@ -147,7 +147,7 @@
   {/if}
 </div>
 
-<Ask open={naming} onclose={close}>
+<Popup open={naming} onclose={close}>
   {#if confirming}
     <p>delete folder?</p>
     <p class="named">{saved}</p>
@@ -181,7 +181,7 @@
       </div>
     </form>
   {/if}
-</Ask>
+</Popup>
 
 <style>
   /* scrolls sideways when the folders don't fit; the extra room around it (taken back

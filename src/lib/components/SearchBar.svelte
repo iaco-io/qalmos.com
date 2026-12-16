@@ -1,7 +1,7 @@
 <script lang="ts">
   import { on } from 'svelte/events'
   import { Search, X } from '@lucide/svelte'
-  import { search } from '#lib/selected.svelte.ts'
+  import { search } from '#lib/ui.svelte.ts'
   import { listen, touchDrag } from '#lib/gestures.ts'
 
   // the search bar above the list: pulled down from the top of the list (a finger, or a trackpad), it
@@ -90,7 +90,7 @@
 </script>
 
 <li class="search" class:following={!search.open && pulled > 0} style:height="{shown}px" {@attach gestures}>
-  <label class="bar" style:opacity={shown / HEIGHT}>
+  <div class="bar" style:opacity={shown / HEIGHT}>
     <Search size={16} strokeWidth={1.75} aria-hidden="true" />
     <input
       bind:this={input}
@@ -105,7 +105,7 @@
     <button type="button" class="clear" aria-label={search.text ? 'clear' : 'close search'} onclick={clear}>
       <X size={16} strokeWidth={1.75} />
     </button>
-  </label>
+  </div>
 </li>
 
 <style>

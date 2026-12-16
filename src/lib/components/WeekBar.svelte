@@ -1,6 +1,6 @@
 <script lang="ts">
   import { addDays, CARE_DAYS, daysBetween, sameDay, weekdayShort, weekIndex } from '#lib/dates.ts'
-  import { day } from '#lib/selected.svelte.ts'
+  import { day } from '#lib/ui.svelte.ts'
   import { Carousel } from '#lib/carousel.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
   import { Glide } from '#lib/glide.svelte.ts'

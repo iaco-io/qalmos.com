@@ -15,9 +15,9 @@
   } from '@lucide/svelte'
   import Chronos from './Chronos.svelte'
   import { keep, read } from '#lib/stored.ts'
-  import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte'
-  import { add, count, TITLE, type List } from '#lib/data.svelte.ts'
-  import { day, view } from '#lib/selected.svelte.ts'
+  import TimeSlider, { SLOTS, slotAt } from './TimeSlider.svelte'
+  import { add, count, TITLE_MAX, type List } from '#lib/data.svelte.ts'
+  import { day, view } from '#lib/ui.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
   import { HOLD } from '#lib/hold.ts'
   import { Dictation } from '#lib/dictation.svelte.ts'
@@ -168,7 +168,7 @@
       bind:this={input}
       onblur={stayFocused}
       bind:value={title}
-      maxlength={TITLE}
+      maxlength={TITLE_MAX}
       aria-label="type a title here"
       autocomplete="off"
       enterkeyhint="send"
@@ -238,7 +238,7 @@
 <svelte:window bind:innerWidth={viewWidth} bind:innerHeight={viewHeight} />
 
 {#if slide}
-  <TimeSlide {fraction} {cancel} title={title.trim()} bind:cancelCircle />
+  <TimeSlider {fraction} {cancel} title={title.trim()} bind:cancelCircle />
 {/if}
 
 <style>
