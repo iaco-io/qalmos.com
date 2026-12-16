@@ -15,6 +15,13 @@ async function add(page: Page, title: string) {
 
 const row = (page: Page, title: string) => page.locator('.entry', { hasText: title })
 
+// its editor, opened with a tap (the keyboard closed first: the bars it hid come back and move the list)
+async function open(page: Page, title: string) {
+  await page.locator('.field input').blur()
+  await row(page, title).locator('.title').click()
+  await expect(page.locator('.editor').getByRole('textbox', { name: 'title' })).toBeFocused()
+}
+
 // a swipe on a row, with the mouse (right: done; left: its buttons)
 async function swipe(page: Page, title: string, by: number) {
   const box = (await row(page, title).boundingBox())!
@@ -57,7 +64,7 @@ test('a new folder, and an entry moved into it from its editor', async ({ page }
   await page.locator('.inbox').click() // back to the day
 
   await add(page, 'paint the door')
-  await row(page, 'paint the door').locator('.title').click()
+  await open(page, 'paint the door')
   await page.locator('.editor').getByRole('button', { name: 'move to a folder' }).click()
   await page.locator('dialog[open]').getByRole('button', { name: 'home' }).click()
   await page.getByRole('button', { name: 'move to that folder' }).click()
@@ -66,8 +73,7 @@ test('a new folder, and an entry moved into it from its editor', async ({ page }
 
 test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   await add(page, 'plan the trip')
-  await row(page, 'plan the trip').locator('.title').click()
-  await expect(page.locator('.editor').getByRole('textbox', { name: 'title' })).toBeFocused()
+  await open(page, 'plan the trip')
   await page.keyboard.press('Enter') // on to the notes (once their editor has loaded)
   await expect(page.locator('.cm-content')).toBeFocused()
   await page.keyboard.type('read [the guide](https://example.org)')
@@ -78,7 +84,7 @@ test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   const reopen = async () => {
     await page.locator('.editor').getByRole('button', { name: 'back' }).click()
     await expect(page.locator('.editor')).toHaveCount(0)
-    await row(page, 'plan the trip').locator('.title').click()
+    await open(page, 'plan the trip')
   }
   await reopen()
   await expect(page.locator('.cm-content')).toContainText('read the guide') // what was saved, as it reads
