@@ -255,7 +255,7 @@
   .chronos {
     justify-content: center;
     min-width: 70px; /* both the same, so the field sits in the middle */
-    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the tabbar pills */
+    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the weekbar pills */
     font-size: 0.85rem;
     line-height: 1;
   }

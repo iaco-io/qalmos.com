@@ -155,7 +155,7 @@
 
   .chip {
     flex: 1;
-    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the tabbar pills */
+    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the weekbar pills */
     gap: 0.2rem;
     height: 2.5rem;
     padding: 0 0.25rem;

@@ -8,7 +8,6 @@
   import InputBar from '#lib/components/InputBar.svelte'
   import CalPetBar from '#lib/components/CalPetBar.svelte'
   import TabBar from '#lib/components/TabBar.svelte'
-  import FolderBar from '#lib/components/FolderBar.svelte'
   import { day, shiftDay, keepToday, view } from '#lib/selected.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
@@ -192,9 +191,7 @@
   {#if isAgenda}
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
     <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
-      <div class="days">
-        {#if view.list}<FolderBar />{:else if !view.overdue}<TabBar />{/if}
-      </div>
+      <TabBar />
       <InputBar />
     </div>
   {/if}
@@ -269,18 +266,13 @@
     background: linear-gradient(var(--bg) calc(100% - var(--space-3)), transparent);
   }
 
-  /* the week of days sits right above the input bar */
+  /* the tab bar (the week, or the lists) sits right above the input bar */
   .bottom {
     grid-area: input;
     position: relative;
     z-index: 1;
     justify-self: center;
     width: min(100%, calc(40rem + 2 * var(--space-3)));
-  }
-
-  .days {
-    padding: 0 var(--space-3);
-    margin-bottom: var(--space-1);
   }
 
   /* on a phone, while searching (the keyboard is up), the list gets the room: no day bar, no input bar */

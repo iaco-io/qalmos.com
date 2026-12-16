@@ -288,7 +288,7 @@
     transition: color 0.2s;
   }
 
-  /* layers as in the tabbar: glass (0) < gliding indicator (1) < label (2) */
+  /* layers as in the weekbar: glass (0) < gliding indicator (1) < label (2) */
   .pill::before {
     content: '';
     position: absolute;
