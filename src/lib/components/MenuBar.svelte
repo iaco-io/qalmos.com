@@ -162,8 +162,9 @@
   }
 
   @media (max-width: 767px) {
-    /* while typing in the input bar (the keyboard is up), not in a popup */
-    :global(.app:has(.field input:focus)) nav {
+    /* while typing in the input bar or the search bar (the keyboard is up), not in a popup */
+    :global(.app:has(.field input:focus)) nav,
+    :global(.app:has(.search input:focus)) nav {
       display: none;
     }
   }

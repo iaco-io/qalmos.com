@@ -283,6 +283,13 @@
     margin-bottom: var(--space-1);
   }
 
+  /* on a phone, while searching (the keyboard is up), the list gets the room: no day bar, no input bar */
+  @media (max-width: 767px) {
+    .app:has(:global(.search input:focus)) .bottom {
+      display: none;
+    }
+  }
+
   /* wide enough, an open entry's editor sits on the right: the app makes room for it */
   @media (min-width: 900px) {
     .app {
