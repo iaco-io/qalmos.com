@@ -112,6 +112,9 @@ test('search: pulled down, it finds titles from three letters, with . and .*', a
   await expect(titles).toHaveText(['call the bank'])
   await page.locator('.search input').fill('50%')
   await expect(titles).toHaveText(['save 50% more'])
+  await page.keyboard.press('Enter') // the keyboard's search key puts it away, the results stay
+  await expect(page.locator('.search input')).not.toBeFocused()
+  await expect(titles).toHaveText(['save 50% more'])
   await page.locator('.search input').fill('nothing like it')
   await expect(page.getByLabel('nothing found')).toBeVisible()
 

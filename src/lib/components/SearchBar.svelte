@@ -100,7 +100,10 @@
       autocomplete="off"
       placeholder="search"
       aria-label="search"
-      onkeydown={(event) => event.key === 'Escape' && close()}
+      onkeydown={(event) => {
+        if (event.key === 'Escape') close()
+        if (event.key === 'Enter') input?.blur() // the keyboard's search key: done typing, it goes away
+      }}
     />
     <!-- (pressing it keeps the field focused: the keyboard stays, and nothing shifts under the finger) -->
     <button
