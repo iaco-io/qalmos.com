@@ -84,21 +84,32 @@ const dayQuery = (oday: number) =>
       .orderBy('createdAt')
   )
 
-// open entries left on days before today (YYYYDDD), the latest first
+// what's typed, as a pattern: "." is any one character, ".*" any number of them, the rest is itself
+// (% and _ too, which sql would take as those: they're escaped, with a !)
+export const pattern = (text: string) => `%${text.replace(/[!%_]/g, '!$&').replace(/\.\*/g, '%').replace(/\./g, '_')}%`
+
 // entries whose title or notes hold the text (any list, any status), newest first, as many as asked
 const searchQuery = (text: string, limit: number) => {
-  const like = `%${text}%` as never // a pattern, not a title: the columns' own types don't fit it
+  const like = pattern(text)
   return query((db) =>
     db
       .selectFrom('agenda')
       .select(ENTRY)
       .where('isDeleted', 'is not', sqliteTrue)
-      .where((where) => where.or([where('title', 'like', like), where('description', 'like', like)]))
+      // sqlite's like(pattern, text, escape) is "text like pattern escape '!'"
+      .where((where) =>
+        where.or(
+          (['title', 'description'] as const).map((column) =>
+            where(where.fn('like', [where.val(like), column, where.val('!')]), '=', 1)
+          )
+        )
+      )
       .orderBy('createdAt', 'desc')
       .limit(limit)
   )
 }
 
+// open entries left on days before today (YYYYDDD), the latest first
 const overdueQuery = (today: number) =>
   query((db) =>
     db
