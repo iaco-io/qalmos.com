@@ -5,6 +5,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  workers: process.env.CI ? 4 : undefined, // github's machines have 4 cores
   forbidOnly: !!process.env.CI,
   // a failure fails fast: no second try, and short waits (the app answers in well under a second)
   retries: 0,
@@ -17,7 +18,8 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium', channel: 'chromium' } }, // the full one, not the headless shell
+    // on github, the google chrome already there (no download); here, playwright's full chromium
+    { name: 'chromium', use: { browserName: 'chromium', channel: process.env.CI ? 'chrome' : 'chromium' } },
     { name: 'webkit', use: { browserName: 'webkit' } },
     { name: 'firefox', use: { browserName: 'firefox' } }
   ],

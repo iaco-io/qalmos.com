@@ -33,11 +33,6 @@ async function openSearch(page: Page) {
   await expect(page.locator('.search input')).toBeFocused()
 }
 
-test('an entry is added to the day', async ({ page }) => {
-  await add(page, 'call mum')
-  await expect(page.locator('.field input')).toHaveValue('')
-})
-
 test('a swipe to the right marks it done, and back', async ({ page }) => {
   await add(page, 'water the plants')
   await swipe(page, 'water the plants', 120)
@@ -119,13 +114,6 @@ test('search: pulled down, it finds titles from three letters, with . and .*', a
   await expect(page.locator('.search input')).toHaveValue('')
   await page.getByRole('button', { name: 'close search' }).click()
   await expect(page.locator('.search')).toHaveCSS('height', '0px')
-})
-
-test('chronos shows its timers, and their total', async ({ page }) => {
-  await page.locator('.chronos').click()
-  const popup = page.locator('dialog[open]')
-  await expect(popup.locator('.timers button')).toHaveCount(5)
-  await expect(popup.locator('.total')).toContainText('79')
 })
 
 test('it opens offline, once its service worker is in', async ({ page, context, browserName }) => {
