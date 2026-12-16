@@ -1,47 +1,24 @@
-<script module lang="ts">
-  // set at build time (vite.config.ts): the deploy's number
-  declare const __VERSION__: string
-</script>
-
 <script lang="ts">
   import { RefreshCw } from '@lucide/svelte'
-  import { checkForUpdate } from '#lib/update.ts'
+  import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
 
   // a page still to come: its name, the app's version below, and a check for a newer one
   let { title }: { title: string } = $props()
-
-  const SAYS = {
-    checking: 'checking…',
-    ready: 'new version ready: close qalmos and open it again',
-    latest: 'this is the latest version',
-    offline: "couldn't check, try again online"
-  }
-  let status = $state<keyof typeof SAYS | null>(null)
-
-  // asks the server for a new version now; once downloaded, it takes over the next time qalmos opens
-  async function check() {
-    status = 'checking'
-    try {
-      status = await checkForUpdate()
-    } catch {
-      status = 'offline'
-    }
-  }
 </script>
 
 <div class="placeholder">
   <h1>{title}</h1>
-  <p class="version">v {__VERSION__}</p>
+  <p class="version">v {VERSION}</p>
   <button
     type="button"
     class="refresh"
-    class:spinning={status === 'checking'}
+    class:spinning={updates.status === 'checking'}
     aria-label="look for a new version"
     onclick={check}
   >
     <RefreshCw size={18} strokeWidth={1.75} />
   </button>
-  {#if status}<p class="status">{SAYS[status]}</p>{/if}
+  {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
 </div>
 
 <style>

@@ -1,5 +1,346 @@
 <script lang="ts">
-  import Placeholder from '#lib/components/Placeholder.svelte'
+  import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, RefreshCw, SlidersHorizontal, Star } from '@lucide/svelte'
+  import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
+  import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
+
+  // who, then a few body numbers (together, half the screen at most), then the notes filling the rest,
+  // with their notebooks in a column on the right (all made up for now)
+  let notebook = $state(0)
 </script>
 
-<Placeholder title="me" />
+<div class="me">
+  <div class="about">
+    <section class="banner">
+      <div class="photo" aria-hidden="true">{USER.initial}</div>
+      <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
+      <div class="line">
+        <h1>{USER.name}</h1>
+        <button type="button" class="icon" aria-label="settings">
+          <SlidersHorizontal size={22} strokeWidth={1.5} />
+        </button>
+        <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>
+      </div>
+      <div class="line">
+        <button type="button" class="icon" aria-label="not synced yet"><CloudOff size={22} strokeWidth={1.5} /></button>
+        <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
+        <button type="button" class="version" class:spinning={updates.status === 'checking'} onclick={check}>
+          v {VERSION}
+          <RefreshCw size={12} strokeWidth={2} aria-label="look for a new version" />
+        </button>
+      </div>
+    </section>
+    {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
+
+    <h2><ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata</h2>
+    <ul class="biodata">
+      {#each BIODATA as data (data.label)}
+        <li>
+          <span class="value number">
+            {data.value}{#if data.unit}<small>{data.unit}</small>{/if}
+          </span>
+          <span class="label">{data.label}</span>
+        </li>
+      {/each}
+    </ul>
+  </div>
+
+  <section class="notes">
+    <h2><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
+    <div class="shelf">
+      <ul class="grid">
+        {#each NOTES as note (note.title)}
+          <li class="note">
+            <strong>{note.title}</strong>
+            <p>{note.text}</p>
+          </li>
+        {/each}
+      </ul>
+      <ul class="notebooks" aria-label="notebooks">
+        {#each NOTEBOOKS as book, index (book.mark)}
+          <li>
+            <button
+              type="button"
+              style:--book={book.color}
+              aria-pressed={notebook === index}
+              onclick={() => (notebook = index)}
+            >
+              {book.mark}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<style>
+  /* the whole screen above the menu: the top half at most for who and biodata, the rest for notes */
+  .me {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    align-self: stretch;
+    width: min(100%, 44rem);
+    height: 100%;
+    min-height: 0;
+    margin: 0 auto;
+  }
+
+  /* on a big screen it stays about a phone's half: it doesn't grow with the screen */
+  .about {
+    flex: none;
+    max-height: min(50%, 28rem);
+    overflow-y: auto;
+  }
+
+  .banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  /* the buttons below the name line up with its start */
+  .line:last-child {
+    margin-left: -0.6rem;
+  }
+
+  .photo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    grid-row: span 2;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--mint), var(--accent));
+    color: var(--on-forest);
+    font-size: 2.25rem;
+  }
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.25rem;
+    font-weight: var(--weight-normal);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .version {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    margin-left: auto;
+    cursor: pointer;
+  }
+
+  .spinning :global(svg) {
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  .status {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .icon:active {
+    background: color-mix(in srgb, var(--text-muted) 15%, transparent);
+  }
+
+  /* pro: golden */
+  .pro {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: var(--space-1);
+    padding: 0.45rem 0.8rem;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--yellow) 85%, white), var(--yellow));
+    color: color-mix(in srgb, var(--yellow) 35%, black);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: var(--weight-normal);
+  }
+
+  .biodata {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .biodata li {
+    display: grid;
+    gap: 0.1rem;
+    padding: var(--space-2);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .value {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .value small {
+    margin-left: 0.15em;
+    color: var(--text-muted);
+    font-size: 0.65rem;
+  }
+
+  .label {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* the notes take the rest, and scroll there */
+  .notes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .notes h2 {
+    margin-top: 0;
+  }
+
+  .shelf {
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    min-height: 0;
+  }
+
+  .grid {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    align-content: start;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0 0 var(--space-3);
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .note {
+    padding: var(--space-3);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .note strong {
+    display: block;
+    overflow: hidden;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .note p {
+    display: -webkit-box;
+    margin: var(--space-1) 0 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
+  .notebooks {
+    display: grid;
+    flex: none;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .notebooks button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: none;
+    border-radius: 0.75rem 0 0 0.75rem;
+    background: color-mix(in srgb, var(--book) 18%, transparent);
+    color: color-mix(in srgb, var(--book) var(--ink), black);
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .notebooks button:focus-visible {
+    outline: none;
+  }
+
+  /* on a phone, they reach the screen's edge */
+  @media (max-width: 767px) {
+    .notebooks {
+      margin-right: calc(-1 * var(--space-3));
+    }
+  }
+</style>

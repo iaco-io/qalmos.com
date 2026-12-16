@@ -154,6 +154,7 @@
   .letter {
     position: relative;
     z-index: 2;
+    translate: 0 calc(0.15rem + 0.5px); /* lower: their ink a touch below the middle (measured) */
   }
 
   .number {

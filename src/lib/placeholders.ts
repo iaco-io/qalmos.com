@@ -25,3 +25,43 @@ export const TIMERS = [
 
 // an entry's reminder: so many minutes before, that as a share of the day, and how many more reminders
 export const REMINDER = { minutes: 15, share: 1, more: 2 }
+
+// the me page: who, a few body numbers, notes and their notebooks
+export const USER = { name: 'ann', initial: 'a' }
+
+export const BIODATA = [
+  { label: 'age', value: '36' },
+  { label: 'height', value: '1.78', unit: 'm' },
+  { label: 'weight', value: '72', unit: 'kg' },
+  { label: 'resting heart', value: '58', unit: 'bpm' },
+  { label: 'sleep', value: '7:40', unit: 'avg' },
+  { label: 'steps', value: '8.2k', unit: 'avg' },
+  { label: 'chronotype', value: '🌙 night' },
+  { label: 'water', value: '1.9', unit: 'l/day' }
+]
+
+export const NOTEBOOKS = [
+  { mark: '🌱', color: 'var(--green)' },
+  { mark: '📚', color: 'var(--blue)' },
+  { mark: 'NO', color: 'var(--red)' },
+  { mark: '🍳', color: 'var(--orange)' },
+  { mark: '✈️', color: 'var(--purple)' },
+  { mark: 'Q', color: 'var(--yellow)' }
+]
+
+export const NOTES = [
+  {
+    title: 'morning routine',
+    text: 'wake without the phone, water first, 10 min of breathing, then a slow walk around the block'
+  },
+  { title: 'books to read', text: 'the overstory, braiding sweetgrass, four thousand weeks, the comfort crisis' },
+  { title: 'norsk words', text: 'koselig: cosy. friluftsliv: open-air living. dugnad: doing a shared job together' },
+  {
+    title: 'tofu scramble',
+    text: 'firm tofu, turmeric, kala namak, nutritional yeast, spinach at the end, black pepper'
+  },
+  { title: 'lofoten trip', text: 'june or september, rent a car in svolvær, hike reinebringen early, ferry from bodø' },
+  { title: 'app ideas', text: 'chronos timers that start from an entry; biodata from health; notebooks like folders' },
+  { title: 'gift ideas', text: 'a plant, a handmade mug, a long walk and dinner, a good notebook' },
+  { title: 'gym plan', text: 'mon push, wed pull, fri legs, stretch after, sleep before anything else' }
+]
