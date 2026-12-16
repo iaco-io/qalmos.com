@@ -1,0 +1,72 @@
+import { describe, expect, test } from 'vitest'
+import { sqliteTrue } from '@evolu/common'
+import type { FolderId } from './data.svelte.ts'
+import { dayOf, listOf, pattern, startAt, startOn, timeOf } from './entries.ts'
+
+const day = new Date(2026, 11, 16)
+const folder = 'folder-1' as FolderId
+
+describe('starts', () => {
+  test('a whole day: its day, and no time', () => {
+    const start = startAt(day)
+    expect(start).toBe(2026350_0000_0000)
+    expect(dayOf({ start })).toEqual(day)
+    expect(timeOf({ start })).toBeNull()
+  })
+
+  test('a time: the fraction of its day', () => {
+    const start = startAt(day, 0.75)
+    expect(start).toBe(2026350_7500_0000)
+    expect(timeOf({ start })).toBe(0.75)
+  })
+
+  test('no day', () => {
+    expect(dayOf({ start: null })).toBeNull()
+    expect(timeOf({ start: null })).toBeNull()
+  })
+
+  test('moved to another day, it keeps its time and position', () => {
+    const start = startAt(day, 0.5) + 7
+    expect(startOn(new Date(2027, 0, 1), start)).toBe(2027001_5000_0007)
+    expect(startOn(day, null)).toBe(startAt(day)) // without a day: the whole day
+  })
+})
+
+describe('lists', () => {
+  const entry = { start: null, folder: null, archived: null, isDeleted: null }
+
+  test('the inbox: no day, no folder', () => {
+    expect(listOf(entry)).toBe('inbox')
+  })
+
+  test('only on a day: no list', () => {
+    expect(listOf({ ...entry, start: startAt(day) })).toBeNull()
+  })
+
+  test('its folder, with a day or without', () => {
+    expect(listOf({ ...entry, folder })).toBe(folder)
+    expect(listOf({ ...entry, folder, start: startAt(day) })).toBe(folder)
+  })
+
+  test('the archive, then the trash, come first', () => {
+    expect(listOf({ ...entry, folder, archived: 1 })).toBe('archive')
+    expect(listOf({ ...entry, folder, archived: 1, isDeleted: sqliteTrue })).toBe('trash')
+  })
+})
+
+describe('search patterns', () => {
+  test('the text is found anywhere', () => {
+    expect(pattern('call')).toBe('%call%')
+  })
+
+  test('"." is any one character, ".*" any number', () => {
+    expect(pattern('c.ll')).toBe('%c_ll%')
+    expect(pattern('call.*bank')).toBe('%call%bank%')
+  })
+
+  test("like's own wildcards, and the escape, are themselves", () => {
+    expect(pattern('50%')).toBe('%50!%%')
+    expect(pattern('a_b')).toBe('%a!_b%')
+    expect(pattern('wow!')).toBe('%wow!!%')
+  })
+})

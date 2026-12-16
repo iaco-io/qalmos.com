@@ -13,7 +13,10 @@
     "check": "svelte-kit sync && svelte-check",
     "native": "vite build && cap sync",
     "format": "prettier --write .",
-    "lint": "prettier --check ."
+    "lint": "prettier --check .",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=24"
@@ -35,6 +38,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.0",
+    "@playwright/test": "1.63.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -43,6 +47,7 @@
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "5.1.2"
   }
 }

@@ -40,3 +40,8 @@ export const weekdayShort = (day: number) =>
     .replace('.', '')
     .slice(0, 3)
     .toLowerCase()
+
+// numbers with leading zeros, and a time of day: 7 → "07", 125 minutes → "02:05", a day → "2026-12-16"
+export const pad = (value: number, digits = 2) => String(value).padStart(digits, '0')
+export const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
+export const isoDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`

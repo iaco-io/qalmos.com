@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths'
   import { goto } from '$app/navigation'
   import { hasData } from '#lib/data.svelte.ts'
+  import { keep, read } from '#lib/stored.ts'
 
   // the welcome only greets a fresh start; with data saved, go straight to the agenda
   let fresh = $state(false)
@@ -17,20 +18,10 @@
 
   // once begun, it's remembered: the next openings skip the welcome without waiting for the database
   const STARTED = 'qalmos-started'
-  const started = () => {
-    try {
-      return localStorage.getItem(STARTED) === '1'
-    } catch {
-      return false
-    }
-  }
+  const started = () => read(STARTED) === '1'
 
   const open = () => {
-    try {
-      localStorage.setItem(STARTED, '1')
-    } catch {
-      // not remembered: the welcome checks the database next time
-    }
+    keep(STARTED, '1') // if it can't be kept, the welcome checks the database next time
     goto(resolve('/agenda'), { replaceState: true })
   }
 

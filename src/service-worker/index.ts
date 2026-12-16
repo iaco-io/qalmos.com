@@ -49,5 +49,6 @@ async function respond(request: Request): Promise<Response> {
     return (await cache.match(SHELL)) ?? fetch(request)
   }
 
-  return (await cache.match(request)) ?? fetch(request)
+  // (whatever a server says the file varies by: a stored file is the file)
+  return (await cache.match(request, { ignoreVary: true })) ?? fetch(request)
 }

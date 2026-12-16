@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte'
 import { on } from 'svelte/events'
+import { listen, touchDrag } from './gestures.ts'
 
 const SLOP = 12 // px a finger may wander before a drag is decided
 const STEEP = 1.5 // a drag must be this many times more sideways than vertical
@@ -15,7 +16,7 @@ export class Carousel {
   moving = $state(false) // dragging or sliding
 
   #onChange: (direction: -1 | 1) => void
-  #start: { x: number; y: number; dragging: boolean } | null = null
+  #dropped = false // the current touch was handed to another gesture
 
   #canStart: (event: Event) => boolean
   #distance: number
@@ -34,30 +35,24 @@ export class Carousel {
   }
 
   attach = (element: HTMLElement) => {
-    const touchStart = (event: TouchEvent) => {
-      const { clientX: x, clientY: y } = event.touches[0]
-      this.#start = this.sliding || !this.#canStart(event) ? null : { x, y, dragging: false }
-    }
-
-    const touchMove = (event: TouchEvent) => {
-      const start = this.#start
-      if (!start) return
-      const dx = event.touches[0].clientX - start.x
-      const dy = event.touches[0].clientY - start.y
-      if (!start.dragging) {
-        if (Math.hypot(dx, dy) < SLOP) return
-        if (Math.abs(dx) < STEEP * Math.abs(dy)) return void (this.#start = null)
-        start.dragging = true
-        this.moving = true
-      }
-      this.offset = dx
-    }
-
-    const touchEnd = () => {
-      const dragged = this.#start?.dragging
-      this.#start = null
-      if (dragged) release()
-    }
+    // a finger, sideways: the panels follow it
+    const touches = touchDrag(
+      element,
+      {
+        start: (_touch, event) => {
+          this.#dropped = false
+          return !this.sliding && this.#canStart(event)
+        },
+        move: ({ dx }) => {
+          if (this.#dropped) return
+          this.moving = true
+          this.offset = dx
+        },
+        end: () => this.moving && !this.#dropped && release(),
+        cancel: () => this.moving && release()
+      },
+      { axis: 'x', slop: SLOP, steep: STEEP }
+    )
 
     // lets go of the panels: on to the neighbour past the distance, otherwise back
     const release = () => {
@@ -114,19 +109,12 @@ export class Carousel {
       }
     }
 
-    const off = [
-      on(document, 'wheel', wheel, { passive: false }),
-      on(element, 'touchstart', touchStart, { passive: true }),
-      on(element, 'touchmove', touchMove, { passive: true }),
-      on(element, 'touchend', touchEnd),
-      on(element, 'touchcancel', touchEnd)
-    ]
-    return () => off.forEach((remove) => remove())
+    return listen(touches, on(document, 'wheel', wheel, { passive: false }), () => clearTimeout(quiet))
   }
 
   // forget the current touch, so another gesture can take over
   cancel = () => {
-    this.#start = null
+    this.#dropped = true
   }
 
   // call from the track's transitionend

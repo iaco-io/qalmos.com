@@ -2,6 +2,7 @@
   import { on } from 'svelte/events'
   import { Search, X } from '@lucide/svelte'
   import { search } from '#lib/selected.svelte.ts'
+  import { listen, touchDrag } from '#lib/gestures.ts'
 
   // the search bar above the list: pulled down from the top of the list (a finger, or a trackpad), it
   // follows along and then settles, open or closed; slid back up while empty, it goes away
@@ -42,43 +43,31 @@
     const main = bar.closest('main')
     if (!main) return
     const atTop = () => main.scrollTop <= 0
-    let from: number | null = null
+    let from = 0 // where the pull starts: where the finger was as the list reached its top
     let wheeled = 0
     let timer: ReturnType<typeof setTimeout>
     const quiet = (then: () => void) => {
       clearTimeout(timer)
       timer = setTimeout(then, SETTLE)
     }
-    return [
-      on(main, 'touchstart', (event) => (from = event.touches.length === 1 ? event.touches[0].clientY : null), {
-        passive: true
-      }),
-      on(
+    return listen(
+      touchDrag(
         main,
-        'touchmove',
-        (event) => {
-          if (from === null) return
-          const y = event.touches[0].clientY
-          if (search.open) {
-            if (!search.text && y - from < -AWAY) {
-              close()
-              from = null
-            }
-          } else if (!atTop()) {
-            from = y // the pull counts from the moment the list reaches its top
-            pulled = 0
-          } else pulled = Math.max(0, (y - from) * PULL)
+        {
+          start: (touch) => void (from = touch.clientY),
+          move: ({ y, dy }) => {
+            if (search.open) {
+              if (!search.text && dy < -AWAY) close()
+            } else if (!atTop()) {
+              from = y
+              pulled = 0
+            } else pulled = Math.max(0, (y - from) * PULL)
+          },
+          end: settle,
+          cancel: () => (pulled = 0)
         },
-        { passive: true }
+        { axis: 'y' }
       ),
-      on(main, 'touchend', () => {
-        from = null
-        settle()
-      }),
-      on(main, 'touchcancel', () => {
-        from = null
-        pulled = 0
-      }),
       on(
         main,
         'wheel',
@@ -94,8 +83,9 @@
           }
         },
         { passive: true }
-      )
-    ].reduce((all, off) => () => (all(), off()))
+      ),
+      () => clearTimeout(timer)
+    )
   }
 </script>
 

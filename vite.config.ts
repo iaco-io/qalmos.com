@@ -1,6 +1,6 @@
 import adapter from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [
@@ -19,5 +19,9 @@ export default defineConfig({
   // evolu's sqlite (wasm) must not be pre-bundled by vite's dev server
   optimizeDeps: {
     exclude: ['@evolu/sqlite-wasm', 'kysely']
+  },
+  // unit tests: the plain logic, next to it (the app itself is tested in a browser, in e2e/)
+  test: {
+    include: ['src/**/*.test.ts']
   }
 })

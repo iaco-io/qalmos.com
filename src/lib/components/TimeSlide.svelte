@@ -10,6 +10,7 @@
 <script lang="ts">
   import { fade } from 'svelte/transition'
   import { X } from '@lucide/svelte'
+  import { hhmm, pad } from '#lib/dates.ts'
 
   let {
     fraction,
@@ -24,11 +25,9 @@
   const fill = (at: number) => `calc(${GRACE}px + ${at} * (100% - ${GRACE * 2}px))`
   const noon = (NOON - FIRST) / (LAST - FIRST)
 
-  const twoDigits = (value: number) => String(value).padStart(2, '0')
-
   const slot = $derived(slotAt(fraction))
-  const time = $derived(`${twoDigits(Math.floor(slot / 4))}:${twoDigits((slot % 4) * 15)}`)
-  const percent = $derived(twoDigits(Math.round((slot / SLOTS) * 100)))
+  const time = $derived(hhmm(slot * 15))
+  const percent = $derived(pad(Math.round((slot / SLOTS) * 100)))
 </script>
 
 <div class="overlay" transition:fade={{ duration: 150 }}>

@@ -1,4 +1,5 @@
 import { on } from 'svelte/events'
+import { listen } from './gestures.ts'
 
 export const HOLD = 350 // ms of pressing that count as a long press (everywhere in the app)
 const STILL = 10 // px the finger may drift: past that it's a slide or a scroll, not a long press
@@ -10,7 +11,7 @@ export function hold(onhold: () => void) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let held = false
     let start = { x: 0, y: 0 }
-    const off = [
+    return listen(
       on(element, 'pointerdown', (event) => {
         held = false
         start = { x: event.clientX, y: event.clientY }
@@ -26,11 +27,8 @@ export function hold(onhold: () => void) {
       on(element, 'pointerleave', () => clearTimeout(timer)),
       on(element, 'pointercancel', () => clearTimeout(timer)),
       on(element, 'contextmenu', (event) => event.preventDefault()),
-      on(element, 'click', (event) => held && event.stopImmediatePropagation(), { capture: true })
-    ]
-    return () => {
-      clearTimeout(timer)
-      off.forEach((stop) => stop())
-    }
+      on(element, 'click', (event) => held && event.stopImmediatePropagation(), { capture: true }),
+      () => clearTimeout(timer)
+    )
   }
 }

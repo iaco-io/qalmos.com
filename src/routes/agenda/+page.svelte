@@ -87,7 +87,7 @@
     <li class="overdue-row">
       <button
         type="button"
-        class="overdue"
+        class="pill overdue"
         class:on={view.overdue}
         aria-label={view.overdue ? 'back to today' : 'show overdue entries'}
         aria-pressed={view.overdue}
@@ -111,7 +111,7 @@
         <SearchX size={22} strokeWidth={1.5} aria-label="nothing found" />
       {:else if count('inbox') > 0}
         <!-- nothing here, but the inbox waits -->
-        <button type="button" class="to-inbox" aria-label="open the inbox" onclick={() => (view.list = 'inbox')}>
+        <button type="button" class="pill to-inbox" aria-label="open the inbox" onclick={() => (view.list = 'inbox')}>
           <Inbox size={18} strokeWidth={1.5} />{count('inbox')}
         </button>
       {:else}
@@ -121,7 +121,7 @@
   {/each}
   {#if more}
     <li class="more-row">
-      <button type="button" class="more" onclick={() => (limit += PAGE)}>
+      <button type="button" class="pill more" onclick={() => (limit += PAGE)}>
         <Search size={16} strokeWidth={1.75} /><Plus size={14} strokeWidth={2} />more results
       </button>
     </li>
@@ -196,32 +196,14 @@
   }
 
   .overdue {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: var(--space-2) var(--space-3);
-    border: none;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--purple) 14%, transparent);
-    color: color-mix(in srgb, var(--purple) var(--ink), black);
-    font: inherit;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
+    --pill: var(--purple);
   }
 
-  .overdue:active {
-    background: color-mix(in srgb, var(--purple) 24%, transparent);
-  }
-
-  .overdue.on {
+  /* shown: the button turns solid */
+  .overdue.on,
+  .overdue.on:hover {
     background: color-mix(in srgb, var(--purple) var(--ink), black);
     color: var(--surface);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .overdue:not(.on):hover {
-      background: color-mix(in srgb, var(--purple) 24%, transparent);
-    }
   }
 
   /* a search found more than shown: the next ones */
@@ -231,21 +213,10 @@
   }
 
   .more {
-    display: flex;
-    align-items: center;
+    --pill: var(--text-muted);
     gap: 0.25rem;
-    padding: var(--space-2) var(--space-3);
-    border: none;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
     color: var(--text-muted);
-    font: inherit;
     font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  .more:active {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   .empty {
@@ -260,27 +231,7 @@
   }
 
   .to-inbox {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: var(--space-2) var(--space-3);
-    border: none;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--blue) 14%, transparent);
-    color: color-mix(in srgb, var(--blue) var(--ink), black);
-    font: inherit;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-  }
-
-  .to-inbox:active {
-    background: color-mix(in srgb, var(--blue) 24%, transparent);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .to-inbox:hover {
-      background: color-mix(in srgb, var(--blue) 24%, transparent);
-    }
+    --pill: var(--blue);
   }
 
   .calm {

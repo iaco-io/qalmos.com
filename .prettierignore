@@ -6,3 +6,5 @@ android/
 ios/
 static/
 src/lib/fonts/
+test-results
+playwright-report

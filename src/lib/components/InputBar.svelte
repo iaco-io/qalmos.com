@@ -3,7 +3,6 @@
     ArrowUp,
     AudioLines,
     AudioLinesX,
-    CircleFadingPlus,
     CalendarDays,
     Clock,
     ClockFading,
@@ -11,59 +10,26 @@
     CloudOff,
     Inbox,
     Plus,
-    RotateCwFadingClock,
     Undo,
     Undo2
   } from '@lucide/svelte'
-  import Ask from './Ask.svelte'
+  import Chronos from './Chronos.svelte'
+  import { keep, read } from '#lib/stored.ts'
   import TimeSlide, { SLOTS, slotAt } from './TimeSlide.svelte'
   import { add, count, TITLE, type List } from '#lib/data.svelte.ts'
   import { day, view } from '#lib/selected.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
   import { HOLD } from '#lib/hold.ts'
-  import { canDictate, dictate, type Dictation } from '#lib/speech.ts'
+  import { Dictation } from '#lib/dictation.svelte.ts'
 
   // what's being typed is kept on the device until it's saved: closing the app or changing pages loses nothing
   const DRAFT = 'qalmos-draft'
-  const stored = () => {
-    try {
-      return localStorage.getItem(DRAFT) ?? ''
-    } catch {
-      return ''
-    }
-  }
-  let title = $state(stored())
+  let title = $state(read(DRAFT) ?? '')
 
-  // chronos: its timers (placeholders for now), and its popup
-  const TIMERS = [
-    { name: '💪 gym', minutes: 64 },
-    { name: '🐢 qalmos', minutes: 208 },
-    { name: '👨‍💻 T', minutes: 409 },
-    { name: '😴 sleep', minutes: 462 },
-    { name: '🧘‍♂️ meditation', minutes: 20 }
-  ]
-  const clock = (minutes: number) =>
-    `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
-  const share = (minutes: number) => Math.round((minutes / 1440) * 100) // of the day, in %
-  // in rows of three at most, as even as can be, the fuller ones first (4: 2 + 2, 7: 3 + 2 + 2)
-  const ROW = 3
-  function inRows<T>(items: T[]) {
-    const count = Math.ceil(items.length / ROW)
-    let from = 0
-    return Array.from({ length: count }, (_, row) =>
-      items.slice(from, (from += Math.floor(items.length / count) + (row < items.length % count ? 1 : 0)))
-    )
-  }
-  const rows = inRows(TIMERS)
-  const total = TIMERS.reduce((sum, timer) => sum + share(timer.minutes), 0)
+  // chronos' popup: its timers
   let timing = $state(false)
   $effect(() => {
-    try {
-      if (title) localStorage.setItem(DRAFT, title)
-      else localStorage.removeItem(DRAFT)
-    } catch {
-      // not kept: the draft lives only while the app is open
-    }
+    keep(DRAFT, title || null)
   })
   let input: HTMLInputElement
   let viewWidth = $state(0)
@@ -77,48 +43,19 @@
   let slid = false
   let cancelCircle = $state<HTMLElement>()
 
-  let speechReady = $state(false)
-  let recognition = $state<Dictation | null>(null)
-  let speechStatus = $state<{ lang: string; local: boolean } | null>(null)
-  let speechHint = $state('')
+  // dictation: the words go into the field (and the keyboard stays, if it was open)
+  const dictation = new Dictation()
+  $effect(() => dictation.check())
   let keepKeyboard = false
 
-  $effect(() => {
-    if (!speechHint) return
-    const timer = setTimeout(() => (speechHint = ''), 5000)
-    return () => clearTimeout(timer)
-  })
-
   function stayFocused() {
-    if (recognition && keepKeyboard) input.focus()
+    if (dictation.listening && keepKeyboard) input.focus()
   }
 
-  $effect(() => {
-    canDictate().then((ready) => (speechReady = ready))
-  })
-
-  async function toggleDictation(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+  function toggleDictation(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
     droplet(event.currentTarget)
-    if (recognition) {
-      recognition.stop()
-      recognition = null
-      speechStatus = null
-      return
-    }
-
-    speechHint = ''
-    keepKeyboard = document.activeElement === input
-    const before = title.trim() ? `${title.trim()} ` : ''
-    recognition = await dictate(
-      (text) => (title = before + text),
-      (error) => {
-        recognition = null
-        speechStatus = null
-        if (error === 'no-language') speechReady = false
-        if (error === 'try again') speechHint = 'try again'
-      },
-      (lang, local) => (speechStatus = { lang, local })
-    )
+    if (!dictation.listening) keepKeyboard = document.activeElement === input
+    dictation.toggle(title, (text) => (title = text))
   }
 
   const fraction = $derived(
@@ -237,7 +174,7 @@
       enterkeyhint="send"
     />
 
-    {#if hasText && !recognition}
+    {#if hasText && !dictation.listening}
       <button
         type="submit"
         class="action send"
@@ -251,13 +188,13 @@
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
         {#if !view.list}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
       </button>
-    {:else if speechReady}
+    {:else if dictation.ready}
       <button
         type="button"
         class="action"
-        class:listening={recognition}
-        aria-label={recognition ? 'stop dictation' : 'start dictation'}
-        aria-pressed={recognition !== null}
+        class:listening={dictation.listening}
+        aria-label={dictation.listening ? 'stop dictation' : 'start dictation'}
+        aria-pressed={dictation.listening}
         onclick={toggleDictation}
       >
         <AudioLines size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -280,49 +217,20 @@
       <span class="number">00:00</span>
     </button>
   {/if}
-  <Ask open={timing} onclose={() => (timing = false)}>
-    <div class="timers">
-      {#each rows as row, index (index)}
-        <ul>
-          {#each row as timer (timer.name)}
-            <li>
-              <button type="button">
-                <span class="name">{timer.name}</span>
-                <span class="number">
-                  {share(timer.minutes)}<span class="unit">%</span>
-                  <span class="dot">•</span>
-                  {clock(timer.minutes)}
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/each}
-    </div>
-    <div class="answers">
-      <button type="button" class="no" aria-label="back" onclick={() => (timing = false)}><Undo2 size={20} /></button>
-      <!-- a new timer (nothing behind it yet) -->
-      <!-- all the timers together, as a share of the day -->
-      <span class="total" aria-label="all together, {total}%">
-        <RotateCwFadingClock size={16} strokeWidth={1.5} aria-hidden="true" />
-        <span class="number">{total}<span class="unit">%</span></span>
-      </span>
-      <button type="button" class="new-timer" aria-label="new timer"><CircleFadingPlus size={20} /></button>
-    </div>
-  </Ask>
-  {#if speechStatus}
+  <Chronos bind:open={timing} />
+  {#if dictation.status}
     <p class="speech-status">
-      {speechStatus.lang}
-      {#if speechStatus.local}
+      {dictation.status.lang}
+      {#if dictation.status.local}
         <CloudOff size={12} strokeWidth={1.5} aria-hidden="true" /> only local processing…
       {:else}
         <Cloud size={12} strokeWidth={1.5} aria-hidden="true" /> cloud processing…
       {/if}
     </p>
-  {:else if speechHint}
+  {:else if dictation.hint}
     <p class="speech-status">
       <AudioLinesX size={12} strokeWidth={1.5} aria-hidden="true" />
-      {speechHint}
+      {dictation.hint}
     </p>
   {/if}
 </form>
@@ -334,95 +242,6 @@
 {/if}
 
 <style>
-  /* chronos' popup: the same narrow margin all around, so its timers get the width */
-  :global(dialog:has(.timers)) {
-    width: 24rem; /* room for three timers a row */
-    max-width: calc(100% - var(--space-3)); /* nearer the screen's edges than the browser's own limit */
-    padding: var(--space-2);
-  }
-
-  /* a new timer: a light green */
-  .answers .new-timer {
-    background: color-mix(in srgb, var(--green) 18%, var(--surface));
-    color: color-mix(in srgb, var(--green) var(--ink), black);
-  }
-
-  /* the timers' total, in the popup's bottom right corner */
-  .total {
-    position: absolute;
-    right: var(--space-3);
-    bottom: var(--space-3);
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-  }
-
-  /* chronos' timers: a name, then its time and share of the day */
-  .timers {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr); /* rows no wider than the popup */
-    gap: var(--space-1);
-    margin: 0 0 var(--space-2);
-  }
-
-  /* a row's timers share its whole width */
-  .timers ul {
-    display: flex;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .timers li {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  /* a name too long for its timer ends in "…" */
-  .timers .name {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .timers button {
-    display: grid;
-    width: 100%;
-    justify-items: center;
-    padding: var(--space-2) var(--space-3);
-    line-height: 1.4;
-    border: none;
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
-    color: var(--text);
-    font: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .timers button:active {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
-  }
-
-  /* a percent sign, smaller than its number */
-  .unit {
-    font-size: 0.7em;
-  }
-
-  /* the second line, its share and time: a bit grey */
-  .timers .number {
-    color: var(--text-muted);
-  }
-
-  .timers .dot {
-    color: var(--text-muted);
-    font-size: 0.6em;
-    vertical-align: 0.15em;
-  }
-
   form {
     position: relative;
     grid-area: input;

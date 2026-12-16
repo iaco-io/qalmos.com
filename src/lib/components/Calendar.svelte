@@ -1,5 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events'
+  import { listen } from '#lib/gestures.ts'
   import { droplet } from '#lib/droplet.ts'
   import { HOLD } from '#lib/hold.ts'
   import { FIRST_DAY, CARE_DAYS, locale, sameDay, weekdayLetter, weekdayShort, weekIndex } from '#lib/dates.ts'
@@ -143,16 +144,13 @@
       loupe = null
     }
 
-    const off = [
+    return listen(
       on(element, 'touchstart', touchStart, { passive: true }),
       on(element, 'touchmove', touchMove, { passive: true }),
       on(element, 'touchend', touchEnd),
-      on(element, 'touchcancel', touchEnd)
-    ]
-    return () => {
-      clearTimeout(timer)
-      off.forEach((remove) => remove())
-    }
+      on(element, 'touchcancel', touchEnd),
+      () => clearTimeout(timer)
+    )
   }
 </script>
 

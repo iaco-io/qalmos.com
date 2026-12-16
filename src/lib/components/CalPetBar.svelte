@@ -7,21 +7,17 @@
   import Nutrition from './Nutrition.svelte'
   import { droplet } from '#lib/droplet.ts'
   import { day, shiftMonth } from '#lib/selected.svelte.ts'
-  import { dayOfYear } from '#lib/dates.ts'
+  import { dayOfYear, pad } from '#lib/dates.ts'
+  import { EXERCISE, NUTRIENTS, SLEEP } from '#lib/placeholders.ts'
 
   // day of the year of the selected day, always 3 digits: 001 … 366
-  const ordinal = $derived(String(dayOfYear(day.selected)).padStart(3, '0'))
+  const ordinal = $derived(pad(dayOfYear(day.selected), 3))
 
-  // placeholders until there is real data
-  const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)]
-
-  // sleep as a share of the day: 29–38% (7–9 hours) is healthy, otherwise a warning (half of the time)
-  const sleep = Math.random() < 0.5 ? TriangleAlert : 29 + Math.floor(Math.random() * 10)
-  // exercise: none, coming up, done (a share of the day, 1–9%), or a warning
-  const exercise = pick([Minus, ClockArrowRight, 1 + Math.floor(Math.random() * 9), TriangleAlert])
-
-  // nutrition: fiber, carbs, protein, fat, each 0 (none yet), 1 (low), 2 (fair) or 3 (good)
-  const nutrients = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4))
+  // sleep, nutrition and exercise (made up for now): a share of the day, or an icon for the rest
+  const ICONS = { warning: TriangleAlert, none: Minus, soon: ClockArrowRight }
+  const sleep = typeof SLEEP === 'number' ? SLEEP : ICONS[SLEEP]
+  const exercise = typeof EXERCISE === 'number' ? EXERCISE : ICONS[EXERCISE]
+  const nutrients = NUTRIENTS
 
   const actions = [
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },

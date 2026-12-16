@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { addDays, sameDay } from '#lib/dates.ts'
+  import { addDays, hhmm, sameDay } from '#lib/dates.ts'
   import { dayOf, type Entry } from '#lib/data.svelte.ts'
   import { day } from '#lib/selected.svelte.ts'
 
@@ -17,6 +17,7 @@
 
 <script lang="ts">
   import { on } from 'svelte/events'
+  import { listen } from '#lib/gestures.ts'
   import { hold } from '#lib/hold.ts'
   import {
     Archive,
@@ -55,9 +56,7 @@
   function time() {
     const fraction = timeOf(entry)
     if (fraction === null) return ''
-    const minutes = Math.round(fraction * 1440)
-    const two = (n: number) => String(n).padStart(2, '0')
-    return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`
+    return hhmm(Math.round(fraction * 1440))
   }
 
   // its day, short ("10 dec"; with the year when it's another one)
@@ -104,7 +103,7 @@
         swipe = null
       }
 
-      const off = [
+      return listen(
         // a plain tap on the entry (not on its buttons) opens its screen
         on(element, 'click', (event) => {
           if (handled) return void (handled = false)
@@ -156,12 +155,9 @@
             swipe = { dx: start!.left ? Math.min(dx, 0) : Math.max(dx, 0) }
           },
           { passive: false }
-        )
-      ]
-      return () => {
-        clearTimeout(quiet)
-        off.forEach((stop) => stop())
-      }
+        ),
+        () => clearTimeout(quiet)
+      )
     }
   }
 

@@ -12,6 +12,7 @@
   import { day, shiftDay, keepToday, view } from '#lib/selected.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
+  import { listen } from '#lib/gestures.ts'
   import { Carousel } from '#lib/carousel.svelte.ts'
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
@@ -40,8 +41,7 @@
       offset = viewport.offsetTop
     }
 
-    const off = [on(viewport, 'resize', fit), on(viewport, 'scroll', fit)]
-    return () => off.forEach((remove) => remove())
+    return listen(on(viewport, 'resize', fit), on(viewport, 'scroll', fit))
   })
 
   // some iPhone browsers move the focus on mousedown, others on pointerdown: both are held
@@ -76,13 +76,12 @@
 
     const touchEnd = () => (start = null)
 
-    const off = [
+    return listen(
       on(document, 'touchstart', touchStart, { passive: true }),
       on(document, 'touchmove', touchMove, { passive: false }),
       on(document, 'touchend', touchEnd),
       on(document, 'touchcancel', touchEnd)
-    ]
-    return () => off.forEach((remove) => remove())
+    )
   })
 
   // on agenda, sliding main sideways drags the day with the finger, but only from empty space:

@@ -200,3 +200,28 @@ textarea,
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* a soft pill button in a colour (--pill): a count to open, a way somewhere */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pill) 14%, transparent);
+  color: color-mix(in srgb, var(--pill) var(--ink), black);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pill:active {
+  background: color-mix(in srgb, var(--pill) 24%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover {
+    background: color-mix(in srgb, var(--pill) 24%, transparent);
+  }
+}

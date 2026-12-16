@@ -18,21 +18,19 @@
 
 <script lang="ts">
   import { on } from 'svelte/events'
+  import { listen, touchDrag } from '#lib/gestures.ts'
+  import { growing } from '#lib/textarea.ts'
   import EntryPopups from './EntryPopups.svelte'
+  import EntryTools, { ROOM } from './EntryTools.svelte'
   import BrowserPick from './BrowserPick.svelte'
-  import { dayOfYear } from '#lib/dates.ts'
   import type { Question } from './EntryRow.svelte'
   import {
     Archive,
-    BellRing,
-    CalendarClock,
     CircleFadingPlay,
     Check,
-    Ellipsis,
     ChevronLeft,
     FolderInput,
     Inbox,
-    Italic,
     Maximize2,
     Minimize2,
     Square,
@@ -40,7 +38,6 @@
     X
   } from '@lucide/svelte'
   import {
-    dayOf,
     describe,
     DESCRIPTION,
     entryDetails,
@@ -48,7 +45,6 @@
     listOf,
     rename,
     setStatus,
-    timeOf,
     TITLE,
     type Status
   } from '#lib/data.svelte.ts'
@@ -108,77 +104,13 @@
   let asking = $state<{ what: Question; entry?: Entry } | null>(null)
   const movable = $derived(saved !== undefined && (listOf(saved) === 'inbox' || saved.folder !== null))
 
-  // while typing a long title, scrolls it just enough that the cursor's line shows clear of the fades at its ends
-  // (a hidden copy of the text, cut at the cursor, tells how far down it is)
-  function showCaret(field: HTMLTextAreaElement) {
-    const style = getComputedStyle(field)
-    const copy = document.createElement('div')
-    for (const property of [
-      'fontFamily',
-      'fontSize',
-      'fontWeight',
-      'fontVariationSettings',
-      'lineHeight',
-      'letterSpacing',
-      'paddingTop',
-      'paddingLeft',
-      'paddingRight'
-    ] as const)
-      copy.style[property] = style[property]
-    Object.assign(copy.style, {
-      position: 'absolute',
-      boxSizing: 'border-box',
-      visibility: 'hidden',
-      width: `${field.clientWidth}px`,
-      whiteSpace: 'pre-wrap',
-      overflowWrap: 'break-word'
-    })
-    copy.textContent = field.value.slice(0, field.selectionStart)
-    const marker = document.createElement('span')
-    marker.textContent = '\u200b'
-    copy.append(marker)
-    document.body.append(copy)
-    const top = marker.offsetTop
-    const line = marker.offsetHeight
-    copy.remove()
-    const above = field.scrollTop + parseFloat(style.paddingTop)
-    const below = field.scrollTop + field.clientHeight - parseFloat(style.paddingBottom)
-    if (top >= above && top + line <= below) return
-    field.scrollTop += top < above ? top - above : top + line - below
-  }
-
-  // its day and time, for the bar at the bottom: 2026-12-13 (347), its day of the year, and 14:30 (60.4%), the
-  // share of the day
-  const two = (n: number) => String(n).padStart(2, '0')
-  const when = $derived.by(() => {
-    if (!saved) return null
-    const on = dayOf(saved)
-    if (!on) return { day: '?', ordinal: '', time: '', share: '' } // no day yet
-    const fraction = timeOf(saved)
-    const minutes = fraction === null ? null : Math.round(fraction * 1440)
-    return {
-      day: `${on.getFullYear()}-${two(on.getMonth() + 1)}-${two(on.getDate())}`,
-      ordinal: String(dayOfYear(on)).padStart(3, '0'), // its day of the year, 001 … 366
-      time: minutes === null ? '' : `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`, // all day: one line
-      share: fraction === null ? '' : (fraction * 100).toFixed(1)
-    }
-  })
-  const TOOLS = 64 // px: the bar's height and its gap to the bottom, kept clear under the notes
-
   // open → done → canceled → open
   const NEXT: Record<Status, Status> = { open: 'done', done: 'canceled', canceled: 'open' }
 
-  // the title grows with its lines, up to 3 (then it scrolls)
+  // the title grows with its lines (up to 3, then it scrolls); while open, it's the one focused on opening
   function grow(field: HTMLTextAreaElement) {
     titleField = field
-    const fit = () => {
-      field.style.height = 'auto'
-      field.style.height = `${field.scrollHeight}px`
-      // past 3 lines it scrolls: the line being typed stays clear of the fades
-      requestAnimationFrame(() => showCaret(field))
-    }
-    fit()
-    const off = on(field, 'input', fit)
+    const off = growing(field)
     return () => {
       off()
       if (titleField === field) titleField = undefined
@@ -196,7 +128,7 @@
 
   function edgeSwipe(element: HTMLElement) {
     let start: { x: number; time: number } | null = null
-    return [
+    return listen(
       // a tap on empty space goes to the description
       on(element, 'click', (event) => event.target === element && notes?.focusEnd()),
       on(element, 'pointerdown', (event) => {
@@ -223,49 +155,29 @@
         dragging = false
         dx = 0
       })
-    ].reduce((all, off) => () => (all(), off()))
+    )
   }
 
   // a slide down, from the middle to the bottom (near the keyboard), puts the keyboard away
+  // (not while selecting text, in the title or in the notes: the system then takes the touch over)
   const DOWN = 80 // px, at least
-  function keyboardAway(element: HTMLElement) {
-    let from: { x: number; y: number } | null = null
-    return [
-      on(
-        element,
-        'touchstart',
-        (event) => {
-          const touch = event.touches[0]
-          from = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
-        },
-        { passive: true }
-      ),
-      on(element, 'touchend', (event) => {
-        if (!from) return
-        const touch = event.changedTouches[0]
-        const down = touch.clientY - from.y
-        const bottom = visualViewport?.height ?? innerHeight
-        const typing = document.activeElement
-        // not while selecting text (in the title, or in the notes)
-        const selecting =
-          typing instanceof HTMLTextAreaElement
-            ? typing.selectionStart !== typing.selectionEnd
-            : getSelection()?.isCollapsed === false
-        if (
-          !selecting &&
-          typing instanceof HTMLElement &&
-          element.contains(typing) &&
-          down > DOWN &&
-          down > 2 * Math.abs(touch.clientX - from.x) &&
-          touch.clientY > bottom * 0.75
-        )
-          typing.blur()
-        from = null
-      }),
-      // the system took the touch over (like dragging a selection's handles)
-      on(element, 'touchcancel', () => (from = null))
-    ].reduce((all, off) => () => (all(), off()))
-  }
+  const keyboardAway = (element: HTMLElement) =>
+    touchDrag(
+      element,
+      {
+        end: ({ y, dy }) => {
+          const typing = document.activeElement
+          const bottom = visualViewport?.height ?? innerHeight
+          const selecting =
+            typing instanceof HTMLTextAreaElement
+              ? typing.selectionStart !== typing.selectionEnd
+              : getSelection()?.isCollapsed === false
+          if (typing instanceof HTMLElement && element.contains(typing) && !selecting && dy > DOWN && y > bottom * 0.75)
+            typing.blur()
+        }
+      },
+      { axis: 'y', steep: 2 }
+    )
 
   function leave() {
     saveNow()
@@ -367,7 +279,7 @@
     {#await editor then { default: NotesEditor }}
       <NotesEditor
         bind:this={notes}
-        room={TOOLS}
+        room={ROOM}
         value={description}
         maxlength={DESCRIPTION}
         placeholder="..."
@@ -379,38 +291,7 @@
     {/await}
   {/if}
 
-  <!-- a glass bar floating over the bottom of the notes (its buttons do nothing yet) -->
-  {#if when}
-    <!-- tapping it leaves the focus and cursor where they are -->
-    <div class="tools" role="toolbar" tabindex="-1" onmousedown={(event) => event.preventDefault()}>
-      <button type="button" class="tool" aria-label="day and time">
-        <CalendarClock size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span class="when">
-          <span>
-            {when.day}{#if when.ordinal}<small>({when.ordinal})</small>{/if}
-          </span>
-          {#if when.time}<span>
-              {when.time}{#if when.share}<small>({when.share}<span class="unit">%</span>)</small>{/if}
-            </span>{/if}
-        </span>
-      </button>
-      <!-- a reminder, so long before: in minutes, and as a share of the day (placeholder numbers for now) -->
-      <button type="button" class="tool" aria-label="reminder">
-        <BellRing size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span class="when">
-          <span>15 min</span>
-          <span>1<span class="unit">%</span><small>(2+)</small></span>
-        </span>
-      </button>
-      <!-- placeholders for now: text styles, and more -->
-      <button type="button" class="tool icon-only" aria-label="text style">
-        <Italic size={20} strokeWidth={1.5} aria-hidden="true" />
-      </button>
-      <button type="button" class="tool icon-only more" aria-label="more">
-        <Ellipsis size={20} strokeWidth={1.5} aria-hidden="true" />
-      </button>
-    </div>
-  {/if}
+  {#if saved}<EntryTools entry={saved} />{/if}
 </section>
 
 <EntryPopups bind:asking entries={[]} />
@@ -577,73 +458,6 @@
     .screen:not(.full) .back :global(.close) {
       display: block;
     }
-  }
-
-  /* floating over the notes' end, on glass */
-  .tools {
-    position: absolute;
-    right: calc(env(safe-area-inset-right) + var(--space-3));
-    bottom: var(--inset);
-    left: calc(env(safe-area-inset-left) + var(--space-3));
-    display: flex;
-    gap: var(--space-1);
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: var(--space-1);
-    border: 1px solid var(--field-border);
-    border-radius: 1.25rem;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-  }
-
-  .tool {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.4rem;
-    padding: var(--space-1) 0.4rem;
-    border: none;
-    border-radius: 1rem;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .icon-only {
-    justify-content: center;
-    min-width: 2.5rem;
-  }
-
-  /* "more" at the far end */
-  .more {
-    margin-left: auto;
-  }
-
-  .tool:active {
-    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
-  }
-
-  .when {
-    display: grid;
-    white-space: nowrap; /* each line stays one line */
-    color: var(--text);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-  }
-
-  /* a percent sign, smaller than its number */
-  .unit {
-    font-size: 0.7em;
-  }
-
-  .when small {
-    margin-left: 0.3em;
-    color: var(--text-muted);
-    font-size: 0.75rem;
   }
 
   /* the list it's in, quietly in its colour */

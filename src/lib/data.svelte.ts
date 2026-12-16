@@ -16,7 +16,9 @@ import {
   Int
 } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
-import { dayFraction, fromOrdinal, ordinal } from './dates.ts'
+import { dayFraction, ordinal } from './dates.ts'
+import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
+export { dayOf, listOf, timeOf } from './entries.ts'
 
 // the data, kept on this device in an encrypted sqlite database (evolu).
 // the app talks only to this module, so the engine can be swapped later.
@@ -55,17 +57,13 @@ const query = createQueryBuilder(Schema)
 // what a list shows of each entry
 const ENTRY = ['id', 'title', 'start', 'end', 'status', 'archived', 'folder'] as const
 
+// entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
+type Db = Parameters<Parameters<typeof query>[0]>[0]
+const active = (db: Db) =>
+  db.selectFrom('agenda').select(ENTRY).where('isDeleted', 'is not', sqliteTrue).where('archived', 'is', null)
+
 // entries with no day and no folder
-const inboxQuery = query((db) =>
-  db
-    .selectFrom('agenda')
-    .select(ENTRY)
-    .where('isDeleted', 'is not', sqliteTrue)
-    .where('archived', 'is', null)
-    .where('start', 'is', null)
-    .where('folder', 'is', null)
-    .orderBy('createdAt')
-)
+const inboxQuery = query((db) => active(db).where('start', 'is', null).where('folder', 'is', null).orderBy('createdAt'))
 
 export type Entry = typeof inboxQuery.Row
 export type Status = NonNullable<Entry['status']>
@@ -73,20 +71,12 @@ export type Status = NonNullable<Entry['status']>
 // entries starting on a day (YYYYDDD), in order of time and position
 const dayQuery = (oday: number) =>
   query((db) =>
-    db
-      .selectFrom('agenda')
-      .select(ENTRY)
-      .where('isDeleted', 'is not', sqliteTrue)
-      .where('archived', 'is', null)
-      .where('start', '>=', NonNegativeInt.orThrow(oday * 100_000_000))
-      .where('start', '<', NonNegativeInt.orThrow((oday + 1) * 100_000_000))
+    active(db)
+      .where('start', '>=', NonNegativeInt.orThrow(oday * DAY))
+      .where('start', '<', NonNegativeInt.orThrow((oday + 1) * DAY))
       .orderBy('start')
       .orderBy('createdAt')
   )
-
-// what's typed, as a pattern: "." is any one character, ".*" any number of them, the rest is itself
-// (% and _ too, which sql would take as those: they're escaped, with a !)
-export const pattern = (text: string) => `%${text.replace(/[!%_]/g, '!$&').replace(/\.\*/g, '%').replace(/\./g, '_')}%`
 
 // entries whose title or notes hold the text (any list, any status), newest first, as many as asked
 const searchQuery = (text: string, limit: number) => {
@@ -112,14 +102,10 @@ const searchQuery = (text: string, limit: number) => {
 // open entries left on days before today (YYYYDDD), the latest first
 const overdueQuery = (today: number) =>
   query((db) =>
-    db
-      .selectFrom('agenda')
-      .select(ENTRY)
-      .where('isDeleted', 'is not', sqliteTrue)
-      .where('archived', 'is', null)
+    active(db)
       .where('status', '=', 'open')
       .where('start', 'is not', null)
-      .where('start', '<', NonNegativeInt.orThrow(today * 100_000_000))
+      .where('start', '<', NonNegativeInt.orThrow(today * DAY))
       .orderBy('start', 'desc')
       .orderBy('createdAt', 'desc')
   )
@@ -135,16 +121,7 @@ const entryQuery = (id: AgendaId) =>
 
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
-  query((db) =>
-    db
-      .selectFrom('agenda')
-      .select(ENTRY)
-      .where('isDeleted', 'is not', sqliteTrue)
-      .where('archived', 'is', null)
-      .where('folder', '=', folder)
-      .orderBy('order')
-      .orderBy('createdAt')
-  )
+  query((db) => active(db).where('folder', '=', folder).orderBy('order').orderBy('createdAt'))
 
 // deleted entries, newest first
 const trashQuery = query((db) =>
@@ -321,18 +298,6 @@ export const folders = () => live<Folder>(() => foldersQuery)
 export const entryDetails = (id: () => AgendaId) =>
   live<Entry & { description: string | null; isDeleted: unknown }>(() => entryQuery(id()))
 
-// the list an entry is in: the trash, the archive, its folder, or the inbox (none: it's only on a day)
-export function listOf(entry: {
-  start: number | null
-  folder: FolderId | null
-  archived: number | null
-  isDeleted: unknown
-}): List | null {
-  if (entry.isDeleted === sqliteTrue) return 'trash'
-  if (entry.archived !== null) return 'archive'
-  return entry.folder ?? (entry.start === null ? 'inbox' : null)
-}
-
 // the lists in the folder bar's order, for sliding from one to the next (around the ends)
 export function listOrder() {
   const all = folders()
@@ -341,15 +306,6 @@ export function listOrder() {
     const index = Math.max(lists.indexOf(list), 0)
     return lists[(index + delta + lists.length * 2) % lists.length]
   }
-}
-
-// an entry's start (YYYYDDDTTTTPPPP) in parts: its day, and its time as the fraction of the day
-// (null for the whole day, TTTT 0000)
-export const dayOf = (entry: Entry) =>
-  entry.start === null ? null : fromOrdinal(Math.floor(entry.start / 100_000_000))
-export function timeOf(entry: Entry) {
-  const tttt = entry.start === null ? 0 : Math.floor(entry.start / 10_000) % 10_000
-  return tttt === 0 ? null : tttt / 10_000
 }
 
 export const TITLE = 1000 // characters in an entry's title
@@ -363,7 +319,7 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
   if (!valid.ok) return false
   const db = await evolu
   // on a day: at that time (entries at the same time stay in the order they were added)
-  const start = on ? (ordinal(on) * 10_000 + Math.round(time * 10_000)) * 10_000 : null
+  const start = on ? startAt(on, time) : null
   // in a list: the folder, the archive or the trash shown (the inbox needs nothing)
   const folder = list && list !== 'inbox' && list !== 'archive' && list !== 'trash' ? list : null
   const archived = list === 'archive' ? NonNegativeInt.orThrow(moment(new Date())) : null
@@ -444,7 +400,7 @@ export async function unschedule(entry: Entry) {
 // onto another day, keeping its time and position (an entry without a day lands on the whole day)
 export async function moveTo(entry: Entry, on: Date) {
   const oday = ordinal(on)
-  const start = oday * 100_000_000 + ((entry.start ?? 0) % 100_000_000)
+  const start = startOn(on, entry.start)
   const end = entry.end === null ? null : oday * 10_000 + (entry.end % 10_000)
   const db = await evolu
   db.update('agenda', {

@@ -1,0 +1,51 @@
+import { describe, expect, test } from 'vitest'
+import {
+  addDays,
+  dayFraction,
+  dayOfYear,
+  daysBetween,
+  fromOrdinal,
+  ordinal,
+  sameDay,
+  startOfDay,
+  weekIndex
+} from './dates.ts'
+
+describe('days', () => {
+  test('the day of the year runs 1 … 365, or 366 in a leap year', () => {
+    expect(dayOfYear(new Date(2026, 0, 1))).toBe(1)
+    expect(dayOfYear(new Date(2026, 11, 31))).toBe(365)
+    expect(dayOfYear(new Date(2028, 11, 31))).toBe(366)
+  })
+
+  test('a day as YYYYDDD, and back', () => {
+    expect(ordinal(new Date(2026, 11, 16, 15, 30))).toBe(2026350)
+    expect(fromOrdinal(2026350)).toEqual(new Date(2026, 11, 16))
+    expect(fromOrdinal(ordinal(new Date(2028, 1, 29)))).toEqual(new Date(2028, 1, 29))
+  })
+
+  test('adding days crosses months, years and daylight saving', () => {
+    expect(addDays(new Date(2026, 11, 31), 1)).toEqual(new Date(2027, 0, 1))
+    expect(addDays(new Date(2026, 2, 28), 2)).toEqual(new Date(2026, 2, 30)) // over the spring change in europe
+    expect(daysBetween(new Date(2026, 2, 28), new Date(2026, 2, 30))).toBe(2)
+    expect(daysBetween(new Date(2026, 9, 24), new Date(2026, 9, 26))).toBe(2) // over the autumn change
+  })
+
+  test('the same day, whatever the time', () => {
+    expect(sameDay(new Date(2026, 4, 1, 0, 0), new Date(2026, 4, 1, 23, 59))).toBe(true)
+    expect(sameDay(new Date(2026, 4, 1), new Date(2026, 4, 2))).toBe(false)
+    expect(startOfDay(new Date(2026, 4, 1, 13, 5))).toEqual(new Date(2026, 4, 1))
+  })
+
+  test('how far into its day a moment is', () => {
+    expect(dayFraction(new Date(2026, 4, 1))).toBe(0)
+    expect(dayFraction(new Date(2026, 4, 1, 12))).toBe(0.5)
+    expect(dayFraction(new Date(2026, 4, 1, 18))).toBe(0.75)
+  })
+
+  test('weeks start on saturday', () => {
+    expect(weekIndex(new Date(2026, 11, 12))).toBe(0) // a saturday
+    expect(weekIndex(new Date(2026, 11, 13))).toBe(1) // sunday
+    expect(weekIndex(new Date(2026, 11, 18))).toBe(6) // friday
+  })
+})
