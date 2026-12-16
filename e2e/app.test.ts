@@ -77,18 +77,20 @@ test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   await page.keyboard.type('read [the guide](https://example.org)')
   await page.keyboard.press('Enter')
   await page.keyboard.type('- [ ] book the train')
-  await page.locator('.editor').getByRole('textbox', { name: 'title' }).focus() // off the notes: they show as they read
-  await expect(page.locator('.cm-link.cm-named')).toHaveText('the guide')
 
+  // gone and back: it was all saved, and it shows as it reads (the title is focused, not the notes)
+  const reopen = async () => {
+    await page.locator('.editor').getByRole('button', { name: 'back' }).click()
+    await expect(page.locator('.editor')).toHaveCount(0)
+    await row(page, 'plan the trip').locator('.title').click()
+  }
+  await reopen()
+  await expect(page.locator('.cm-link.cm-named')).toHaveText('the guide')
   const box = page.locator('.cm-box')
   await expect(box).toHaveAttribute('aria-checked', 'false')
   await box.click()
   await expect(box).toHaveAttribute('aria-checked', 'true')
-
-  // gone and back: it was all saved
-  await page.locator('.editor').getByRole('button', { name: 'back' }).click()
-  await expect(page.locator('.editor')).toHaveCount(0)
-  await row(page, 'plan the trip').locator('.title').click()
+  await reopen()
   await expect(page.locator('.cm-box')).toHaveAttribute('aria-checked', 'true')
 })
 

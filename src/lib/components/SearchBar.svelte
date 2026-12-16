@@ -102,7 +102,14 @@
       aria-label="search"
       onkeydown={(event) => event.key === 'Escape' && close()}
     />
-    <button type="button" class="clear" aria-label={search.text ? 'clear' : 'close search'} onclick={clear}>
+    <!-- (pressing it keeps the field focused: the keyboard stays, and nothing shifts under the finger) -->
+    <button
+      type="button"
+      class="clear"
+      aria-label={search.text ? 'clear' : 'close search'}
+      onmousedown={(event) => event.preventDefault()}
+      onclick={clear}
+    >
       <X size={16} strokeWidth={1.75} />
     </button>
   </div>
