@@ -6,49 +6,60 @@
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
   // scroll on their own (bouncing as lists do), with their notebooks in a column on the right (made up for now)
   let notebook = $state(0)
-  // pulled past its top (the bounce), the page moves who and biodata down with it: they're moved back
-  let pulled = $state(0)
+  let above = $state(0) // the height of who and biodata: the notes start below it
+
+  // who and biodata lie under the notes' scroller: a tap on its empty top goes through to their buttons
+  function passThrough(event: MouseEvent & { currentTarget: HTMLElement }) {
+    if (!(event.target instanceof Element) || !event.target.matches('.room')) return
+    const scroller = event.currentTarget
+    scroller.style.pointerEvents = 'none'
+    const below = document.elementFromPoint(event.clientX, event.clientY)
+    scroller.style.pointerEvents = ''
+    below?.closest('button')?.click()
+  }
 </script>
 
 <div class="me">
-  <div class="scroller" data-scroll onscroll={(event) => (pulled = Math.min(0, event.currentTarget.scrollTop))}>
-    <div class="about" style:translate="0 {pulled}px">
-      <section class="banner">
-        <div class="photo" aria-hidden="true">{USER.initial}</div>
-        <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
-        <div class="line">
-          <h1>{USER.name}</h1>
-          <button type="button" class="icon" aria-label="settings">
-            <SlidersHorizontal size={22} strokeWidth={1.5} />
-          </button>
-          <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>
-        </div>
-        <div class="line">
-          <button type="button" class="icon" aria-label="not synced yet">
-            <CloudOff size={22} strokeWidth={1.5} />
-          </button>
-          <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
-          <button type="button" class="version" class:spinning={updates.status === 'checking'} onclick={check}>
-            v {VERSION}
-            <RefreshCw size={12} strokeWidth={2} aria-label="look for a new version" />
-          </button>
-        </div>
-      </section>
-      {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
+  <div class="about" bind:clientHeight={above}>
+    <section class="banner">
+      <div class="photo" aria-hidden="true">{USER.initial}</div>
+      <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
+      <div class="line">
+        <h1>{USER.name}</h1>
+        <button type="button" class="icon" aria-label="settings">
+          <SlidersHorizontal size={22} strokeWidth={1.5} />
+        </button>
+        <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>
+      </div>
+      <div class="line">
+        <button type="button" class="icon" aria-label="not synced yet">
+          <CloudOff size={22} strokeWidth={1.5} />
+        </button>
+        <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
+        <button type="button" class="version" class:spinning={updates.status === 'checking'} onclick={check}>
+          v {VERSION}
+          <RefreshCw size={12} strokeWidth={2} aria-label="look for a new version" />
+        </button>
+      </div>
+    </section>
+    {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
 
-      <h2><ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata</h2>
-      <ul class="biodata">
-        {#each BIODATA as data (data.label)}
-          <li>
-            <span class="value number">
-              {data.value}{#if data.unit}<small>{data.unit}</small>{/if}
-            </span>
-            <span class="label">{data.label}</span>
-          </li>
-        {/each}
-      </ul>
-    </div>
+    <h2><ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata</h2>
+    <ul class="biodata">
+      {#each BIODATA as data (data.label)}
+        <li>
+          <span class="value number">
+            {data.value}{#if data.unit}<small>{data.unit}</small>{/if}
+          </span>
+          <span class="label">{data.label}</span>
+        </li>
+      {/each}
+    </ul>
+  </div>
 
+  <!-- the notes scroll on their own (and bounce), up over who and biodata, which stand still -->
+  <div class="scroller" data-scroll onclick={passThrough} role="presentation">
+    <div class="room" style:height="{above}px"></div>
     <section class="notes">
       <h2><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
       <div class="shelf">
@@ -95,21 +106,25 @@
     inset: 0;
   }
 
-  /* one scroller for the page: who and biodata stay at its top (half the screen at most, about a phone's
-     half on a big screen), and the notes scroll up over them */
+  /* who and biodata stand still (half the screen at most, about a phone's half on a big screen) */
+  .about {
+    position: absolute;
+    top: var(--top);
+    left: 50%;
+    width: min(100% - 2 * var(--space-3), 44rem);
+    max-height: min(50dvh, 28rem);
+    overflow: hidden;
+    translate: -50% 0;
+  }
+
   .scroller {
     position: absolute;
     inset: 0;
     overflow-y: auto;
   }
 
-  .about {
-    position: sticky;
-    top: var(--top);
-    width: min(100% - 2 * var(--space-3), 44rem);
-    max-height: min(50dvh, 28rem);
-    margin: var(--top) auto 0;
-    overflow: hidden;
+  .room {
+    margin-top: var(--top);
   }
 
   .banner {
