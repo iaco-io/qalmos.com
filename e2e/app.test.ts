@@ -78,6 +78,7 @@ test('the me page: notes go into the notebook shown, and open with no status', a
   await page.keyboard.type('🍎 groceries')
   await page.keyboard.press('Enter')
   await expect(page.locator('.notebooks button[aria-pressed=true]')).toHaveText('🍎')
+  await expect(page.locator('dialog[open]')).toHaveCount(0) // closed (giving focus back) before typing on
 
   await page.locator('.field input').fill('apples')
   await page.keyboard.press('Enter')

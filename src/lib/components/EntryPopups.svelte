@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, Folder, FolderInput, FolderX, Inbox, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
+  import { Check, Folder, FolderInput, FolderX, Inbox, Notebook, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
   import Popup from './Popup.svelte'
   import Calendar from './Calendar.svelte'
   import { type Question } from './EntryRow.svelte'
@@ -7,6 +7,7 @@
   import {
     dayOf,
     folders,
+    notebooks,
     moveTo,
     moveToFolder,
     trash,
@@ -26,9 +27,15 @@
     entries: readonly Entry[] // the ones shown, for the questions about all of them
   } = $props()
 
-  // the folders an entry can move into, and the one picked (confirmed with ✓)
+  // the folders (or notebooks: a selector on top switches) an entry can move into, and the one picked
+  // (confirmed with ✓); it starts on the kind the entry is in
   const all = folders()
+  const books = notebooks()
   let picked = $derived<FolderId | null>(asking?.entry?.folder ?? null)
+  let kind = $derived<'folders' | 'notebooks'>(
+    books.rows.some((book) => book.id === asking?.entry?.folder) ? 'notebooks' : 'folders'
+  )
+  const shown = $derived(kind === 'folders' ? all.rows : books.rows)
 
   // the day picked, confirmed with its check button (it starts on the entry's own day, or today without one)
   let chosen = $derived((asking?.entry && dayOf(asking.entry)) || day.today)
@@ -81,9 +88,16 @@
   {:else if asking?.what === 'folder'}
     <p class="icon" aria-label="move to a folder"><FolderInput size={24} strokeWidth={1.5} /></p>
     {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
-    {#if all.rows.length}
+    <div class="kinds" role="tablist">
+      {#each [['folders', Folder], ['notebooks', Notebook]] as const as [name, Icon] (name)}
+        <button type="button" role="tab" aria-selected={kind === name} onclick={() => (kind = name)}>
+          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />{name}
+        </button>
+      {/each}
+    </div>
+    {#if shown.length}
       <ul class="folders" {@attach fadeEdges}>
-        {#each all.rows as folder (folder.id)}
+        {#each shown as folder (folder.id)}
           <li>
             <button
               type="button"
@@ -97,7 +111,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="named">no folders yet</p>
+      <p class="named">no {kind} yet</p>
     {/if}
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
@@ -183,6 +197,42 @@
 
   .icon {
     color: var(--text-muted);
+  }
+
+  /* folders or notebooks: two tabs side by side, the one shown filled */
+  .kinds {
+    display: flex;
+    gap: 2px;
+    width: 14rem;
+    margin: 0 auto var(--space-2);
+    padding: 2px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  }
+
+  .kinds button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: var(--space-1) 0;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .kinds button[aria-selected='true'] {
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+    color: var(--text);
+  }
+
+  .kinds button:not([aria-selected='true']):active {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
   }
 
   /* the folders to move into: one line each */
