@@ -379,6 +379,13 @@
     padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3)) 0
       calc(env(safe-area-inset-left) + var(--space-3));
     overflow-y: auto;
+    /* what scrolls up fades out at the top, above where the bar rests */
+    --fade: linear-gradient(
+      transparent env(safe-area-inset-top),
+      black calc(env(safe-area-inset-top) + var(--space-4))
+    );
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
   }
 
   /* a quiet bar on top: back on the left */
