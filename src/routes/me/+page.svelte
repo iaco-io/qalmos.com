@@ -37,6 +37,8 @@
   // a notebook's color, or a quiet grey without one
   const tint = (book: Folder | undefined) => paint(book?.color ?? null) ?? 'var(--text-muted)'
   let above = $state(0) // the height of who and biodata: the notes start below it
+  let wide = $state(0) // the scroller's width, and the notes sheet's (for the mask that rounds its top)
+  let sheet = $state(0)
   let title = $state<HTMLElement>()
   let shelf = $state<HTMLElement>()
   let under = $state(false) // the notes have scrolled under their title: it fades them out
@@ -123,9 +125,19 @@
   </div>
 
   <!-- the notes scroll on their own (and bounce), up over who and biodata, which stand still -->
-  <div class="scroller" data-scroll onpointerdown={press} onclick={passThrough} onscroll={scrolled} role="presentation">
+  <div
+    class="scroller"
+    data-scroll
+    bind:clientWidth={wide}
+    style:--left="{(wide - sheet - 2) / 2}px"
+    style:--sheet="{sheet + 2}px"
+    onpointerdown={press}
+    onclick={passThrough}
+    onscroll={scrolled}
+    role="presentation"
+  >
     <div class="room" style:height="{above}px"></div>
-    <section class="notes">
+    <section class="notes" bind:clientWidth={sheet}>
       <h2 bind:this={title} class:under>
         <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
         {#if shown}<span class="shown" style:--book={tint(shown)}>{shown.name}</span>{/if}
@@ -213,10 +225,23 @@
   }
 
   /* it starts at the top's margin, so the notes scrolled away disappear there, under the sheet's top */
+  /* its top edge has the sheet's rounded corners: what scrolls past them (the notebooks, at the sheet's
+     edge) disappears there, rather than show outside the rounded top while who and biodata show around it */
   .scroller {
+    --r: 1.25rem;
     position: absolute;
     inset: var(--top) 0 0;
     overflow-y: auto;
+    --corner: black calc(var(--r) - 0.5px), transparent var(--r);
+    --mask:
+      radial-gradient(circle at var(--r) var(--r), var(--corner)) var(--left) 0 / var(--r) var(--r) no-repeat,
+      radial-gradient(circle at 0 var(--r), var(--corner)) calc(var(--left) + var(--sheet) - var(--r)) 0 / var(--r)
+        var(--r) no-repeat,
+      linear-gradient(black, black) calc(var(--left) + var(--r)) 0 / calc(var(--sheet) - 2 * var(--r)) var(--r)
+        no-repeat,
+      linear-gradient(black, black) 0 var(--r) / 100% 100% no-repeat;
+    -webkit-mask: var(--mask);
+    mask: var(--mask);
   }
 
   .banner {
