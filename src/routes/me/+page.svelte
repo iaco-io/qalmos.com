@@ -7,6 +7,12 @@
   // scroll on their own (bouncing as lists do), with their notebooks in a column on the right (made up for now)
   let notebook = $state(0)
   let above = $state(0) // the height of who and biodata: the notes start below it
+  let title = $state<HTMLElement>()
+  let shelf = $state<HTMLElement>()
+  let under = $state(false) // the notes have scrolled under their title: it fades them out
+
+  const scrolled = () =>
+    (under = !!title && !!shelf && shelf.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)
 
   // who and biodata lie under the notes' scroller: a tap on its empty top goes through to their buttons
   function passThrough(event: MouseEvent & { currentTarget: HTMLElement }) {
@@ -58,11 +64,11 @@
   </div>
 
   <!-- the notes scroll on their own (and bounce), up over who and biodata, which stand still -->
-  <div class="scroller" data-scroll onclick={passThrough} role="presentation">
+  <div class="scroller" data-scroll onclick={passThrough} onscroll={scrolled} role="presentation">
     <div class="room" style:height="{above}px"></div>
     <section class="notes">
-      <h2><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
-      <div class="shelf">
+      <h2 bind:this={title} class:under><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
+      <div class="shelf" bind:this={shelf}>
         <ul class="grid">
           {#each NOTES as note (note.title)}
             <li class="note">
@@ -296,10 +302,36 @@
     border-bottom: none;
     border-radius: 1.25rem 1.25rem 0 0;
     background: var(--bg);
+    --head: 2.75rem;
   }
 
+  /* the notes' title stays on top as they scroll, and the notebooks right under it */
   .notes h2 {
-    margin-top: var(--space-2);
+    position: sticky;
+    top: var(--top);
+    z-index: 1;
+    height: var(--head);
+    margin: 0;
+    background: var(--bg);
+    box-shadow: 0 calc(-1 * var(--top)) var(--bg); /* hides the notes scrolling by above it, too */
+  }
+
+  /* under the title, the notes fade out rather than meet a sharp edge */
+  .notes h2::after {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: var(--space-4);
+    background: linear-gradient(var(--bg), transparent);
+    content: '';
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .notes h2.under::after {
+    opacity: 1;
   }
 
   .shelf {
@@ -348,7 +380,8 @@
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
   .notebooks {
     position: sticky;
-    top: var(--top);
+    top: calc(var(--top) + var(--head));
+    z-index: 2; /* over the title's fade */
     display: grid;
     flex: none;
     gap: 2px;
