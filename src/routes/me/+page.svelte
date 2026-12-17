@@ -123,14 +123,11 @@
     translate: -50% 0;
   }
 
+  /* it starts at the top's margin, so the notes scrolled away disappear there, under the sheet's top */
   .scroller {
     position: absolute;
-    inset: 0;
+    inset: var(--top) 0 0;
     overflow-y: auto;
-  }
-
-  .room {
-    margin-top: var(--top);
   }
 
   .banner {
@@ -297,21 +294,25 @@
     min-height: 100%;
     max-width: calc(44rem + 2 * var(--space-3));
     margin: var(--space-3) auto 0;
-    padding: var(--space-1) var(--space-3) calc(var(--overlap) + var(--space-4));
+    padding: 0 var(--space-3) calc(var(--overlap) + var(--space-4));
     border: 1px solid var(--border);
-    border-bottom: none;
+    border-block: none;
     border-radius: 1.25rem 1.25rem 0 0;
     background: var(--bg);
-    --head: 2.75rem;
+    --head: 3rem;
   }
 
   /* the notes' title stays on top as they scroll, and the notebooks right under it */
   .notes h2 {
     position: sticky;
-    top: var(--top);
+    top: 0;
     z-index: 1;
     height: var(--head);
-    margin: 0;
+    margin: 0 calc(-1px - var(--space-3));
+    padding: var(--space-1) var(--space-3) 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 1.25rem 1.25rem 0 0; /* the sheet's top, staying as the notes scroll */
     background: var(--bg);
   }
 
@@ -327,10 +328,6 @@
     opacity: 0;
     transition: opacity 0.2s;
     pointer-events: none;
-  }
-
-  .notes h2.under {
-    box-shadow: 0 calc(-1 * var(--top)) var(--bg); /* hides the notes scrolling by above it, too */
   }
 
   .notes h2.under::after {
@@ -383,7 +380,7 @@
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
   .notebooks {
     position: sticky;
-    top: calc(var(--top) + var(--head));
+    top: var(--head);
     z-index: 2; /* over the title's fade */
     display: grid;
     flex: none;
