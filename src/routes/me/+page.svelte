@@ -125,8 +125,7 @@
     top: var(--top);
     left: 50%;
     width: min(100% - 2 * var(--space-3), 44rem);
-    max-height: min(50dvh, 28rem);
-    overflow: hidden;
+    max-height: min(50dvh, 28rem); /* anything taller goes under the notes, which start below it */
     translate: -50% 0;
   }
 
@@ -184,8 +183,11 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0;
+    margin-right: -0.5rem; /* its text stays at the edge; the glow around it doesn't */
+    padding: 0.3rem 0.5rem;
     border: none;
+    border-radius: 999px;
+    --chip-color: var(--accent); /* a tap lights it up, mint */
     background: none;
     color: var(--text-muted);
     font: inherit;
@@ -219,6 +221,7 @@
     height: 2.75rem;
     border: none;
     border-radius: 50%;
+    --chip-color: var(--accent); /* a tap lights it up, mint */
     background: none;
     color: var(--text-muted);
     cursor: pointer;
@@ -237,6 +240,7 @@
     padding: 0.45rem 0.8rem;
     border: none;
     border-radius: 999px;
+    --chip-color: var(--yellow); /* its droplet's ring is gold */
     background: linear-gradient(135deg, color-mix(in srgb, var(--yellow) 85%, white), var(--yellow));
     color: color-mix(in srgb, var(--yellow) 35%, black);
     font: inherit;
