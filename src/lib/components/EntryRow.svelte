@@ -448,12 +448,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* finished: faded, not struck through */
   .done .title,
   .canceled .title,
   .done .time,
   .canceled .time {
-    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
-    text-decoration: line-through;
+    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
   }
 
   /* in the overdue entries: the day they were on, above their time */

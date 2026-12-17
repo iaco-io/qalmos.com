@@ -55,6 +55,11 @@
   </button>
 </div>
 
+<!-- while typing (the keyboard up), only text styles: a round button in the corner (a placeholder too) -->
+<button type="button" class="styles" aria-label="text style" onmousedown={(event) => event.preventDefault()}>
+  <Italic size={20} strokeWidth={1.75} aria-hidden="true" />
+</button>
+
 <style>
   /* floating over the notes' end, on glass */
   .tools {
@@ -72,6 +77,37 @@
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
+  }
+
+  .styles {
+    position: absolute;
+    right: calc(env(safe-area-inset-right) + var(--space-3));
+    bottom: calc(var(--inset) + var(--space-2));
+    display: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) var(--ink), black);
+    color: var(--surface);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+  }
+
+  .styles:active {
+    scale: 0.94;
+  }
+
+  /* on a phone, the keyboard is up while it types: the bar gives way to the round button */
+  @media (pointer: coarse) {
+    :global(.editor:focus-within) .tools {
+      display: none;
+    }
+
+    :global(.editor:focus-within) .styles {
+      display: grid;
+    }
   }
 
   .tool {

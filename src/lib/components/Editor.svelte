@@ -215,100 +215,106 @@
   {@attach edgeSwipe}
   {@attach keyboardAway}
 >
-  <div class="bar">
-    <button type="button" class="back" aria-label="back" onclick={leave}>
-      <!-- beside the agenda it closes (x); filling the screen it goes back (chevron) -->
-      <ChevronLeft class="chevron" size={24} strokeWidth={1.5} />
-      <X class="close" size={22} strokeWidth={1.5} />
-    </button>
-    <span class="end">
-      <!-- a timer for this entry (nothing behind it yet) -->
-      <button type="button" class="icon timer" aria-label="timer, 00:00">
-        <CircleFadingPlay size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span class="number">00:00</span>
+  <!-- the bar, the title and the notes scroll together; the toolbar stays at the bottom -->
+  <div class="page" data-scroll>
+    <div class="bar">
+      <button type="button" class="back" aria-label="back" onclick={leave}>
+        <!-- beside the agenda it closes (x); filling the screen it goes back (chevron) -->
+        <ChevronLeft class="chevron" size={24} strokeWidth={1.5} />
+        <X class="close" size={22} strokeWidth={1.5} />
       </button>
-      {#if place && movable}
+      <span class="end">
+        <!-- a timer for this entry (nothing behind it yet) -->
+        <button type="button" class="icon timer" aria-label="timer, 00:00">
+          <CircleFadingPlay size={20} strokeWidth={1.5} aria-hidden="true" />
+          <span class="number">00:00</span>
+        </button>
+        {#if place && movable}
+          <button
+            type="button"
+            class="place"
+            style:--place-color={place.color}
+            aria-label="move to a folder"
+            onclick={() => (asking = { what: 'folder', entry: saved })}
+          >
+            {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
+          </button>
+        {:else if saved && !place}
+          <!-- only on a day, in no folder: an icon to put it in one -->
+          <button
+            type="button"
+            class="icon"
+            aria-label="move to a folder"
+            onclick={() => (asking = { what: 'folder', entry: saved })}
+          >
+            <FolderInput size={20} strokeWidth={1.5} />
+          </button>
+        {:else if place}
+          <span class="place" style:--place-color={place.color}>
+            {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
+          </span>
+        {/if}
+        <!-- on a wide screen: fill it, or go back to the right side -->
         <button
           type="button"
-          class="place"
-          style:--place-color={place.color}
-          aria-label="move to a folder"
-          onclick={() => (asking = { what: 'folder', entry: saved })}
+          class="icon size"
+          aria-label={editor.full ? 'beside the agenda' : 'full screen'}
+          onclick={() => (editor.full = !editor.full)}
         >
-          {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
+          {#if editor.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2
+              size={18}
+              strokeWidth={1.5}
+            />{/if}
         </button>
-      {:else if saved && !place}
-        <!-- only on a day, in no folder: an icon to put it in one -->
+      </span>
+    </div>
+
+    <div class="title" class:note={isNote}>
+      {#if !isNote}
         <button
           type="button"
-          class="icon"
-          aria-label="move to a folder"
-          onclick={() => (asking = { what: 'folder', entry: saved })}
+          class="status {status}"
+          aria-label="{status}: tap for {NEXT[status]}"
+          onclick={() => setStatus(entry.id, NEXT[status])}
         >
-          <FolderInput size={20} strokeWidth={1.5} />
+          {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
+              size={18}
+            />{/if}
         </button>
-      {:else if place}
-        <span class="place" style:--place-color={place.color}>
-          {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
-        </span>
       {/if}
-      <!-- on a wide screen: fill it, or go back to the right side -->
-      <button
-        type="button"
-        class="icon size"
-        aria-label={editor.full ? 'beside the agenda' : 'full screen'}
-        onclick={() => (editor.full = !editor.full)}
-      >
-        {#if editor.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2 size={18} strokeWidth={1.5} />{/if}
-      </button>
-    </span>
-  </div>
-
-  <div class="title" class:note={isNote}>
-    {#if !isNote}
-      <button
-        type="button"
-        class="status {status}"
-        aria-label="{status}: tap for {NEXT[status]}"
-        onclick={() => setStatus(entry.id, NEXT[status])}
-      >
-        {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
-            size={18}
-          />{/if}
-      </button>
-    {/if}
-    <textarea
-      rows="1"
-      maxlength={TITLE_MAX}
-      aria-label="title"
-      data-scroll
-      enterkeyhint="next"
-      bind:value={title}
-      oninput={() => later(saveTitle)}
-      onkeydown={(event) => {
-        // a title is one line: enter goes on to the end of the notes, scrolled into view
-        if (event.key !== 'Enter') return
-        event.preventDefault()
-        goToNotes()
-      }}
-      {@attach grow}></textarea>
-  </div>
-
-  {#if description !== null}
-    {#await loading then { default: DescriptionEditor }}
-      <DescriptionEditor
-        bind:this={notes}
-        room={ROOM}
-        value={description}
-        maxlength={DESCRIPTION_MAX}
-        placeholder="..."
-        onchange={(text) => {
-          description = text
-          later(saveDescription)
+      <textarea
+        rows="1"
+        maxlength={TITLE_MAX}
+        aria-label="title"
+        data-scroll
+        enterkeyhint="next"
+        bind:value={title}
+        oninput={() => later(saveTitle)}
+        onkeydown={(event) => {
+          // a title is one line: enter goes on to the end of the notes, scrolled into view
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          goToNotes()
         }}
-      />
-    {/await}
-  {/if}
+        {@attach grow}></textarea>
+    </div>
+
+    {#if description !== null}
+      {#await loading then { default: DescriptionEditor }}
+        <DescriptionEditor
+          bind:this={notes}
+          room={ROOM}
+          value={description}
+          maxlength={DESCRIPTION_MAX}
+          placeholder="..."
+          onchange={(text) => {
+            description = text
+            later(saveDescription)
+          }}
+        />
+      {/await}
+    {/if}
+  </div>
 
   {#if saved}<EditorToolbar entry={saved} />{/if}
 </section>
@@ -333,10 +339,7 @@
     z-index: 20;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3)) 0
-      calc(env(safe-area-inset-left) + var(--space-3));
-    overflow: hidden; /* only the notes scroll, inside themselves */
+    overflow: hidden; /* its page scrolls inside it */
     background: var(--bg);
     box-shadow: -8px 0 24px color-mix(in srgb, var(--text) 8%, transparent);
     /* the shadow falls only to the left (below, it showed behind the keyboard's toolbar) */
@@ -365,6 +368,17 @@
       animation: none;
       transition: none;
     }
+  }
+
+  .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3)) 0
+      calc(env(safe-area-inset-left) + var(--space-3));
+    overflow-y: auto;
   }
 
   /* a quiet bar on top: back on the left */

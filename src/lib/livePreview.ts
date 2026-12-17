@@ -233,7 +233,12 @@ export const livePreview = [
       color: 'var(--accent)',
       cursor: 'pointer'
     },
-    '.cm-box[aria-checked="true"]': { borderColor: 'var(--accent)' },
+    // ticked: filled, its check cut out of the color
+    '.cm-box[aria-checked="true"]': {
+      borderColor: 'var(--accent)',
+      background: 'var(--accent)',
+      color: 'var(--surface) !important'
+    },
     '.cm-box svg': { width: '0.75em', height: '0.75em', visibility: 'hidden' },
     '.cm-box[aria-checked="true"] svg': { visibility: 'visible' },
     // a soft wash of the colour, with a faint edge (so white shows on light, and black on dark)
@@ -249,7 +254,8 @@ export const livePreview = [
     '.cm-named, .cm-named *': { color: 'var(--text) !important' },
     '.cm-edged': { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent)' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
-    '.cm-done': { color: 'var(--text-muted)', textDecoration: 'line-through' },
+    // a ticked one: faded (not struck through), its links too
+    '.cm-done, .cm-done *': { color: 'color-mix(in srgb, var(--text-muted) 55%, transparent) !important' },
     '.cm-rule': {
       display: 'inline-block',
       width: '100%',

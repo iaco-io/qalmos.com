@@ -43,20 +43,15 @@
     { tag: tags.processingInstruction, color: 'var(--text-muted)', opacity: '0.6' }
   ])
 
-  // how far the fades at the ends reach: the text and the cursor keep clear of them
+  // the room above the first line (and the cursor's, scrolled into view)
   const FADE = 24 // px
   const BOTTOM = untrack(() => FADE + room) // the room under the last line (set once)
 
   const theme = EditorView.theme({
-    '&': { height: '100%', background: 'none', color: 'var(--text)', fontSize: 'inherit' },
+    // as tall as its text: it scrolls with the title, in the editor's page
+    '&': { background: 'none', color: 'var(--text)', fontSize: 'inherit' },
     '&.cm-focused': { outline: 'none' },
-    '.cm-scroller': {
-      fontFamily: 'inherit',
-      lineHeight: '1.5',
-      overscrollBehavior: 'contain',
-      maskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`,
-      WebkitMaskImage: `linear-gradient(transparent, black ${FADE}px, black calc(100% - ${FADE}px), transparent)`
-    },
+    '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.5', overflow: 'visible' },
     '.cm-content': {
       padding: `${FADE}px 0 calc(${BOTTOM}px + var(--inset, env(safe-area-inset-bottom)))`,
       caretColor: 'var(--accent)'
@@ -93,18 +88,16 @@
         ]
       })
     })
-    // only the notes scroll (the layout lets a drag through to what's marked so)
-    view.scrollDOM.dataset.scroll = ''
-
-    // when the keyboard comes up the notes get shorter: the cursor scrolls back into view
+    // when the keyboard comes up the page gets shorter: the cursor scrolls back into view
     const editor = view
+    const page = host.closest('[data-scroll]') ?? editor.scrollDOM
     const resized = new ResizeObserver(() => {
       if (!editor.hasFocus) return
       requestAnimationFrame(() =>
         editor.dispatch({ effects: EditorView.scrollIntoView(editor.state.selection.main.head, { yMargin: FADE }) })
       )
     })
-    resized.observe(editor.scrollDOM)
+    resized.observe(page)
 
     return () => {
       resized.disconnect()
@@ -125,8 +118,7 @@
 
 <style>
   .notes {
-    flex: 1;
-    min-height: 0;
+    flex: none;
     width: 100%;
     max-width: 40rem;
     margin: calc(-1 * var(--space-3)) auto 0; /* right under the title */
