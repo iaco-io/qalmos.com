@@ -69,13 +69,18 @@
           <CloudOff size={22} strokeWidth={1.5} />
         </button>
         <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
-        <button type="button" class="version" class:spinning={updates.status === 'checking'} onclick={check}>
-          v {VERSION}
+        <button
+          type="button"
+          class="version"
+          class:spinning={updates.status === 'checking'}
+          title={updates.status && SAYS[updates.status]}
+          onclick={check}
+        >
+          v {VERSION}{#if updates.status === 'ready'}*{/if}
           <RefreshCw size={12} strokeWidth={2} aria-label="look for a new version" />
         </button>
       </div>
     </section>
-    {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
 
     <h2><ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata</h2>
     <ul class="biodata">
@@ -226,12 +231,6 @@
     to {
       rotate: 1turn;
     }
-  }
-
-  .status {
-    margin: var(--space-1) 0 0;
-    color: var(--text-muted);
-    font-size: 0.75rem;
   }
 
   /* while pressed, buttons light up (on touch as well, also through the notes' scroller) */

@@ -8,7 +8,9 @@
 
 <div class="placeholder">
   <h1>{title}</h1>
-  <p class="version">v {VERSION}</p>
+  <p class="version" title={updates.status && SAYS[updates.status]}>
+    v {VERSION}{#if updates.status === 'ready'}*{/if}
+  </p>
   <button
     type="button"
     class="refresh"
@@ -18,7 +20,6 @@
   >
     <RefreshCw size={18} strokeWidth={1.75} />
   </button>
-  {#if updates.status}<p class="status">{SAYS[updates.status]}</p>{/if}
 </div>
 
 <style>
@@ -68,13 +69,5 @@
     to {
       rotate: 1turn;
     }
-  }
-
-  .status {
-    max-width: 16rem;
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    text-align: center;
   }
 </style>

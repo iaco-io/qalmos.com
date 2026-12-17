@@ -4,6 +4,7 @@ import { checkForUpdate } from './update.ts'
 declare const __VERSION__: string
 export const VERSION = __VERSION__
 
+// shown only as a hint (the version itself just gets a * when a new one waits)
 export const SAYS = {
   checking: 'checking…',
   ready: 'new version ready: close qalmos and open it again',
