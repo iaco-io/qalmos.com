@@ -333,9 +333,10 @@
     --inset: 0px;
   }
 
+  /* it goes on under the keyboard (and its bar), its page scrolling clear of them */
   .editor {
     position: absolute;
-    inset: 0;
+    inset: 0 0 calc(-1 * var(--keyboard, 0px));
     z-index: 20;
     display: flex;
     flex-direction: column;
@@ -376,8 +377,8 @@
     flex-direction: column;
     gap: var(--space-3);
     min-height: 0;
-    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3)) 0
-      calc(env(safe-area-inset-left) + var(--space-3));
+    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3))
+      var(--keyboard, 0px) calc(env(safe-area-inset-left) + var(--space-3));
     overflow-y: auto;
     /* what scrolls up fades out at the top, above where the bar rests */
     --fade: linear-gradient(
@@ -590,17 +591,14 @@
     resize: none;
   }
 
+  /* one line sits in the middle of the status button; a longer title grows, all of it shown (the page
+     scrolls, with the title in it) */
   .title textarea {
-    overscroll-behavior: contain;
-    /* one line sits in the middle of the status button; three lines at most. it reaches the box's top and
-       bottom edges, so a longer title scrolling inside fades out there instead of stopping short and sharp */
-    --fade: calc((2.5rem - 1.4em) / 2 + var(--space-1));
+    --edge: calc((2.5rem - 1.4em) / 2 + var(--space-1));
     margin: calc(-1 * var(--space-1)) 0;
-    padding: var(--fade) var(--space-1);
-    max-height: calc(3 * 1.4em + 2 * var(--fade));
+    padding: var(--edge) var(--space-1);
+    overflow: hidden;
     font-size: 1.1rem;
     line-height: 1.4;
-    -webkit-mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
-    mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
   }
 </style>

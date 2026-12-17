@@ -22,6 +22,9 @@ export const shownNotebook = {
   }
 }
 
+// how much of the screen the phone's keyboard covers (under it, the editor's page goes on)
+export const keyboard = $state({ height: 0 })
+
 // the search bar above the list: shown or not, and what's typed in it (3 characters or more search)
 export const search = $state({ open: false, text: '' })
 export const SEARCH_FROM = 3

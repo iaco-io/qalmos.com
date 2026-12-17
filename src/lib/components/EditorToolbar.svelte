@@ -72,7 +72,7 @@
   .tools {
     position: absolute;
     right: calc(env(safe-area-inset-right) + var(--space-3));
-    bottom: var(--inset);
+    bottom: calc(var(--keyboard, 0px) + var(--inset));
     left: calc(env(safe-area-inset-left) + var(--space-3));
     display: flex;
     gap: var(--space-1);
@@ -89,7 +89,7 @@
   .styles {
     position: absolute;
     right: calc(env(safe-area-inset-right) + var(--space-3));
-    bottom: calc(var(--inset) + var(--space-2));
+    bottom: calc(var(--keyboard, 0px) + var(--inset) + var(--space-2));
     display: none;
     place-items: center;
     width: 3rem;

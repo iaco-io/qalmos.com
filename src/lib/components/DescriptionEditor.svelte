@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keyboard } from '#lib/ui.svelte.ts'
   import { onMount, untrack } from 'svelte'
   import { EditorState } from '@codemirror/state'
   import { EditorView, keymap, placeholder as hint } from '@codemirror/view'
@@ -36,7 +37,7 @@
     { tag: tags.strong, fontWeight: '650' },
     { tag: tags.emphasis, fontStyle: 'italic' },
     { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--text-muted)' },
-    { tag: [tags.link, tags.url], color: 'var(--accent)' },
+    { tag: [tags.link, tags.url], color: 'color-mix(in srgb, var(--accent) 40%, var(--text))' }, // links: the text's colour, a little green
     { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', fontSize: '0.9em' },
     { tag: tags.quote, color: 'color-mix(in srgb, var(--text-muted) 50%, var(--accent))', fontStyle: 'italic' },
     // the marks themselves: # ** _ > - [ ] `
@@ -75,7 +76,7 @@
           EditorView.lineWrapping,
           hint(placeholder),
           theme,
-          EditorView.scrollMargins.of(() => ({ top: FADE, bottom: BOTTOM })),
+          EditorView.scrollMargins.of(() => ({ top: FADE, bottom: BOTTOM + keyboard.height })), // clear of the keyboard
           EditorView.contentAttributes.of({
             autocapitalize: 'sentences',
             autocorrect: 'on',

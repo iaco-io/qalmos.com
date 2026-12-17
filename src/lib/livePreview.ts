@@ -249,9 +249,9 @@ export const livePreview = [
       padding: '0 0.12em'
     },
     '.cm-link': { cursor: 'pointer' },
-    // a [named](link): its words in the text's own colour, underlined
+    // a [named](link): its words underlined, in the text's colour with a little green
     '.cm-named': { textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '0.15em' },
-    '.cm-named, .cm-named *': { color: 'var(--text) !important' },
+    '.cm-named, .cm-named *': { color: 'color-mix(in srgb, var(--accent) 40%, var(--text)) !important' },
     '.cm-edged': { boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent)' },
     '.cm-task': { paddingBlock: '2px' }, // a checklist's lines a little apart
     // a ticked one: faded (not struck through), its links too

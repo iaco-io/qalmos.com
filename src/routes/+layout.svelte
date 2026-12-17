@@ -8,7 +8,7 @@
   import InputBar from '#lib/components/InputBar.svelte'
   import CalPetBar from '#lib/components/CalPetBar.svelte'
   import TabBar from '#lib/components/TabBar.svelte'
-  import { day, shiftDay, keepToday, view } from '#lib/ui.svelte.ts'
+  import { day, shiftDay, keepToday, view, keyboard } from '#lib/ui.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
   import { listen } from '#lib/gestures.ts'
@@ -39,6 +39,7 @@
       if (viewport.scale !== 1) return
       height = viewport.height
       offset = viewport.offsetTop
+      keyboard.height = Math.max(0, Math.round(innerHeight - viewport.height - viewport.offsetTop))
     }
 
     return listen(on(viewport, 'resize', fit), on(viewport, 'scroll', fit))
@@ -162,6 +163,7 @@
   style:translate={offset ? `0 ${offset}px` : undefined}
   style:--overlap="{overlap}px"
   style:--overlap-top="{overlapTop}px"
+  style:--keyboard="{keyboard.height}px"
 >
   <!-- iOS 26+ home screen apps blur whatever sits at the top edge,
        unless an opaque fixed bar covers it; this one is clipped to (no) text,
