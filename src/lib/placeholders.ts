@@ -63,5 +63,9 @@ export const NOTES = [
   { title: 'lofoten trip', text: 'june or september, rent a car in svolvær, hike reinebringen early, ferry from bodø' },
   { title: 'app ideas', text: 'chronos timers that start from an entry; biodata from health; notebooks like folders' },
   { title: 'gift ideas', text: 'a plant, a handmade mug, a long walk and dinner, a good notebook' },
-  { title: 'gym plan', text: 'mon push, wed pull, fri legs, stretch after, sleep before anything else' }
+  { title: 'gym plan', text: 'mon push, wed pull, fri legs, stretch after, sleep before anything else' },
+  { title: 'plants to repot', text: 'monstera in march, the pothos when its roots show, new soil for the basil' },
+  { title: 'quotes', text: 'slow is smooth, smooth is fast. the obstacle is the way. less, but better' },
+  { title: 'sunday market', text: 'oat milk, rye bread, lingonberries, tofu, oats, apples, dark chocolate' },
+  { title: 'video ideas', text: 'a calm morning in oslo; my phone-free evenings; how I plan a week with qalmos' }
 ]
