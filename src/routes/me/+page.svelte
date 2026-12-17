@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, RefreshCw, SlidersHorizontal, Star } from '@lucide/svelte'
   import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
+  import { droplet } from '#lib/droplet.ts'
   import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
@@ -23,10 +24,16 @@
     scroller.style.pointerEvents = ''
     below?.closest('button')?.click()
   }
+
+  // its buttons answer a tap with a droplet, also one passed through
+  function splash(event: MouseEvent) {
+    const button = event.target instanceof Element && event.target.closest('button')
+    if (button) droplet(button)
+  }
 </script>
 
 <div class="me">
-  <div class="about" bind:clientHeight={above}>
+  <div class="about" bind:clientHeight={above} onclick={splash} role="presentation">
     <section class="banner">
       <div class="photo" aria-hidden="true">{USER.initial}</div>
       <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
