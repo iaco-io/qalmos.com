@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, RefreshCw, SlidersHorizontal, Star } from '@lucide/svelte'
+  import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
   import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
   import { listen } from '#lib/gestures.ts'
-  import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
+  import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
+
+  const UpdateIcon = $derived(updateIcon())
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
   // scroll on their own (bouncing as lists do), with their notebooks in a column on the right (made up for now)
@@ -76,8 +78,8 @@
           title={updates.status && SAYS[updates.status]}
           onclick={check}
         >
-          v {VERSION}{#if updates.status === 'ready'}*{/if}
-          <RefreshCw size={12} strokeWidth={2} aria-label="look for a new version" />
+          v {VERSION}
+          <UpdateIcon size={12} strokeWidth={2} aria-label="look for a new version" />
         </button>
       </div>
     </section>
@@ -208,7 +210,6 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    margin-right: -0.5rem; /* its text stays at the edge; the glow around it doesn't */
     padding: 0.3rem 0.5rem;
     border: none;
     border-radius: 999px;

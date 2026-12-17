@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { RefreshCw } from '@lucide/svelte'
-  import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
+  import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
 
   // a page still to come: its name, the app's version below, and a check for a newer one
   let { title }: { title: string } = $props()
+  const UpdateIcon = $derived(updateIcon())
 </script>
 
 <div class="placeholder">
   <h1>{title}</h1>
   <p class="version" title={updates.status && SAYS[updates.status]}>
-    v {VERSION}{#if updates.status === 'ready'}*{/if}
+    v {VERSION}
   </p>
   <button
     type="button"
@@ -18,7 +18,7 @@
     aria-label="look for a new version"
     onclick={check}
   >
-    <RefreshCw size={18} strokeWidth={1.75} />
+    <UpdateIcon size={18} strokeWidth={1.75} />
   </button>
 </div>
 
