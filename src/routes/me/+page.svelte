@@ -1,7 +1,9 @@
 <script lang="ts">
   import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, RefreshCw, SlidersHorizontal, Star } from '@lucide/svelte'
   import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
+  import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
+  import { listen } from '#lib/gestures.ts'
   import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
@@ -15,15 +17,33 @@
   const scrolled = () =>
     (under = !!title && !!shelf && shelf.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)
 
-  // who and biodata lie under the notes' scroller: a tap on its empty top goes through to their buttons
-  function passThrough(event: MouseEvent & { currentTarget: HTMLElement }) {
+  // who and biodata lie under the notes' scroller: on its empty top, a finger presses the button below
+  // (it lights up, as buttons do while pressed), and a tap clicks it
+  function buttonBelow(event: MouseEvent & { currentTarget: HTMLElement }) {
     if (!(event.target instanceof Element) || !event.target.matches('.room')) return
     const scroller = event.currentTarget
     scroller.style.pointerEvents = 'none'
     const below = document.elementFromPoint(event.clientX, event.clientY)
     scroller.style.pointerEvents = ''
-    below?.closest('button')?.click()
+    return below?.closest('button')
   }
+
+  function press(event: PointerEvent & { currentTarget: HTMLElement }) {
+    const button = buttonBelow(event)
+    if (!button) return
+    button.classList.add('pressed')
+    const release = () => {
+      button.classList.remove('pressed')
+      off()
+    }
+    const off = listen(
+      on(window, 'pointerup', release),
+      on(window, 'pointercancel', release),
+      on(event.currentTarget, 'scroll', release)
+    )
+  }
+
+  const passThrough = (event: MouseEvent & { currentTarget: HTMLElement }) => buttonBelow(event)?.click()
 
   // its buttons answer a tap with a droplet, also one passed through
   function splash(event: MouseEvent) {
@@ -71,7 +91,7 @@
   </div>
 
   <!-- the notes scroll on their own (and bounce), up over who and biodata, which stand still -->
-  <div class="scroller" data-scroll onclick={passThrough} onscroll={scrolled} role="presentation">
+  <div class="scroller" data-scroll onpointerdown={press} onclick={passThrough} onscroll={scrolled} role="presentation">
     <div class="room" style:height="{above}px"></div>
     <section class="notes">
       <h2 bind:this={title} class:under><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
@@ -212,6 +232,19 @@
     margin: var(--space-1) 0 0;
     color: var(--text-muted);
     font-size: 0.75rem;
+  }
+
+  /* while pressed, buttons light up (on touch as well, also through the notes' scroller) */
+  .icon:active,
+  .icon:global(.pressed),
+  .version:active,
+  .version:global(.pressed) {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .pro:active,
+  .pro:global(.pressed) {
+    filter: brightness(1.1);
   }
 
   .icon {
