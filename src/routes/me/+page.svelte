@@ -74,6 +74,11 @@
 </div>
 
 <style>
+  /* no bounce at the top on a phone: who and biodata stay still under a finger pulling down */
+  :global(main:has(.me)) {
+    overscroll-behavior-y: none;
+  }
+
   .me {
     align-self: start;
     width: min(100%, 44rem);
@@ -250,8 +255,9 @@
   .notes {
     position: relative;
     z-index: 1;
-    margin: 0 calc(-1 * var(--space-3));
-    padding: var(--space-1) var(--space-3) 0;
+    /* down to the page's very end (over its room for the bars), so its sides never stop short */
+    margin: var(--space-4) calc(-1 * var(--space-3)) calc(-1 * (var(--overlap) + 150px));
+    padding: var(--space-1) var(--space-3) calc(var(--overlap) + 150px);
     border: 1px solid var(--border);
     border-bottom: none;
     border-radius: 1.25rem 1.25rem 0 0;
