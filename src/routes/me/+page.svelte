@@ -118,7 +118,10 @@
                 type="button"
                 style:--book={book.color}
                 aria-pressed={notebook === index}
-                onclick={() => (notebook = index)}
+                onclick={(event) => {
+                  notebook = index
+                  droplet(event.currentTarget)
+                }}
               >
                 {book.mark}
               </button>
@@ -441,12 +444,22 @@
     height: 3.1rem;
     border: none;
     border-radius: 0.75rem 0 0 0.75rem;
+    --chip-color: var(--book); /* its droplet and glow take its own color */
     background: color-mix(in srgb, var(--book) 18%, transparent);
     color: color-mix(in srgb, var(--book) var(--ink), black);
     font: inherit;
     font-size: 1.1rem;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  /* while pressed, it lights up as buttons do; the chosen one stays a little stronger */
+  .notebooks button:active {
+    background: color-mix(in srgb, var(--book) 28%, transparent);
+  }
+
+  .notebooks button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--book) 34%, transparent);
   }
 
   .notebooks button:focus-visible {
