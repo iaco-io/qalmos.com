@@ -3,8 +3,8 @@
   import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
   import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
 
-  // who, then a few body numbers (together, half the screen at most), then the notes filling the rest,
-  // with their notebooks in a column on the right (all made up for now)
+  // who, then a few body numbers (together, half the screen at most, staying put), then the notes, which
+  // scroll up over them, with their notebooks in a column on the right (all made up for now)
   let notebook = $state(0)
 </script>
 
@@ -74,23 +74,19 @@
 </div>
 
 <style>
-  /* the whole screen above the menu: the top half at most for who and biodata, the rest for notes */
   .me {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    align-self: stretch;
+    align-self: start;
     width: min(100%, 44rem);
-    height: 100%;
-    min-height: 0;
     margin: 0 auto;
   }
 
-  /* on a big screen it stays about a phone's half: it doesn't grow with the screen */
+  /* who and biodata stay put (half the screen at most, about a phone's half on a big screen), and the
+     notes scroll up over them */
   .about {
-    flex: none;
-    max-height: min(50%, 28rem);
-    overflow-y: auto;
+    position: sticky;
+    top: var(--space-3);
+    max-height: min(50dvh, 28rem);
+    overflow: hidden;
   }
 
   .banner {
@@ -227,7 +223,7 @@
     padding: var(--space-2);
     border-radius: 0.75rem;
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--border);
+    border: 1px solid var(--border); /* inside the box: a scrolling list would clip a shadow outside it */
   }
 
   .value {
@@ -249,34 +245,36 @@
     white-space: nowrap;
   }
 
-  /* the notes take the rest, and scroll there */
+  /* the notes, on the page's own background, over who and biodata as they scroll */
+  /* a sheet: out to the screen's sides, its top rounded and edged in light grey */
   .notes {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
+    position: relative;
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-3));
+    padding: var(--space-1) var(--space-3) 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: var(--bg);
   }
 
   .notes h2 {
-    margin-top: 0;
+    margin-top: var(--space-2);
   }
 
   .shelf {
     display: flex;
-    flex: 1;
+    align-items: flex-start;
     gap: var(--space-2);
-    min-height: 0;
   }
 
   .grid {
     display: grid;
     flex: 1;
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-    align-content: start;
     gap: var(--space-2);
     margin: 0;
-    padding: 0 0 var(--space-3);
-    overflow-y: auto;
+    padding: 0;
     list-style: none;
   }
 
@@ -284,7 +282,7 @@
     padding: var(--space-3);
     border-radius: 0.75rem;
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--border);
+    border: 1px solid var(--border); /* inside the box: a scrolling list would clip a shadow outside it */
   }
 
   .note strong {
@@ -309,12 +307,13 @@
 
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
   .notebooks {
+    position: sticky;
+    top: var(--space-3);
     display: grid;
     flex: none;
-    align-content: start;
+    gap: 2px;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
     list-style: none;
   }
 
@@ -322,7 +321,7 @@
     display: grid;
     place-items: center;
     width: 2.75rem;
-    height: 2.75rem;
+    height: 3.1rem;
     border: none;
     border-radius: 0.75rem 0 0 0.75rem;
     background: color-mix(in srgb, var(--book) 18%, transparent);
@@ -340,7 +339,7 @@
   /* on a phone, they reach the screen's edge */
   @media (max-width: 767px) {
     .notebooks {
-      margin-right: calc(-1 * var(--space-3));
+      margin-right: calc(1px - var(--space-3)); /* inside the sheet's edge */
     }
   }
 </style>
