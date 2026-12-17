@@ -3,13 +3,14 @@
   import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
   import { check, SAYS, updates, VERSION } from '#lib/version.svelte.ts'
 
-  // who, then a few body numbers (together, half the screen at most, staying put), then the notes, which
-  // scroll up over them, with their notebooks in a column on the right (all made up for now)
+  // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
+  // scroll on their own (bouncing as lists do), with their notebooks in a column on the right (made up for now)
   let notebook = $state(0)
+  let above = $state(0) // the height of who and biodata: the notes start below it
 </script>
 
 <div class="me">
-  <div class="about">
+  <div class="about" bind:clientHeight={above}>
     <section class="banner">
       <div class="photo" aria-hidden="true">{USER.initial}</div>
       <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
@@ -44,54 +45,75 @@
     </ul>
   </div>
 
-  <section class="notes">
-    <h2><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
-    <div class="shelf">
-      <ul class="grid">
-        {#each NOTES as note (note.title)}
-          <li class="note">
-            <strong>{note.title}</strong>
-            <p>{note.text}</p>
-          </li>
-        {/each}
-      </ul>
-      <ul class="notebooks" aria-label="notebooks">
-        {#each NOTEBOOKS as book, index (book.mark)}
-          <li>
-            <button
-              type="button"
-              style:--book={book.color}
-              aria-pressed={notebook === index}
-              onclick={() => (notebook = index)}
-            >
-              {book.mark}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  </section>
+  <div class="scroller" data-scroll>
+    <div class="room" style:height="{above}px"></div>
+    <section class="notes">
+      <h2><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
+      <div class="shelf">
+        <ul class="grid">
+          {#each NOTES as note (note.title)}
+            <li class="note">
+              <strong>{note.title}</strong>
+              <p>{note.text}</p>
+            </li>
+          {/each}
+        </ul>
+        <ul class="notebooks" aria-label="notebooks">
+          {#each NOTEBOOKS as book, index (book.mark)}
+            <li>
+              <button
+                type="button"
+                style:--book={book.color}
+                aria-pressed={notebook === index}
+                onclick={() => (notebook = index)}
+              >
+                {book.mark}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    </section>
+  </div>
 </div>
 
 <style>
-  /* no bounce at the top on a phone: who and biodata stay still under a finger pulling down */
+  /* the page doesn't scroll itself: the notes do, in their own scroller */
   :global(main:has(.me)) {
-    overscroll-behavior-y: none;
+    overflow: hidden;
+  }
+
+  :global(.content:has(> .me)) {
+    position: relative; /* the page's own slot (its track slides, so main can't hold it) */
   }
 
   .me {
-    align-self: start;
-    width: min(100%, 44rem);
-    margin: 0 auto;
+    --top: max(var(--space-3), var(--overlap-top)); /* clear of the phone's status bar */
+    position: absolute;
+    inset: 0;
   }
 
-  /* who and biodata stay put (half the screen at most, about a phone's half on a big screen), and the
-     notes scroll up over them */
+  /* who and biodata stand still (half the screen at most, about a phone's half on a big screen) */
   .about {
-    position: sticky;
-    top: var(--space-3);
+    position: absolute;
+    top: var(--top);
+    left: 50%;
+    width: min(100% - 2 * var(--space-3), 44rem);
     max-height: min(50dvh, 28rem);
     overflow: hidden;
+    translate: -50% 0;
+  }
+
+  /* over the whole page, letting taps through to who and biodata until the notes cover them */
+  .scroller {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    pointer-events: none;
+  }
+
+  .room {
+    margin-top: var(--top);
   }
 
   .banner {
@@ -250,14 +272,14 @@
     white-space: nowrap;
   }
 
-  /* the notes, on the page's own background, over who and biodata as they scroll */
-  /* a sheet: out to the screen's sides, its top rounded and edged in light grey */
+  /* the notes: a sheet on the page's own background, its top rounded and edged in light grey, at least
+     as tall as the screen (its sides never stop short), clear of the bars at the bottom */
   .notes {
-    position: relative;
-    z-index: 1;
-    /* down to the page's very end (over its room for the bars), so its sides never stop short */
-    margin: var(--space-4) calc(-1 * var(--space-3)) calc(-1 * (var(--overlap) + 150px));
-    padding: var(--space-1) var(--space-3) calc(var(--overlap) + 150px);
+    min-height: 100%;
+    max-width: calc(44rem + 2 * var(--space-3));
+    margin: var(--space-3) auto 0;
+    padding: var(--space-1) var(--space-3) calc(var(--overlap) + var(--space-4));
+    pointer-events: auto;
     border: 1px solid var(--border);
     border-bottom: none;
     border-radius: 1.25rem 1.25rem 0 0;
@@ -314,7 +336,7 @@
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
   .notebooks {
     position: sticky;
-    top: var(--space-3);
+    top: var(--top);
     display: grid;
     flex: none;
     gap: 2px;
