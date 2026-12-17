@@ -43,6 +43,7 @@
     entryDetails,
     folders,
     listOf,
+    notebooks,
     rename,
     setStatus,
     TITLE_MAX,
@@ -78,6 +79,10 @@
     notes.focusEnd()
   })
   const status = $derived<Status>(saved?.status ?? entry.status ?? 'open')
+
+  // a note (in a notebook) is never done or canceled: no status button
+  const books = notebooks()
+  const isNote = $derived(books.rows.some((book) => book.id === (saved?.folder ?? entry.folder)))
 
   // typing saves a moment after the last key, and at once when the screen goes away
   const QUIET = 400 // ms
@@ -259,17 +264,19 @@
     </span>
   </div>
 
-  <div class="title">
-    <button
-      type="button"
-      class="status {status}"
-      aria-label="{status}: tap for {NEXT[status]}"
-      onclick={() => setStatus(entry.id, NEXT[status])}
-    >
-      {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
-          size={18}
-        />{/if}
-    </button>
+  <div class="title" class:note={isNote}>
+    {#if !isNote}
+      <button
+        type="button"
+        class="status {status}"
+        aria-label="{status}: tap for {NEXT[status]}"
+        onclick={() => setStatus(entry.id, NEXT[status])}
+      >
+        {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
+            size={18}
+          />{/if}
+      </button>
+    {/if}
     <textarea
       rows="1"
       maxlength={TITLE_MAX}
@@ -520,6 +527,10 @@
     border: 1px solid var(--border);
     border-radius: 1rem;
     background: var(--surface);
+  }
+
+  .title.note {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* the whole left column is the button (however many lines the title has); its icon stays by the first line */

@@ -1,12 +1,26 @@
 import { on } from 'svelte/events'
-import type { List } from './data.svelte.ts'
+import type { FolderId, List } from './data.svelte.ts'
 import { addDays, sameDay, startOfDay } from './dates.ts'
+import { keep, read } from './stored.ts'
 
 const startOfToday = () => startOfDay(new Date())
 
 // the list the agenda shows instead of a day (inbox, trash, a folder), or none;
 // overdue: today's place shows the open entries left on earlier days
 export const view = $state<{ list: List | null; overdue: boolean }>({ list: null, overdue: false })
+
+// the notebook the me page shows (new notes go into it), kept for next time
+const NOTEBOOK = 'qalmos-notebook'
+const notebook = $state({ id: read(NOTEBOOK) as FolderId | null })
+export const shownNotebook = {
+  get id() {
+    return notebook.id
+  },
+  set id(id: FolderId | null) {
+    notebook.id = id
+    keep(NOTEBOOK, id)
+  }
+}
 
 // the search bar above the list: shown or not, and what's typed in it (3 characters or more search)
 export const search = $state({ open: false, text: '' })

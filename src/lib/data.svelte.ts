@@ -29,6 +29,23 @@ export const DESCRIPTION_MAX = 20000 // characters in an entry's description
 const Description = maxLength(DESCRIPTION_MAX)(Text)
 const FolderId = id('Folder')
 export type FolderId = typeof FolderId.Output
+// a folder's or notebook's color (none: plain)
+export const COLORS = [
+  'pink',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'purple',
+  'black',
+  'gray',
+  'white',
+  'brown'
+] as const
+export type Color = (typeof COLORS)[number]
+const Color = union(...COLORS)
 
 const Schema = {
   agenda: {
@@ -48,6 +65,7 @@ const Schema = {
     id: FolderId,
     name: NonEmptyTrimmedString100,
     type: union('folder', 'notebook'),
+    color: nullOr(Color),
     order: nullOr(Int) // position in the folder list
   }
 }
@@ -156,18 +174,26 @@ const openQuery = query((db) =>
 // every entry's folder (a removed folder lets go of its entries)
 const placesQuery = query((db) => db.selectFrom('agenda').select(['id', 'folder']).where('shredded', 'is', null))
 
-// task folders (not notebooks), in their order
-const foldersQuery = query((db) =>
-  db
-    .selectFrom('folder')
-    .select(['id', 'name'])
-    .where('isDeleted', 'is not', sqliteTrue)
-    .where('type', '=', 'folder')
-    .orderBy('order')
-    .orderBy('name')
-)
+// task folders, or notebooks, in their order
+type FolderType = 'folder' | 'notebook'
+const foldersQuery = (type: FolderType) =>
+  query((db) =>
+    db
+      .selectFrom('folder')
+      .select(['id', 'name', 'color'])
+      .where('isDeleted', 'is not', sqliteTrue)
+      .where('type', '=', type)
+      .orderBy('order')
+      .orderBy('createdAt')
+  )
+const taskFoldersQuery = foldersQuery('folder')
+const notebooksQuery = foldersQuery('notebook')
 
-export type Folder = typeof foldersQuery.Row
+export type Folder = typeof taskFoldersQuery.Row
+
+// a notebook's notes, oldest first, with their text (for the cards)
+const notesQuery = (notebook: FolderId) =>
+  query((db) => active(db).select('description').where('folder', '=', notebook).orderBy('createdAt'))
 
 // anything at all saved on this device (deleted entries included)
 const anyQuery = query((db) => db.selectFrom('agenda').select('id').limit(1))
@@ -294,7 +320,13 @@ export const listEntries = (list: () => List) =>
     if (current === 'archive') return archiveQuery
     return folderQuery(current)
   })
-export const folders = () => live<Folder>(() => foldersQuery)
+export const folders = () => live<Folder>(() => taskFoldersQuery)
+export const notebooks = () => live<Folder>(() => notebooksQuery)
+export const notes = (notebook: () => FolderId | null) =>
+  live<Entry & { description: string | null }>(() => {
+    const current = notebook()
+    return current ? notesQuery(current) : null
+  })
 export const entryDetails = (id: () => AgendaId) =>
   live<Entry & { description: string | null; isDeleted: unknown }>(() => entryQuery(id()))
 
@@ -442,19 +474,30 @@ export async function shred(entries: readonly Entry[]) {
   }
 }
 
-// a new task folder, after the others; gives its id
-export async function addFolder(name: string) {
+// a new task folder or notebook, after the others; gives its id
+export async function addFolder(name: string, color: Color | null = null, type: FolderType = 'folder') {
   const valid = NonEmptyTrimmedString100.fromUnknown(name.trim())
   if (!valid.ok) return null
   const db = await evolu
-  const order = Int.orThrow((await db.loadQuery(foldersQuery)).length)
-  return db.insert('folder', { name: valid.value, type: 'folder', order }).id
+  const order = Int.orThrow((await db.loadQuery(foldersQuery(type))).length)
+  return db.insert('folder', { name: valid.value, type, color, order }).id
 }
 
-// a folder's new name
-export async function renameFolder(id: FolderId, name: string) {
+// a folder's (or notebook's) new name and color
+export async function editFolder(id: FolderId, name: string, color: Color | null) {
   const valid = NonEmptyTrimmedString100.fromUnknown(name.trim())
-  if (valid.ok) (await evolu).update('folder', { id, name: valid.value })
+  if (valid.ok) (await evolu).update('folder', { id, name: valid.value, color })
+}
+
+// notes always have a notebook: the first one, 📒, comes by itself (and again if all are deleted)
+export const FIRST_NOTEBOOK = '📒'
+let making: Promise<FolderId | null> | null = null
+export async function firstNotebook() {
+  const db = await evolu
+  const [first] = await db.loadQuery(notebooksQuery)
+  if (first) return first.id
+  making ??= addFolder(FIRST_NOTEBOOK, null, 'notebook').finally(() => (making = null))
+  return making
 }
 
 // a folder goes; its entries (archived and trashed too) go back to the inbox

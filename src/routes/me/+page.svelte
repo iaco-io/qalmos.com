@@ -1,6 +1,12 @@
 <script lang="ts">
-  import { ChartNoAxesCombined, CloudOff, Notebook, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
-  import { BIODATA, NOTEBOOKS, NOTES, USER } from '#lib/placeholders.ts'
+  import { ChartNoAxesCombined, CloudOff, Notebook, Plus, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
+  import { BIODATA, USER } from '#lib/placeholders.ts'
+  import { firstNotebook, notebooks, notes, type Folder, type FolderId } from '#lib/data.svelte.ts'
+  import { shownNotebook } from '#lib/ui.svelte.ts'
+  import { mark, paint } from '#lib/colors.ts'
+  import { hold } from '#lib/hold.ts'
+  import { openEntry } from '#lib/components/Editor.svelte'
+  import FolderPopup from '#lib/components/FolderPopup.svelte'
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
   import { listen } from '#lib/gestures.ts'
@@ -9,8 +15,27 @@
   const UpdateIcon = $derived(updateIcon())
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
-  // scroll on their own (bouncing as lists do), with their notebooks in a column on the right (made up for now)
-  let notebook = $state(0)
+  // scroll on their own (bouncing as lists do), with their notebooks in a column on the right, scrolling along
+  const books = notebooks()
+  // the notebook shown: the one chosen before, otherwise the first (with none, 📒 comes by itself)
+  const shown = $derived(books.rows.find((book) => book.id === shownNotebook.id) ?? books.rows[0])
+  $effect(() => {
+    if (books.loaded && !books.rows.length) firstNotebook()
+    if (shown && !shownNotebook.id) shownNotebook.id = shown.id // new notes go into it
+  })
+  const list = notes(() => shown?.id ?? null)
+
+  let popup: FolderPopup
+  const opened = (id: FolderId) => (shownNotebook.id = id)
+  const removed = (id: FolderId) => shownNotebook.id === id && (shownNotebook.id = null)
+
+  function choose(event: MouseEvent & { currentTarget: HTMLElement }, book: Folder) {
+    droplet(event.currentTarget)
+    shownNotebook.id = book.id
+  }
+
+  // a notebook's color, or a quiet grey without one
+  const tint = (book: Folder | undefined) => paint(book?.color ?? null) ?? 'var(--text-muted)'
   let above = $state(0) // the height of who and biodata: the notes start below it
   let title = $state<HTMLElement>()
   let shelf = $state<HTMLElement>()
@@ -101,42 +126,70 @@
   <div class="scroller" data-scroll onpointerdown={press} onclick={passThrough} onscroll={scrolled} role="presentation">
     <div class="room" style:height="{above}px"></div>
     <section class="notes">
-      <h2 bind:this={title} class:under><Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes</h2>
-      <div class="shelf" bind:this={shelf}>
+      <h2 bind:this={title} class:under>
+        <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
+        {#if shown}<span class="shown" style:--book={tint(shown)}>{shown.name}</span>{/if}
+      </h2>
+      <div class="shelf" bind:this={shelf} style:--book={tint(shown)}>
         <ul class="grid">
-          {#each NOTES as note (note.title)}
-            <li class="note">
-              <strong>{note.title}</strong>
-              <p>{note.text}</p>
-            </li>
-          {/each}
-        </ul>
-        <ul class="notebooks" aria-label="notebooks">
-          {#each NOTEBOOKS as book, index (book.mark)}
+          {#each list.rows as note (note.id)}
             <li>
               <button
                 type="button"
-                style:--book={book.color}
-                aria-pressed={notebook === index}
+                class="note"
                 onclick={(event) => {
-                  notebook = index
                   droplet(event.currentTarget)
+                  openEntry(note)
                 }}
               >
-                {book.mark}
+                <strong>{note.title}</strong>
+                <p>{note.description}</p>
               </button>
             </li>
           {/each}
+        </ul>
+        <!-- a tap shows a notebook, a long press edits it; the last one makes a new one -->
+        <ul class="notebooks" aria-label="notebooks">
+          {#each books.rows as book (book.id)}
+            <li>
+              <button
+                type="button"
+                style:--book={tint(book)}
+                aria-label={book.name}
+                aria-pressed={book.id === shown?.id}
+                onclick={(event) => choose(event, book)}
+                {@attach hold(() => popup.edit(book))}
+              >
+                {mark(book.name ?? '')}
+              </button>
+            </li>
+          {/each}
+          <li>
+            <button
+              type="button"
+              class="new"
+              style:--book="var(--text-muted)"
+              aria-label="new notebook"
+              onclick={(event) => {
+                droplet(event.currentTarget)
+                popup.create()
+              }}
+            >
+              <Plus size={20} strokeWidth={1.75} />
+            </button>
+          </li>
         </ul>
       </div>
     </section>
   </div>
 </div>
 
+<FolderPopup bind:this={popup} type="notebook" oncreate={opened} onremove={removed} />
+
 <style>
   /* the page doesn't scroll itself: the notes do, in their own scroller */
   :global(main:has(.me)) {
-    overflow: hidden;
+    overflow: clip; /* not hidden: a focused tab at the edge would scroll it sideways */
   }
 
   :global(.content:has(> .me)) {
@@ -400,9 +453,15 @@
   /* every card is 4 lines tall: its title (3 at most), and its text in the lines left */
   .note {
     --line: 1.2rem;
+    --chip-color: var(--book); /* its droplet takes the notebook's color */
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    width: 100%;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     height: calc(4 * var(--line) + var(--space-1) + 2 * var(--space-3) + 2px);
     padding: var(--space-3);
     border-radius: 0.75rem;
@@ -437,16 +496,10 @@
   }
 
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
+  /* the notebooks scroll along with the notes (past them, if there are more tabs than notes) */
   .notebooks {
-    position: sticky;
-    top: var(--head);
-    z-index: 2; /* over the title's fade */
     display: grid;
     align-content: start;
-    max-height: calc(100dvh - var(--top) - var(--head) - var(--overlap)); /* more scroll on their own */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
     flex: none;
     gap: 2px;
     margin: 0;
@@ -468,6 +521,28 @@
     font-size: 1.1rem;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  /* a note lights up while pressed, as buttons do */
+  .note:active {
+    background: color-mix(in srgb, var(--book) 14%, var(--surface));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .note:hover {
+      background: color-mix(in srgb, var(--book) 8%, var(--surface));
+    }
+  }
+
+  /* the notebook shown, a small pill by the title in its color */
+  .shown {
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--book) 22%, transparent);
+    color: color-mix(in srgb, var(--book) var(--ink), var(--text));
+    font-size: 0.75rem;
+    font-weight: 550;
+    white-space: nowrap;
   }
 
   /* while pressed, it lights up as buttons do; the chosen one stays a little stronger */

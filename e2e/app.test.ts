@@ -71,6 +71,22 @@ test('a new folder, and an entry moved into it from its editor', async ({ page }
   await expect(page.locator('.editor .end')).toContainText('home')
 })
 
+test('the me page: notes go into the notebook shown, and open with no status', async ({ page }) => {
+  await page.goto('/me')
+  await expect(page.locator('.notebooks button[aria-pressed=true]')).toHaveText('📒') // the first, by itself
+  await page.getByRole('button', { name: 'new notebook' }).click()
+  await page.keyboard.type('🍎 groceries')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.notebooks button[aria-pressed=true]')).toHaveText('🍎')
+
+  await page.locator('.field input').fill('apples')
+  await page.keyboard.press('Enter')
+  await page.locator('.field input').blur()
+  await page.locator('.note', { hasText: 'apples' }).click()
+  await expect(page.locator('.editor').getByRole('textbox', { name: 'title' })).toHaveValue('apples')
+  await expect(page.locator('.editor .status')).toHaveCount(0)
+})
+
 test('notes: markdown, a checkbox to tick, a link', async ({ page }) => {
   await add(page, 'plan the trip')
   await open(page, 'plan the trip')

@@ -16,11 +16,20 @@
   import Chronos from './Chronos.svelte'
   import { keep, read } from '#lib/stored.ts'
   import TimeSlider, { SLOTS, slotAt } from './TimeSlider.svelte'
-  import { add, count, TITLE_MAX, type List } from '#lib/data.svelte.ts'
-  import { day, view } from '#lib/ui.svelte.ts'
+  import { add, count, firstNotebook, TITLE_MAX, type List } from '#lib/data.svelte.ts'
+  import { day, shownNotebook, view } from '#lib/ui.svelte.ts'
+  import { goto } from '$app/navigation'
+  import { resolve } from '$app/paths'
   import { droplet } from '#lib/droplet.ts'
   import { HOLD } from '#lib/hold.ts'
   import { Dictation } from '#lib/dictation.svelte.ts'
+
+  // on the agenda it adds tasks (on the day, or into the list shown); with notes (the me page), notes
+  // into the notebook shown
+  let { notes = false }: { notes?: boolean } = $props()
+
+  // the list it adds into: the notebook (on the me page), or the agenda's list; none: the day
+  const list = $derived(notes ? shownNotebook.id : view.list)
 
   // what's being typed is kept on the device until it's saved: closing the app or changing pages loses nothing
   const DRAFT = 'qalmos-draft'
@@ -68,7 +77,7 @@
 
   function slideStart(event: PointerEvent) {
     slid = false // a new press: a slide before it (whose click may never have come) is over
-    if (view.list) return
+    if (list || notes) return
     start = { x: event.clientX, y: event.clientY }
     const button = event.currentTarget as Element
     button.setPointerCapture(event.pointerId)
@@ -105,6 +114,7 @@
     slid = false
   }
 
+  const inList = $derived(!notes && view.list) // the agenda shows a list (not a day)
   const inboxCount = $derived(count('inbox'))
   const shownCount = $derived(inboxCount > 999 ? '∞' : inboxCount) // up to 999, then ∞
   const hasText = $derived(title.trim() !== '')
@@ -115,17 +125,25 @@
   const typed = () => (title = input.value)
 
   // the field empties only once the entry is saved: on a failure, nothing typed is lost
-  async function send(on?: Date, time?: number, list?: List) {
+  async function send(on?: Date, time?: number, into?: List) {
     const text = typed()
-    if (text.trim() && (await add(text, on, time, list))) title = ''
+    if (text.trim() && (await add(text, on, time, into))) title = ''
+  }
+
+  // into the notebook shown (with none yet, into the first one, 📒, made for it)
+  async function sendNote() {
+    const notebook = shownNotebook.id ?? (shownNotebook.id = await firstNotebook())
+    if (notebook) send(undefined, undefined, notebook)
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (typed().trim())
-      view.list ? send(undefined, undefined, view.list) : send(day.selected) // into the list shown, or on the day
-    else input.blur()
+    if (!typed().trim()) input.blur()
+    else if (notes) sendNote()
+    else if (view.list)
+      send(undefined, undefined, view.list) // into the list shown, or on the day
+    else send(day.selected)
   }
 </script>
 
@@ -134,16 +152,19 @@
     type="button"
     class="chip inbox"
     class:ready={hasText}
-    aria-label={hasText ? 'add to inbox' : view.list ? 'back to the calendar' : `inbox, ${inboxCount} tasks`}
+    aria-label={hasText ? 'add to inbox' : inList ? 'back to the calendar' : `inbox, ${inboxCount} tasks`}
     onclick={(event) => {
       droplet(event.currentTarget)
-      // with text it goes to the inbox; empty, it opens (or closes) the inbox list
+      // with text it goes to the inbox; empty, it opens (or closes) the inbox list (from notes, on the agenda)
       if (typed().trim()) send()
-      else view.list = view.list ? null : 'inbox'
+      else if (notes) {
+        view.list = 'inbox'
+        goto(resolve('/agenda'))
+      } else view.list = view.list ? null : 'inbox'
     }}
   >
     <!-- inside a list (inbox, trash…) it leads back to the calendar -->
-    {#if view.list && !hasText}
+    {#if inList && !hasText}
       <CalendarDays size={20} strokeWidth={1.5} aria-hidden="true" />
     {:else}
       <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -151,7 +172,7 @@
     <span class="count">
       {#if hasText}
         <Undo size={16} strokeWidth={2} aria-hidden="true" />
-      {:else if view.list}
+      {:else if inList}
         <Undo2 size={16} strokeWidth={2} aria-hidden="true" />
       {:else}
         <span class="number">{shownCount}</span>
@@ -186,7 +207,7 @@
         onclick={sendClick}
       >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
-        {#if !view.list}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
+        {#if !list && !notes}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
       </button>
     {:else if dictation.ready}
       <button

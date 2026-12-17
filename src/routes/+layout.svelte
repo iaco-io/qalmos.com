@@ -20,6 +20,7 @@
   let { children }: { children: Snippet } = $props()
 
   const isAgenda = $derived(page.url.pathname === resolve('/agenda'))
+  const isMe = $derived(page.url.pathname === resolve('/me')) // its notes: the input bar and the editor too
   const isWelcome = $derived(page.url.pathname === resolve('/'))
 
   const GAP = 16 // px between the top bar and the content, at rest
@@ -135,7 +136,7 @@
   })
 
   $effect(() => {
-    isAgenda // measure again when the agenda bars appear or disappear
+    void [isAgenda, isMe] // measure again when the input bars appear or disappear
 
     const main = app.querySelector('main')!
     const top = app.querySelector<HTMLElement>('.top')
@@ -188,17 +189,17 @@
       {/each}
     </div>
   </main>
-  {#if isAgenda}
+  {#if isAgenda || isMe}
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
     <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
-      <TabBar />
-      <InputBar />
+      {#if isAgenda}<TabBar />{/if}
+      <InputBar notes={isMe} />
     </div>
   {/if}
 
   {#if !isWelcome}<MenuBar />{/if}
 
-  {#if isAgenda && editor.entry}
+  {#if (isAgenda || isMe) && editor.entry}
     {#key editor.entry.id}<Editor entry={editor.entry} />{/key}
   {/if}
 </div>
