@@ -313,7 +313,6 @@
     height: var(--head);
     margin: 0;
     background: var(--bg);
-    box-shadow: 0 calc(-1 * var(--top)) var(--bg); /* hides the notes scrolling by above it, too */
   }
 
   /* under the title, the notes fade out rather than meet a sharp edge */
@@ -328,6 +327,10 @@
     opacity: 0;
     transition: opacity 0.2s;
     pointer-events: none;
+  }
+
+  .notes h2.under {
+    box-shadow: 0 calc(-1 * var(--top)) var(--bg); /* hides the notes scrolling by above it, too */
   }
 
   .notes h2.under::after {
