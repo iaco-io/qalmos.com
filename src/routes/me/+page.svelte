@@ -309,7 +309,7 @@
     z-index: 1;
     height: var(--head);
     margin: 0 calc(-1px - var(--space-3));
-    padding: var(--space-1) var(--space-3) 0;
+    padding: var(--space-1) var(--space-3) 0 calc(var(--space-3) + 1px); /* a hair in, as the cards round off */
     border: 1px solid var(--border);
     border-bottom: none;
     border-radius: 1.25rem 1.25rem 0 0; /* the sheet's top, staying as the notes scroll */
