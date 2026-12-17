@@ -397,7 +397,13 @@
     list-style: none;
   }
 
+  /* every card is 4 lines tall: its title (3 at most), and its text in the lines left */
   .note {
+    --line: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(4 * var(--line) + var(--space-1) + 2 * var(--space-3) + 2px);
     padding: var(--space-3);
     border-radius: 0.75rem;
     background: var(--surface);
@@ -405,23 +411,29 @@
   }
 
   .note strong {
-    display: block;
+    display: -webkit-box;
+    flex: none;
     overflow: hidden;
     font-weight: 600;
     font-size: 0.9rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: var(--line);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   .note p {
     display: -webkit-box;
+    flex: 1 1 0;
+    min-height: var(--line);
     margin: var(--space-1) 0 0;
     overflow: hidden;
     color: var(--text-muted);
     font-size: 0.8rem;
+    line-height: var(--line);
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   /* the notebooks: a column of soft tabs, each with its emoji or letters, rounded on the left only */
@@ -430,6 +442,11 @@
     top: var(--head);
     z-index: 2; /* over the title's fade */
     display: grid;
+    align-content: start;
+    max-height: calc(100dvh - var(--top) - var(--head) - var(--overlap)); /* more scroll on their own */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     flex: none;
     gap: 2px;
     margin: 0;

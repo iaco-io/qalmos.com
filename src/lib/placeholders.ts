@@ -46,7 +46,27 @@ export const NOTEBOOKS = [
   { mark: 'NO', color: 'var(--red)' },
   { mark: '🍳', color: 'var(--orange)' },
   { mark: '✈️', color: 'var(--purple)' },
-  { mark: 'Q', color: 'var(--yellow)' }
+  { mark: 'Q', color: 'var(--yellow)' },
+  { mark: '🎵', color: 'var(--mint)' },
+  { mark: '💪', color: 'var(--blue)' },
+  { mark: '🧘', color: 'var(--orange)' },
+  { mark: 'DE', color: 'var(--purple)' },
+  { mark: '🏠', color: 'var(--red)' },
+  { mark: '💼', color: 'var(--green)' },
+  { mark: '🎨', color: 'var(--yellow)' },
+  { mark: '📷', color: 'var(--mint)' },
+  { mark: '🌍', color: 'var(--blue)' },
+  { mark: 'IA', color: 'var(--orange)' },
+  { mark: '🍷', color: 'var(--purple)' },
+  { mark: '🐾', color: 'var(--red)' },
+  { mark: '📝', color: 'var(--green)' },
+  { mark: '🎮', color: 'var(--yellow)' },
+  { mark: 'SV', color: 'var(--mint)' },
+  { mark: '🌙', color: 'var(--blue)' },
+  { mark: '🧠', color: 'var(--orange)' },
+  { mark: '🎁', color: 'var(--purple)' },
+  { mark: '⚽', color: 'var(--red)' },
+  { mark: 'FR', color: 'var(--green)' }
 ]
 
 export const NOTES = [
