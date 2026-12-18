@@ -222,6 +222,7 @@
         bind:this={field}
         bind:value={password}
         type="password"
+        placeholder="password"
         autocomplete={asking === 'export' ? 'new-password' : 'current-password'}
         enterkeyhint="done"
         aria-label="password"
