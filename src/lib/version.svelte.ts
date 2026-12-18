@@ -20,12 +20,18 @@ export const updateIcon = () =>
   updates.status === 'latest' ? Check : updates.status === 'ready' ? WandSparkles : RefreshCw
 
 // asks the server for a new version now; once downloaded, it takes over at once (qalmos opens again)
+// (the check turns for 1.5 s at least, so it can be seen)
+const SEEN = 1500 // ms
 export async function check() {
   updates.status = 'checking'
+  const seen = new Promise((done) => setTimeout(done, SEEN))
   try {
-    updates.status = await checkForUpdate()
-    if (updates.status === 'ready') await takeOver()
+    const status = await checkForUpdate()
+    await seen
+    updates.status = status
+    if (status === 'ready') await takeOver()
   } catch {
+    await seen
     updates.status = 'offline'
   }
 }
