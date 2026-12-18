@@ -115,7 +115,7 @@
   {/key}
   <!-- a hand taps, again and again: tap to go on -->
   <span class="hand" aria-label="tap to go on" onanimationstart={tapped} onanimationiteration={tapped}>
-    <Pointer size={28} strokeWidth={1.25} />
+    <Pointer size={24} strokeWidth={1.25} />
     <span class="tip" bind:this={tip}></span>
   </span>
 </a>
@@ -162,7 +162,7 @@
       color-mix(in srgb, var(--accent) 35%, transparent) 55%,
       transparent 72%
     );
-    animation: breathe 8s ease-in-out infinite;
+    animation: breathe 6s infinite;
   }
 
   .name {
@@ -211,9 +211,9 @@
   .hand {
     position: absolute;
     bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
-    width: 28px;
-    height: 28px;
-    color: color-mix(in srgb, var(--text-muted) 70%, var(--text)); /* a light grey, solid */
+    width: 24px;
+    height: 24px;
+    color: color-mix(in srgb, var(--text-muted) 35%, var(--text)); /* a light grey, solid */
   }
 
   .hand :global(svg) {
@@ -224,8 +224,8 @@
   /* where the fingertip is, leaned in: a small round spot (unseen) its droplet rings */
   .tip {
     position: absolute;
-    top: 3px;
-    left: -7px;
+    top: 2px;
+    left: -6px;
     width: 10px;
     height: 10px;
     border-radius: 50%;
@@ -270,15 +270,26 @@
     }
   }
 
+  /* as a breath: in (2.4 s), held a moment, out slower (2.8 s), a short rest */
   @keyframes breathe {
-    0%,
+    0% {
+      scale: 0.8;
+      opacity: 0.75;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    }
+    40% {
+      scale: 1.15;
+      opacity: 1;
+    }
+    47% {
+      scale: 1.15;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    93%,
     100% {
       scale: 0.8;
       opacity: 0.75;
-    }
-    50% {
-      scale: 1.15;
-      opacity: 1;
     }
   }
 
