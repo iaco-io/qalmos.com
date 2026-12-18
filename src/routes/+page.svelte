@@ -4,6 +4,7 @@
   import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
   import { keep, read } from '#lib/stored.ts'
+  import { droplet } from '#lib/droplet.ts'
   import {
     CalendarDays,
     Feather,
@@ -56,6 +57,11 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return next()
     leaving = true
   }
+
+  // the hand's tap: once it has leaned in (40% into its 2.4 s), a droplet at its fingertip, as buttons have
+  const LEANED = 0.4 * 2400 // ms
+  let tip = $state<HTMLElement>()
+  const tapped = () => setTimeout(() => tip && droplet(tip), LEANED)
 
   function next() {
     leaving = false
@@ -112,9 +118,9 @@
     {/if}
   {/key}
   <!-- a hand taps, again and again: tap to go on -->
-  <span class="hand" aria-label="tap to go on">
-    <Pointer size={36} strokeWidth={1.25} />
-    <span class="drop"></span>
+  <span class="hand" aria-label="tap to go on" onanimationstart={tapped} onanimationiteration={tapped}>
+    <Pointer size={28} strokeWidth={1.25} />
+    <span class="tip" bind:this={tip}></span>
   </span>
 </a>
 
@@ -205,13 +211,13 @@
     color: var(--accent);
   }
 
-  /* the hand: it leans in (0° to -30°) and taps, a droplet at its fingertip, then rests */
+  /* the hand: it leans in (0° to -30°) and taps (a droplet at its fingertip), then rests */
   .hand {
     position: absolute;
     bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
-    width: 36px;
-    height: 36px;
-    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+    width: 28px;
+    height: 28px;
+    color: color-mix(in srgb, var(--text-muted) 70%, var(--text)); /* a light grey, solid */
   }
 
   .hand :global(svg) {
@@ -219,18 +225,14 @@
     animation: tap 2.4s ease-in-out infinite;
   }
 
-  /* where the fingertip is, leaned in: its droplet grows from there */
-  .drop {
+  /* where the fingertip is, leaned in: a small round spot (unseen) its droplet rings */
+  .tip {
     position: absolute;
-    top: 10px;
-    left: -2px;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
-    border: 2px solid var(--accent);
+    top: 3px;
+    left: -7px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    opacity: 0;
-    animation: drop 2.4s ease-out infinite;
   }
 
   @keyframes tap {
@@ -245,23 +247,6 @@
     80%,
     100% {
       rotate: 0deg;
-    }
-  }
-
-  @keyframes drop {
-    0%,
-    40% {
-      scale: 0.2;
-      opacity: 0;
-    }
-    42% {
-      scale: 0.3;
-      opacity: 0.9;
-    }
-    75%,
-    100% {
-      scale: 1.6;
-      opacity: 0;
     }
   }
 
@@ -303,8 +288,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .breath,
-    .hand :global(svg),
-    .drop {
+    .hand :global(svg) {
       animation: none;
     }
   }
