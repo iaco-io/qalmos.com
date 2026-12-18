@@ -3,6 +3,8 @@ import {
   AppName,
   createEvoluApp,
   createQueryBuilder,
+  DateIso,
+  DateIsoFromDate,
   id,
   maxLength,
   NonEmptyTrimmedString100,
@@ -59,18 +61,23 @@ const Schema = {
     order: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
     archived: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
-    shredded: nullOr(NonNegativeInt) // YYYYDDDTTTTT when it was deleted forever (its content wiped); empty: not
+    shredded: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was deleted forever (its content wiped); empty: not
+    creation: nullOr(DateIso) // when it was made, kept through backups (empty: Evolu's own createdAt tells)
   },
   folder: {
     id: FolderId,
     name: NonEmptyTrimmedString100,
     type: union('folder', 'notebook'),
     color: nullOr(Color),
-    order: nullOr(Int) // position in the folder list
+    order: nullOr(Int), // position in the folder list
+    creation: nullOr(DateIso) // as an entry's
   }
 }
 
 const query = createQueryBuilder(Schema)
+
+// when something is made; the order things were made in: its creation, or (made before it) Evolu's createdAt
+const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
 const ENTRY = ['id', 'title', 'start', 'end', 'status', 'archived', 'folder'] as const
@@ -81,7 +88,12 @@ const active = (db: Db) =>
   db.selectFrom('agenda').select(ENTRY).where('isDeleted', 'is not', sqliteTrue).where('archived', 'is', null)
 
 // entries with no day and no folder
-const inboxQuery = query((db) => active(db).where('start', 'is', null).where('folder', 'is', null).orderBy('createdAt'))
+const inboxQuery = query((db) =>
+  active(db)
+    .where('start', 'is', null)
+    .where('folder', 'is', null)
+    .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+)
 
 export type Entry = typeof inboxQuery.Row
 export type Status = NonNullable<Entry['status']>
@@ -93,7 +105,7 @@ const dayQuery = (oday: number) =>
       .where('start', '>=', NonNegativeInt.orThrow(oday * DAY))
       .where('start', '<', NonNegativeInt.orThrow((oday + 1) * DAY))
       .orderBy('start')
-      .orderBy('createdAt')
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   )
 
 // entries whose title or notes hold the text (any list, any status), newest first, as many as asked
@@ -112,7 +124,7 @@ const searchQuery = (text: string, limit: number) => {
           )
         )
       )
-      .orderBy('createdAt', 'desc')
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'), 'desc')
       .limit(limit)
   )
 }
@@ -125,7 +137,7 @@ const overdueQuery = (today: number) =>
       .where('start', 'is not', null)
       .where('start', '<', NonNegativeInt.orThrow(today * DAY))
       .orderBy('start', 'desc')
-      .orderBy('createdAt', 'desc')
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'), 'desc')
   )
 
 // one entry with its description, for its own screen
@@ -139,7 +151,12 @@ const entryQuery = (id: AgendaId) =>
 
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
-  query((db) => active(db).where('folder', '=', folder).orderBy('order').orderBy('createdAt'))
+  query((db) =>
+    active(db)
+      .where('folder', '=', folder)
+      .orderBy('order')
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+  )
 
 // deleted entries, newest first
 const trashQuery = query((db) =>
@@ -184,7 +201,7 @@ const foldersQuery = (type: FolderType) =>
       .where('isDeleted', 'is not', sqliteTrue)
       .where('type', '=', type)
       .orderBy('order')
-      .orderBy('createdAt')
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   )
 const taskFoldersQuery = foldersQuery('folder')
 const notebooksQuery = foldersQuery('notebook')
@@ -193,7 +210,12 @@ export type Folder = typeof taskFoldersQuery.Row
 
 // a notebook's notes, oldest first, with their text (for the cards)
 const notesQuery = (notebook: FolderId) =>
-  query((db) => active(db).select('description').where('folder', '=', notebook).orderBy('createdAt'))
+  query((db) =>
+    active(db)
+      .select('description')
+      .where('folder', '=', notebook)
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+  )
 
 // anything at all saved on this device (deleted entries included)
 const anyQuery = query((db) => db.selectFrom('agenda').select('id').limit(1))
@@ -356,6 +378,7 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
   const folder = list && list !== 'inbox' && list !== 'archive' && list !== 'trash' ? list : null
   const archived = list === 'archive' ? NonNegativeInt.orThrow(moment(new Date())) : null
   const { id } = db.insert('agenda', {
+    creation: now(),
     title: valid.value,
     status: 'open',
     start: start === null ? null : NonNegativeInt.orThrow(start),
@@ -480,7 +503,7 @@ export async function addFolder(name: string, color: Color | null = null, type: 
   if (!valid.ok) return null
   const db = await evolu
   const order = Int.orThrow((await db.loadQuery(foldersQuery(type))).length)
-  return db.insert('folder', { name: valid.value, type, color, order }).id
+  return db.insert('folder', { name: valid.value, type, color, order, creation: now() }).id
 }
 
 // a folder's (or notebook's) new name and color
@@ -509,15 +532,29 @@ export async function removeFolder(id: FolderId) {
   db.update('folder', { id, isDeleted: sqliteTrue })
 }
 
-// a backup: every folder and entry (not the deleted ones), in the order they were made, as plain data
+// a backup: every folder and entry, in the order they were made, as plain data. the trash comes along
+// (marked trashed); what's deleted forever, or a deleted folder, doesn't
 const BACKUP = { app: 'qalmos', version: 1 }
 const backupQuery = {
   folder: query((db) =>
-    db.selectFrom('folder').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('createdAt')
+    db
+      .selectFrom('folder')
+      .selectAll()
+      .where('isDeleted', 'is not', sqliteTrue)
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   ),
   agenda: query((db) =>
-    db.selectFrom('agenda').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('createdAt')
+    db
+      .selectFrom('agenda')
+      .selectAll()
+      .where('shredded', 'is', null)
+      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   )
+}
+// what's deleted here (trashed, deleted forever): a backup doesn't bring it back
+const deletedQuery = {
+  folder: query((db) => db.selectFrom('folder').select('id').where('isDeleted', 'is', sqliteTrue)),
+  agenda: query((db) => db.selectFrom('agenda').select('id').where('isDeleted', 'is', sqliteTrue))
 }
 type Table = keyof typeof Schema
 
@@ -526,43 +563,59 @@ export async function exportData() {
   const data: Record<string, Record<string, unknown>[]> = {}
   for (const table of Object.keys(Schema) as Table[]) {
     const columns = Object.keys(Schema[table])
-    const rows: readonly object[] = await db.loadQuery(backupQuery[table] as typeof backupQuery.folder, {
-      cache: false
-    })
-    data[table] = rows.map((row) =>
-      Object.fromEntries(columns.map((column) => [column, (row as Record<string, unknown>)[column] ?? null]))
+    const rows: readonly Record<string, unknown>[] = await db.loadQuery(
+      backupQuery[table] as typeof backupQuery.folder,
+      { cache: false }
     )
+    data[table] = rows.map((row) => ({
+      ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
+      creation: row.creation ?? row.createdAt,
+      ...(row.isDeleted === sqliteTrue && { trashed: true })
+    }))
   }
   return { ...BACKUP, exported: new Date().toISOString(), data }
 }
 
-// a backup brought back: its rows join what's here (one already here, by its id, takes the backup's values);
-// a row that doesn't fit the tables is left out. gives how many came in, or null if it isn't a backup
+// a backup brought back: its rows join what's here (one already here, by its id, takes the backup's values,
+// unless it's deleted here: then it stays so); trashed ones come back to the trash; a row that doesn't fit
+// the tables is left out. gives how many came in, or null if it isn't a backup
 export async function importData(backup: unknown) {
   const { app, data } = (backup ?? {}) as { app?: unknown; data?: Record<string, unknown> }
   if (app !== BACKUP.app || typeof data !== 'object' || data === null) return null
   const db = await evolu
-  // the 📒 that came by itself, still empty, gives way to the backup's notebooks
-  const empty = (await db.loadQuery(notebooksQuery, { cache: false })).filter((book) => book.name === FIRST_NOTEBOOK)
+  // all that's read first, then every change at once (no wait between: the lists never see a step halfway,
+  // as no notebook while the first 📒 has gone and the backup's haven't come yet)
+  const books = await db.loadQuery(notebooksQuery, { cache: false })
   const used = new Set((await db.loadQuery(placesQuery, { cache: false })).map((entry) => entry.folder))
-  const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
-  if (brought)
-    for (const book of empty) if (!used.has(book.id)) db.update('folder', { id: book.id, isDeleted: sqliteTrue })
+  const deleted: Record<string, Set<unknown>> = {}
+  for (const table of Object.keys(Schema) as Table[])
+    deleted[table] = new Set(
+      (await db.loadQuery(deletedQuery[table] as typeof deletedQuery.folder, { cache: false })).map((row) => row.id)
+    )
+
   let count = 0
   for (const table of Object.keys(Schema) as Table[]) {
     const rows = data[table]
     if (!Array.isArray(rows)) continue
-    for (const row of rows) {
+    for (const row of rows as Record<string, unknown>[]) {
+      if (deleted[table].has(row?.id)) continue
       const values: Record<string, unknown> = {}
       const fits = Object.entries(Schema[table]).every(([column, type]) => {
-        const valid = type.fromUnknown((row as Record<string, unknown>)?.[column] ?? null)
+        const valid = type.fromUnknown(row?.[column] ?? null)
         if (valid.ok) values[column] = valid.value
         return valid.ok
       })
       if (!fits) continue
+      if (row.trashed === true) values.isDeleted = sqliteTrue
       db.upsert(table, values as never)
       count++
     }
   }
+  // the 📒 that came by itself, still empty, gives way to the backup's notebooks
+  const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
+  if (brought)
+    for (const book of books)
+      if (book.name === FIRST_NOTEBOOK && !used.has(book.id))
+        db.update('folder', { id: book.id, isDeleted: sqliteTrue })
   return count
 }

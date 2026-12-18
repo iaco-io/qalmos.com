@@ -13,12 +13,17 @@ export async function onStart() {
   if (!sw) return
   const registration = await sw.getRegistration()
   if (!registration) return void sw.register(worker(version), { type: 'module' })
-  if (registration.waiting && registration.active) {
-    sw.addEventListener('controllerchange', () => location.reload(), { once: true })
-    registration.waiting.postMessage('take over')
-    return
-  }
+  if (registration.waiting && registration.active) return takeOver()
   checkForUpdate().catch(() => {})
+}
+
+/** the new version, ready, takes over: the app opens again in it (one quiet reload) */
+export async function takeOver() {
+  const sw = navigator.serviceWorker
+  const waiting = (await sw?.getRegistration())?.waiting
+  if (!sw || !waiting) return
+  sw.addEventListener('controllerchange', () => location.reload(), { once: true })
+  waiting.postMessage('take over')
 }
 
 /** asks the server itself (past every cache) for the deployed version, and installs it if it's newer */

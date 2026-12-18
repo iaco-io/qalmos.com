@@ -4,11 +4,24 @@
 </script>
 
 <script lang="ts">
-  import { ChevronRight, FileDown, FileUp, Info, SlidersHorizontal } from '@lucide/svelte'
+  import {
+    BookOpenText,
+    Check,
+    ChevronRight,
+    FileDown,
+    FileUp,
+    Info,
+    KeyRound,
+    SlidersHorizontal,
+    Undo2,
+    X
+  } from '@lucide/svelte'
+  import { flushSync } from 'svelte'
   import Sheet from './Sheet.svelte'
+  import Popup from './Popup.svelte'
+  import { isSealed, open, seal } from '#lib/backup.ts'
   import BrowserPicker from './BrowserPicker.svelte'
   import { openLink } from '#lib/links.svelte.ts'
-  import { droplet } from '#lib/droplet.ts'
   import { exportData, importData } from '#lib/data.svelte.ts'
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
@@ -54,44 +67,78 @@
   let file = $state<HTMLInputElement>()
   const UpdateIcon = $derived(updateIcon())
 
-  // a backup file: shared (a phone's sheet: save to files, send…) or, where it can't be, downloaded
+  // a password for the backup, asked in a popup: for an export (optional) or a sealed file being imported
+  let asking = $state<'export' | 'import' | null>(null)
+  let password = $state('')
+  let wrong = $state(false)
+  let field = $state<HTMLInputElement>()
+  let sealed = '' // the picked file's text, while its password is asked
+  let encrypted = $state(false) // an export: open, or encrypted (with the password)
+
+  function ask(what: 'export' | 'import') {
+    asking = what
+    password = ''
+    wrong = false
+    encrypted = false
+  }
+
+  // encrypted: its field shows, focused (on the tap, at once, so a phone shows its keyboard)
+  function encrypt(yes: boolean) {
+    encrypted = yes
+    if (!yes) return
+    flushSync()
+    field?.focus()
+  }
+
+  function answer() {
+    if (asking === 'export') save()
+    else bring(sealed, password)
+  }
+
+  // a backup file (sealed with the password, if one was given): shared (a phone's sheet: save to files,
+  // send…), downloaded where it can't be (or where the wait for the password let the tap expire)
   async function save() {
+    asking = null
     const name = `qalmos-${isoDay(new Date())}.json`
     const data = await exportData()
-    const backup = new File([JSON.stringify(data)], name, { type: 'application/json' })
-    if (navigator.canShare?.({ files: [backup] })) {
-      try {
-        await navigator.share({ files: [backup] })
-      } catch {
-        return // put away
-      }
-    } else {
+    const key = encrypted ? password : ''
+    const backup = new File([await seal(data, key)], name, { type: 'application/json' })
+    const download = () => {
       const url = URL.createObjectURL(backup)
       Object.assign(document.createElement('a'), { href: url, download: name }).click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
-    said.export = `${Object.values(data.data).reduce((sum, rows) => sum + rows.length, 0)} saved`
+    if (navigator.canShare?.({ files: [backup] })) {
+      try {
+        await navigator.share({ files: [backup] })
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'NotAllowedError')) return // put away
+        download()
+      }
+    } else download()
+    const count = Object.values(data.data).reduce((sum, rows) => sum + rows.length, 0)
+    said.export = `${count} saved`
   }
 
-  // a backup file picked, brought in
+  // a backup file picked: brought in, after its password if it's sealed
   async function load() {
     const picked = file?.files?.[0]
     if (!picked) return
     file!.value = ''
-    let backup: unknown = null
-    try {
-      backup = JSON.parse(await picked.text())
-    } catch {
-      // not json: not a backup
-    }
-    const count = await importData(backup)
-    if (count !== null) shownNotebook.id = null // the notebooks may have changed: the first one shows
-    said.import = count === null ? 'not a qalmos backup' : `${count} brought in`
+    const text = await picked.text()
+    if (!isSealed(text)) return bring(text)
+    sealed = text
+    asking = 'import' // (no keyboard at once here: the file picker took the tap)
   }
 
-  const tap = (event: MouseEvent & { currentTarget: HTMLElement }, action: () => void) => {
-    droplet(event.currentTarget)
-    action()
+  async function bring(text: string, key = '') {
+    const backup = await open(text, key)
+    if (backup === null && isSealed(text)) return void (wrong = true)
+    asking = null
+    sealed = ''
+    const count = await importData(backup)
+    if (count !== null) shownNotebook.id = null // the notebooks may have changed: the first one shows
+    said.import = count === null ? 'error' : `${count} added`
   }
 </script>
 
@@ -100,38 +147,85 @@
     <h1><SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />settings</h1>
     <ul>
       <li>
-        <button type="button" onclick={(event) => tap(event, () => file?.click())}>
+        <button type="button" onclick={() => file?.click()}>
           <FileDown size={20} strokeWidth={1.75} aria-hidden="true" />import
           {#if said.import}<span class="said">{said.import}</span>{/if}
         </button>
       </li>
       <li>
-        <button type="button" onclick={(event) => tap(event, save)}>
+        <button type="button" onclick={() => ask('export')}>
           <FileUp size={20} strokeWidth={1.75} aria-hidden="true" />export
           {#if said.export}<span class="said">{said.export}</span>{/if}
         </button>
       </li>
       <li>
-        <button type="button" onclick={(event) => tap(event, () => (about = true))}>
+        <button type="button" onclick={() => (about = true)}>
           <Info size={20} strokeWidth={1.75} aria-hidden="true" />about
           <ChevronRight class="more" size={18} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </li>
       <li>
-        <button type="button" onclick={(event) => tap(event, check)}>
+        <button type="button" onclick={check}>
           <UpdateIcon
             class={updates.status === 'checking' ? 'spinning' : undefined}
             size={20}
             strokeWidth={1.75}
             aria-hidden="true"
           />update
-          <span class="said">{updates.status ? SAYS[updates.status] : `v ${VERSION}`}</span>
+          <span class="said">{(updates.status && SAYS[updates.status]) || `v ${VERSION}`}</span>
         </button>
       </li>
     </ul>
     <input bind:this={file} type="file" accept="application/json,.json" hidden onchange={load} />
   </div>
 </Sheet>
+
+<Popup open={asking !== null} onclose={() => (asking = null)}>
+  {#if asking === 'export'}
+    <!-- the backup: open (plain json), or encrypted with a password -->
+    <div class="kinds" role="tablist">
+      <button type="button" role="tab" aria-selected={!encrypted} onclick={() => encrypt(false)}>
+        <BookOpenText size={16} strokeWidth={1.75} aria-hidden="true" />open
+      </button>
+      <button type="button" role="tab" aria-selected={encrypted} onclick={() => encrypt(true)}>
+        <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />encrypted
+      </button>
+    </div>
+  {:else}
+    <p class="ask"><KeyRound size={18} strokeWidth={1.75} aria-hidden="true" />password</p>
+  {/if}
+  <form
+    onsubmit={(event) => {
+      event.preventDefault()
+      answer()
+    }}
+  >
+    {#if asking === 'import' || encrypted}
+      <input
+        bind:this={field}
+        bind:value={password}
+        type="password"
+        autocomplete={asking === 'export' ? 'new-password' : 'current-password'}
+        enterkeyhint="done"
+        aria-label="password"
+        class:wrong
+        oninput={() => (wrong = false)}
+      />
+    {/if}
+    {#if wrong}<p class="error"><X size={16} strokeWidth={2} aria-hidden="true" />error</p>{/if}
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => (asking = null)}><Undo2 size={20} /></button>
+      <button
+        type="submit"
+        class="ok"
+        aria-label={asking === 'export' ? 'save the backup' : 'import'}
+        disabled={(asking === 'import' || encrypted) && !password}
+      >
+        <Check size={20} />
+      </button>
+    </div>
+  </form>
+</Popup>
 
 <!-- about: a page of its own, over the settings -->
 {#if about}
@@ -183,6 +277,86 @@
     font-weight: 600;
   }
 
+  /* the password's field, as the folder popup's name */
+  form input {
+    width: 14rem;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+  }
+
+  form input:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+
+  form input.wrong {
+    outline: 2px solid color-mix(in srgb, var(--red) 60%, transparent);
+  }
+
+  /* a word with its icon: what's asked, and a wrong password */
+  .ask,
+  .error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .ask {
+    color: var(--text-muted);
+  }
+
+  .error {
+    margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+    color: var(--red);
+    font-size: 0.85rem;
+  }
+
+  /* open or encrypted: two tabs side by side, the one chosen filled (as in the move popup) */
+  .kinds {
+    display: flex;
+    gap: 2px;
+    width: 14rem;
+    margin: 0 auto var(--space-3);
+    padding: 2px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  }
+
+  .kinds button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: var(--space-1) 0;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .kinds button[aria-selected='true'] {
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+    color: var(--text);
+  }
+
+  .kinds button:not([aria-selected='true']):active {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  .ok:disabled {
+    opacity: 0.4;
+  }
+
   /* a list of rows, one card */
   ul {
     margin: 0;
@@ -198,8 +372,7 @@
     border-top: 1px solid var(--border);
   }
 
-  button {
-    --chip-color: var(--accent);
+  li > button {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -213,17 +386,23 @@
     cursor: pointer;
   }
 
-  button:active {
+  /* pressed: it lights up, and grows a little */
+  li > button {
+    transition: scale 0.15s;
+  }
+
+  li > button:active {
+    scale: 1.02;
     background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    button:hover {
+    li > button:hover {
       background: color-mix(in srgb, var(--accent) 8%, transparent);
     }
   }
 
-  button :global(svg) {
+  li > button :global(svg) {
     flex: none;
     color: var(--text-muted);
   }
@@ -235,7 +414,7 @@
     font-size: 0.85rem;
   }
 
-  button :global(.more) {
+  li > button :global(.more) {
     margin-left: auto;
     opacity: 0.6;
   }
@@ -244,7 +423,7 @@
     margin-left: 0;
   }
 
-  p {
+  .content p {
     margin: 0 0 var(--space-2);
     line-height: 1.5;
   }
@@ -292,7 +471,7 @@
   .sources a {
     text-decoration: none; /* a list of links: plain */
   }
-  button :global(.spinning) {
+  li > button :global(.spinning) {
     animation: spin 0.8s linear infinite;
   }
 

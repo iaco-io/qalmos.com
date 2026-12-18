@@ -159,7 +159,8 @@ test('settings: a backup exported here comes back in a fresh app', async ({ page
   await expect(page.locator('.note', { hasText: 'a note to keep' })).toBeVisible()
   await page.getByRole('button', { name: 'settings' }).click({ force: true }) // through the notes' scroller
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'export' }).click()
+  await page.getByRole('button', { name: 'export' }).first().click()
+  await page.getByRole('button', { name: 'save the backup' }).click() // open: no password
   const backup = await (await downloading).path()
 
   const fresh = await (await browser.newContext()).newPage()
@@ -168,7 +169,7 @@ test('settings: a backup exported here comes back in a fresh app', async ({ page
   await expect(fresh.locator('.notebooks button[aria-pressed=true]')).toHaveText('📒') // its own, empty: it gives way
   await fresh.getByRole('button', { name: 'settings' }).click({ force: true }) // through the notes' scroller
   await fresh.locator('.settings input[type=file]').setInputFiles(backup)
-  await expect(fresh.locator('.settings')).toContainText('brought in')
+  await expect(fresh.locator('.settings')).toContainText('added')
   await fresh.getByRole('button', { name: 'back' }).click()
   await expect(fresh.locator('.note', { hasText: 'a note to keep' })).toBeVisible()
 })

@@ -1,16 +1,16 @@
 import { Check, RefreshCw, WandSparkles } from '@lucide/svelte'
-import { checkForUpdate } from './update.ts'
+import { checkForUpdate, takeOver } from './update.ts'
 
 // the app's version (set at build time in vite.config.ts: the deploy's number), and a check for a newer one
 declare const __VERSION__: string
 export const VERSION = __VERSION__
 
-// shown only as a hint: the check's icon tells the rest
+// shown only as a hint: the check's icon tells the rest (the latest: nothing to say)
 export const SAYS = {
-  checking: 'checking…',
-  ready: 'new version ready: close qalmos and open it again',
-  latest: 'this is the latest version',
-  offline: "couldn't check, try again online"
+  checking: '…',
+  ready: 'updating',
+  latest: '',
+  offline: 'offline'
 }
 
 export const updates = $state({ status: null as keyof typeof SAYS | null })
@@ -19,11 +19,12 @@ export const updates = $state({ status: null as keyof typeof SAYS | null })
 export const updateIcon = () =>
   updates.status === 'latest' ? Check : updates.status === 'ready' ? WandSparkles : RefreshCw
 
-// asks the server for a new version now; once downloaded, it takes over the next time qalmos opens
+// asks the server for a new version now; once downloaded, it takes over at once (qalmos opens again)
 export async function check() {
   updates.status = 'checking'
   try {
     updates.status = await checkForUpdate()
+    if (updates.status === 'ready') await takeOver()
   } catch {
     updates.status = 'offline'
   }
