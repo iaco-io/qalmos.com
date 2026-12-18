@@ -213,7 +213,7 @@
     bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
     width: 24px;
     height: 24px;
-    color: color-mix(in srgb, var(--text-muted) 35%, var(--text)); /* a light grey, solid */
+    color: color-mix(in srgb, var(--text-muted) 50%, var(--bg)); /* a soft grey, solid */
   }
 
   .hand :global(svg) {
