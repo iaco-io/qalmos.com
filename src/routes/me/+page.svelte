@@ -99,7 +99,11 @@
       </div>
     </section>
 
-    <h2><ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata</h2>
+    <h2>
+      <ChartNoAxesCombined size={18} strokeWidth={1.75} aria-hidden="true" />biodata
+      <!-- more biodata (a placeholder for now) -->
+      <button type="button" class="more">more<Plus size={14} strokeWidth={2} aria-hidden="true" /></button>
+    </h2>
     <ul class="biodata">
       {#each BIODATA as data (data.label)}
         <li>
@@ -330,6 +334,28 @@
     color: var(--text-muted);
     font-size: 0.9rem;
     font-weight: var(--weight-normal);
+  }
+
+  /* on the title's line, at its far right */
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin: 0 -0.5rem 0 auto; /* its words end with the tiles; its glow goes past them */
+    padding: 0.2rem 0.5rem;
+    border: none;
+    border-radius: 999px;
+    --chip-color: var(--accent);
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .more:active,
+  .more:global(.pressed) {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
   .biodata {
