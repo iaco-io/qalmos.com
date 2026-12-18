@@ -13,6 +13,7 @@
     Info,
     KeyRound,
     SlidersHorizontal,
+    Sunrise,
     Undo2,
     X
   } from '@lucide/svelte'
@@ -22,6 +23,8 @@
   import { isSealed, open, seal } from '#lib/backup.ts'
   import BrowserPicker from './BrowserPicker.svelte'
   import { openLink } from '#lib/links.svelte.ts'
+  import { goto } from '$app/navigation'
+  import { resolve } from '$app/paths'
   import { exportData, importData } from '#lib/data.svelte.ts'
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
@@ -173,6 +176,18 @@
             aria-hidden="true"
           />update
           <span class="said">{(updates.status && SAYS[updates.status]) || `v ${VERSION}`}</span>
+        </button>
+      </li>
+      <li>
+        <!-- the first page again, as when qalmos was new -->
+        <button
+          type="button"
+          onclick={() => {
+            settings.open = false
+            goto(`${resolve('/')}?welcome`)
+          }}
+        >
+          <Sunrise size={20} strokeWidth={1.75} aria-hidden="true" />welcome
         </button>
       </li>
     </ul>

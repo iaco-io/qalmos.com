@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
   import { goto } from '$app/navigation'
+  import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
   import { keep, read } from '#lib/stored.ts'
 
@@ -25,8 +26,10 @@
     goto(resolve('/agenda'), { replaceState: true })
   }
 
-  // if the check fails or takes too long (the database didn't open), greet anyway
+  // if the check fails or takes too long (the database didn't open), greet anyway.
+  // asked for again (?welcome, from the settings), it greets whatever is saved
   $effect(() => {
+    if (page.url.searchParams.has('welcome')) return void (fresh = true)
     if (started()) return void open()
     const fallback = setTimeout(() => (fresh = true), 1500)
     hasData()
