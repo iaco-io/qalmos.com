@@ -116,7 +116,8 @@
       display: none;
     }
 
-    :global(.editor:focus-within) .styles {
+    /* (only in the notes: not while the title is typed) */
+    :global(.editor:has(.cm-focused)) .styles {
       display: grid;
     }
   }

@@ -11,6 +11,7 @@
   // right, beside the agenda (then back is an x)
   let {
     side = false,
+    heading,
     end,
     footer,
     children,
@@ -20,6 +21,7 @@
     ...rest
   }: {
     side?: boolean
+    heading?: Snippet // the page's name, right after back
     end?: Snippet
     footer?: Snippet
     children: Snippet
@@ -93,6 +95,7 @@
         <ChevronLeft class="chevron" size={24} strokeWidth={1.5} />
         <X class="close" size={22} strokeWidth={1.5} />
       </button>
+      {#if heading}<span class="heading">{@render heading()}</span>{/if}
       {#if end}<span class="end">{@render end()}</span>{/if}
     </div>
     {@render children()}
@@ -198,6 +201,12 @@
     .back:hover {
       background: color-mix(in srgb, var(--text-muted) 14%, transparent);
     }
+  }
+
+  /* the page's name, by back */
+  .heading {
+    flex: 1;
+    min-width: 0;
   }
 
   .end {

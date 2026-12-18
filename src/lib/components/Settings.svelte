@@ -143,8 +143,8 @@
 </script>
 
 <Sheet class="settings" onclosed={() => (settings.open = false)}>
+  {#snippet heading()}<h1><SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />settings</h1>{/snippet}
   <div class="content">
-    <h1><SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />settings</h1>
     <ul>
       <li>
         <button type="button" onclick={() => file?.click()}>
@@ -230,8 +230,8 @@
 <!-- about: a page of its own, over the settings -->
 {#if about}
   <Sheet class="about" onclosed={() => (about = false)}>
+    {#snippet heading()}<h1><Info size={20} strokeWidth={1.75} aria-hidden="true" />about</h1>{/snippet}
     <div class="content">
-      <h1><Info size={20} strokeWidth={1.75} aria-hidden="true" />about</h1>
       <p class="name">qalm⦿s</p>
       <p>living life, one breath at a time.</p>
       <p class="muted">v {VERSION}</p>
@@ -266,13 +266,14 @@
     width: 100%;
     max-width: 40rem;
     margin: 0 auto;
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-4)); /* clear of the phone's edge */
   }
 
   h1 {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: 0 0 var(--space-3);
+    margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
   }
@@ -448,7 +449,7 @@
 
   /* the links, on a card, one a row, cut with … when too long */
   .sources {
-    margin: var(--space-2) 0 var(--space-3);
+    margin: var(--space-3) 0;
     padding: var(--space-1) var(--space-3);
   }
 
