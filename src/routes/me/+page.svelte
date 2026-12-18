@@ -11,9 +11,6 @@
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
   import { listen } from '#lib/gestures.ts'
-  import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
-
-  const UpdateIcon = $derived(updateIcon())
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
   // scroll on their own (bouncing as lists do), with their notebooks in a column on the right, scrolling along
@@ -86,7 +83,7 @@
   <div class="about" bind:clientHeight={above} onclick={splash} role="presentation">
     <section class="banner">
       <div class="photo" aria-hidden="true">{USER.initial}</div>
-      <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
+      <!-- first line: the name, settings and pro; below: the other buttons -->
       <div class="line">
         <h1>{USER.name}</h1>
         <button type="button" class="icon" aria-label="settings" onclick={() => (settings.open = true)}>
@@ -99,16 +96,6 @@
           <CloudOff size={22} strokeWidth={1.5} />
         </button>
         <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
-        <button
-          type="button"
-          class="version"
-          class:spinning={updates.status === 'checking'}
-          title={updates.status && SAYS[updates.status]}
-          onclick={check}
-        >
-          v {VERSION}
-          <UpdateIcon size={12} strokeWidth={2} aria-label="look for a new version" />
-        </button>
       </div>
     </section>
 
@@ -288,39 +275,9 @@
     white-space: nowrap;
   }
 
-  .version {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.3rem 0.5rem;
-    border: none;
-    border-radius: 999px;
-    --chip-color: var(--accent); /* a tap lights it up, mint */
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    margin-left: auto;
-    cursor: pointer;
-  }
-
-  .spinning :global(svg) {
-    animation: spin 0.9s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      rotate: 1turn;
-    }
-  }
-
   /* while pressed, buttons light up (on touch as well, also through the notes' scroller) */
   .icon:active,
-  .icon:global(.pressed),
-  .version:active,
-  .version:global(.pressed) {
+  .icon:global(.pressed) {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
