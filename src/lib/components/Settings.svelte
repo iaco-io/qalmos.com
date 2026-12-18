@@ -24,6 +24,7 @@
   import BrowserPicker from './BrowserPicker.svelte'
   import { openLink } from '#lib/links.svelte.ts'
   import { goto } from '$app/navigation'
+  import { welcomeAgain } from '#lib/welcome.ts'
   import { resolve } from '$app/paths'
   import { exportData, importData } from '#lib/data.svelte.ts'
   import { isoDay } from '#lib/dates.ts'
@@ -184,7 +185,8 @@
           type="button"
           onclick={() => {
             settings.open = false
-            goto(`${resolve('/')}?welcome`)
+            welcomeAgain() // until its pages are done, qalmos opens on it
+            goto(resolve('/'))
           }}
         >
           <Sunrise size={20} strokeWidth={1.75} aria-hidden="true" />welcome

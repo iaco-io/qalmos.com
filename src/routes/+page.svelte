@@ -1,9 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
-  import { keep, read } from '#lib/stored.ts'
+  import { welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
   import {
     CalendarDays,
@@ -69,20 +68,17 @@
     else open()
   }
 
-  // once begun, it's remembered: the next openings skip the welcome without waiting for the database
-  const STARTED = 'qalmos-started'
-  const started = () => read(STARTED) === '1'
-
+  // once gone through, it's remembered: the next openings skip it without waiting for the database
   const open = () => {
-    keep(STARTED, '1') // if it can't be kept, the welcome checks the database next time
+    welcomeDone() // if it can't be kept, the welcome checks the database next time
     goto(resolve('/agenda'), { replaceState: true })
   }
 
-  // if the check fails or takes too long (the database didn't open), greet anyway.
-  // asked for again (?welcome, from the settings), it greets whatever is saved
+  // asked for again (from the settings), it greets at every start until its pages are done.
+  // if the database check fails or takes too long (it didn't open), it greets anyway
   $effect(() => {
-    if (page.url.searchParams.has('welcome')) return void (fresh = true)
-    if (started()) return void open()
+    if (welcomed() === 'again') return void (fresh = true)
+    if (welcomed() === 'done') return void open()
     const fallback = setTimeout(() => (fresh = true), 1500)
     hasData()
       .then((saved) => {
