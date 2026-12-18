@@ -7,6 +7,7 @@
   import { hold } from '#lib/hold.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
   import FolderPopup from '#lib/components/FolderPopup.svelte'
+  import { settings } from '#lib/components/Settings.svelte'
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
   import { listen } from '#lib/gestures.ts'
@@ -88,7 +89,7 @@
       <!-- first line: the name, settings and pro; below: the other buttons, and the app's version -->
       <div class="line">
         <h1>{USER.name}</h1>
-        <button type="button" class="icon" aria-label="settings">
+        <button type="button" class="icon" aria-label="settings" onclick={() => (settings.open = true)}>
           <SlidersHorizontal size={22} strokeWidth={1.5} />
         </button>
         <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>

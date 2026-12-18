@@ -494,7 +494,7 @@ export const FIRST_NOTEBOOK = '📒'
 let making: Promise<FolderId | null> | null = null
 export async function firstNotebook() {
   const db = await evolu
-  const [first] = await db.loadQuery(notebooksQuery)
+  const [first] = await db.loadQuery(notebooksQuery, { cache: false }) // fresh: one may have just been made
   if (first) return first.id
   making ??= addFolder(FIRST_NOTEBOOK, null, 'notebook').finally(() => (making = null))
   return making
@@ -507,4 +507,62 @@ export async function removeFolder(id: FolderId) {
     if (entry.folder === id) db.update('agenda', { id: entry.id, folder: null })
   }
   db.update('folder', { id, isDeleted: sqliteTrue })
+}
+
+// a backup: every folder and entry (not the deleted ones), in the order they were made, as plain data
+const BACKUP = { app: 'qalmos', version: 1 }
+const backupQuery = {
+  folder: query((db) =>
+    db.selectFrom('folder').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('createdAt')
+  ),
+  agenda: query((db) =>
+    db.selectFrom('agenda').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('createdAt')
+  )
+}
+type Table = keyof typeof Schema
+
+export async function exportData() {
+  const db = await evolu
+  const data: Record<string, Record<string, unknown>[]> = {}
+  for (const table of Object.keys(Schema) as Table[]) {
+    const columns = Object.keys(Schema[table])
+    const rows: readonly object[] = await db.loadQuery(backupQuery[table] as typeof backupQuery.folder, {
+      cache: false
+    })
+    data[table] = rows.map((row) =>
+      Object.fromEntries(columns.map((column) => [column, (row as Record<string, unknown>)[column] ?? null]))
+    )
+  }
+  return { ...BACKUP, exported: new Date().toISOString(), data }
+}
+
+// a backup brought back: its rows join what's here (one already here, by its id, takes the backup's values);
+// a row that doesn't fit the tables is left out. gives how many came in, or null if it isn't a backup
+export async function importData(backup: unknown) {
+  const { app, data } = (backup ?? {}) as { app?: unknown; data?: Record<string, unknown> }
+  if (app !== BACKUP.app || typeof data !== 'object' || data === null) return null
+  const db = await evolu
+  // the 📒 that came by itself, still empty, gives way to the backup's notebooks
+  const empty = (await db.loadQuery(notebooksQuery, { cache: false })).filter((book) => book.name === FIRST_NOTEBOOK)
+  const used = new Set((await db.loadQuery(placesQuery, { cache: false })).map((entry) => entry.folder))
+  const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
+  if (brought)
+    for (const book of empty) if (!used.has(book.id)) db.update('folder', { id: book.id, isDeleted: sqliteTrue })
+  let count = 0
+  for (const table of Object.keys(Schema) as Table[]) {
+    const rows = data[table]
+    if (!Array.isArray(rows)) continue
+    for (const row of rows) {
+      const values: Record<string, unknown> = {}
+      const fits = Object.entries(Schema[table]).every(([column, type]) => {
+        const valid = type.fromUnknown((row as Record<string, unknown>)?.[column] ?? null)
+        if (valid.ok) values[column] = valid.value
+        return valid.ok
+      })
+      if (!fits) continue
+      db.upsert(table, values as never)
+      count++
+    }
+  }
+  return count
 }

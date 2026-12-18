@@ -150,3 +150,25 @@ test('it opens offline, once its service worker is in', async ({ page, context, 
   await page.reload()
   await expect(row(page, 'still here')).toBeVisible()
 })
+
+test('settings: a backup exported here comes back in a fresh app', async ({ page, browser }) => {
+  await page.goto('/me')
+  await expect(page.locator('.notebooks button[aria-pressed=true]')).toHaveText('📒')
+  await page.locator('.field input').fill('a note to keep')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.note', { hasText: 'a note to keep' })).toBeVisible()
+  await page.getByRole('button', { name: 'settings' }).click({ force: true }) // through the notes' scroller
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'export' }).click()
+  const backup = await (await downloading).path()
+
+  const fresh = await (await browser.newContext()).newPage()
+  await fresh.goto('/me')
+  await expect(fresh.locator('.note')).toHaveCount(0)
+  await expect(fresh.locator('.notebooks button[aria-pressed=true]')).toHaveText('📒') // its own, empty: it gives way
+  await fresh.getByRole('button', { name: 'settings' }).click({ force: true }) // through the notes' scroller
+  await fresh.locator('.settings input[type=file]').setInputFiles(backup)
+  await expect(fresh.locator('.settings')).toContainText('brought in')
+  await fresh.getByRole('button', { name: 'back' }).click()
+  await expect(fresh.locator('.note', { hasText: 'a note to keep' })).toBeVisible()
+})

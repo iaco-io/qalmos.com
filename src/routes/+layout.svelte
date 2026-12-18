@@ -16,6 +16,7 @@
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
   import Editor, { editor } from '#lib/components/Editor.svelte'
+  import Settings, { settings } from '#lib/components/Settings.svelte'
 
   let { children }: { children: Snippet } = $props()
 
@@ -200,6 +201,8 @@
   {/if}
 
   {#if !isWelcome}<MenuBar />{/if}
+
+  {#if settings.open}<Settings />{/if}
 
   {#if (isAgenda || isMe) && editor.entry}
     {#key editor.entry.id}<Editor entry={editor.entry} />{/key}

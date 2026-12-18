@@ -17,10 +17,10 @@
 </script>
 
 <script lang="ts">
-  import { on } from 'svelte/events'
-  import { listen, touchDrag } from '#lib/gestures.ts'
+  import { touchDrag } from '#lib/gestures.ts'
   import { growing } from '#lib/textarea.ts'
   import EntryPopups from './EntryPopups.svelte'
+  import Sheet from './Sheet.svelte'
   import EditorToolbar, { ROOM } from './EditorToolbar.svelte'
   import BrowserPicker from './BrowserPicker.svelte'
   import type { Question } from './EntryRow.svelte'
@@ -28,7 +28,6 @@
     Archive,
     CircleFadingPlay,
     Check,
-    ChevronLeft,
     FolderInput,
     Inbox,
     Maximize2,
@@ -50,7 +49,7 @@
     type Status
   } from '#lib/data.svelte.ts'
 
-  // an entry's own editor: it slides in from the right, and a swipe from the left edge puts it away.
+  // an entry's own editor, on a sheet (sliding in from the right, swiped away from the left edge).
   // every change saves itself
   let { entry }: { entry: Entry } = $props()
 
@@ -134,47 +133,6 @@
     }
   }
 
-  // swiped from the left edge, the screen follows the finger; let go far (or fast) enough, it leaves
-  const EDGE = 24 // px from the left where the swipe can start
-  const FAR = 0.3 // of the width
-  const FAST = 0.5 // px per ms
-  let dx = $state(0)
-  let dragging = $state(false)
-  let leaving = $state(false)
-  let width = 0
-
-  function edgeSwipe(element: HTMLElement) {
-    let start: { x: number; time: number } | null = null
-    return listen(
-      // a tap on empty space goes to the description
-      on(element, 'click', (event) => event.target === element && notes?.focusEnd()),
-      on(element, 'pointerdown', (event) => {
-        if (event.clientX - element.getBoundingClientRect().left > EDGE) return
-        start = { x: event.clientX, time: event.timeStamp }
-        width = element.clientWidth
-        element.setPointerCapture(event.pointerId)
-      }),
-      on(element, 'pointermove', (event) => {
-        if (!start) return
-        dragging = true
-        dx = Math.max(event.clientX - start.x, 0)
-      }),
-      on(element, 'pointerup', (event) => {
-        if (!start) return
-        const speed = dx / Math.max(event.timeStamp - start.time, 1)
-        start = null
-        dragging = false
-        if (dx > width * FAR || speed > FAST) leave()
-        else dx = 0
-      }),
-      on(element, 'pointercancel', () => {
-        start = null
-        dragging = false
-        dx = 0
-      })
-    )
-  }
-
   // a slide down, from the middle to the bottom (near the keyboard), puts the keyboard away
   // (not while selecting text, in the title or in the notes: the system then takes the touch over)
   const DOWN = 80 // px, at least
@@ -195,245 +153,113 @@
       },
       { axis: 'y', steep: 2 }
     )
-
-  function leave() {
-    saveNow()
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    leaving = true
-  }
-
-  $effect(() => on(document, 'keydown', (event) => event.key === 'Escape' && leave()))
 </script>
 
-<section
+<Sheet
   class="editor"
-  class:full={editor.full}
-  class:dragging
-  class:leaving
-  style:translate={dx ? `${dx}px 0` : undefined}
-  ontransitionend={(event) => event.target === event.currentTarget && leaving && (editor.entry = null)}
-  {@attach edgeSwipe}
+  side={!editor.full}
+  onleave={saveNow}
+  onclosed={() => (editor.entry = null)}
+  onclick={(event) => event.target instanceof Element && event.target.matches('.page') && notes?.focusEnd()}
   {@attach keyboardAway}
 >
-  <!-- the bar, the title and the notes scroll together; the toolbar stays at the bottom -->
-  <div class="page" data-scroll>
-    <div class="bar">
-      <button type="button" class="back" aria-label="back" onclick={leave}>
-        <!-- beside the agenda it closes (x); filling the screen it goes back (chevron) -->
-        <ChevronLeft class="chevron" size={24} strokeWidth={1.5} />
-        <X class="close" size={22} strokeWidth={1.5} />
+  {#snippet end()}
+    <!-- a timer for this entry (nothing behind it yet) -->
+    <button type="button" class="icon timer" aria-label="timer, 00:00">
+      <CircleFadingPlay size={20} strokeWidth={1.5} aria-hidden="true" />
+      <span class="number">00:00</span>
+    </button>
+    {#if place && movable}
+      <button
+        type="button"
+        class="place"
+        style:--place-color={place.color}
+        aria-label="move to a folder"
+        onclick={() => (asking = { what: 'folder', entry: saved })}
+      >
+        {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
       </button>
-      <span class="end">
-        <!-- a timer for this entry (nothing behind it yet) -->
-        <button type="button" class="icon timer" aria-label="timer, 00:00">
-          <CircleFadingPlay size={20} strokeWidth={1.5} aria-hidden="true" />
-          <span class="number">00:00</span>
-        </button>
-        {#if place && movable}
-          <button
-            type="button"
-            class="place"
-            style:--place-color={place.color}
-            aria-label="move to a folder"
-            onclick={() => (asking = { what: 'folder', entry: saved })}
-          >
-            {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
-          </button>
-        {:else if saved && !place}
-          <!-- only on a day, in no folder: an icon to put it in one -->
-          <button
-            type="button"
-            class="icon"
-            aria-label="move to a folder"
-            onclick={() => (asking = { what: 'folder', entry: saved })}
-          >
-            <FolderInput size={20} strokeWidth={1.5} />
-          </button>
-        {:else if place}
-          <span class="place" style:--place-color={place.color}>
-            {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
-          </span>
-        {/if}
-        <!-- on a wide screen: fill it, or go back to the right side -->
-        <button
-          type="button"
-          class="icon size"
-          aria-label={editor.full ? 'beside the agenda' : 'full screen'}
-          onclick={() => (editor.full = !editor.full)}
-        >
-          {#if editor.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2
-              size={18}
-              strokeWidth={1.5}
-            />{/if}
-        </button>
+    {:else if saved && !place}
+      <!-- only on a day, in no folder: an icon to put it in one -->
+      <button
+        type="button"
+        class="icon"
+        aria-label="move to a folder"
+        onclick={() => (asking = { what: 'folder', entry: saved })}
+      >
+        <FolderInput size={20} strokeWidth={1.5} />
+      </button>
+    {:else if place}
+      <span class="place" style:--place-color={place.color}>
+        {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
       </span>
-    </div>
-
-    <div class="title" class:note={isNote}>
-      {#if !isNote}
-        <button
-          type="button"
-          class="status {status}"
-          aria-label="{status}: tap for {NEXT[status]}"
-          onclick={() => setStatus(entry.id, NEXT[status])}
-        >
-          {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
-              size={18}
-            />{/if}
-        </button>
-      {/if}
-      <textarea
-        rows="1"
-        maxlength={TITLE_MAX}
-        aria-label="title"
-        data-scroll
-        enterkeyhint="next"
-        bind:value={title}
-        oninput={() => later(saveTitle)}
-        onkeydown={(event) => {
-          // a title is one line: enter goes on to the end of the notes, scrolled into view
-          if (event.key !== 'Enter') return
-          event.preventDefault()
-          goToNotes()
-        }}
-        {@attach grow}></textarea>
-    </div>
-
-    {#if description !== null}
-      {#await loading then { default: DescriptionEditor }}
-        <DescriptionEditor
-          bind:this={notes}
-          room={ROOM}
-          value={description}
-          maxlength={DESCRIPTION_MAX}
-          placeholder="..."
-          onchange={(text) => {
-            description = text
-            later(saveDescription)
-          }}
-        />
-      {/await}
     {/if}
+    <!-- on a wide screen: fill it, or go back to the right side -->
+    <button
+      type="button"
+      class="icon size"
+      aria-label={editor.full ? 'beside the agenda' : 'full screen'}
+      onclick={() => (editor.full = !editor.full)}
+    >
+      {#if editor.full}<Minimize2 size={18} strokeWidth={1.5} />{:else}<Maximize2 size={18} strokeWidth={1.5} />{/if}
+    </button>
+  {/snippet}
+
+  <div class="title" class:note={isNote}>
+    {#if !isNote}
+      <button
+        type="button"
+        class="status {status}"
+        aria-label="{status}: tap for {NEXT[status]}"
+        onclick={() => setStatus(entry.id, NEXT[status])}
+      >
+        {#if status === 'done'}<Check size={18} />{:else if status === 'canceled'}<X size={18} />{:else}<Square
+            size={18}
+          />{/if}
+      </button>
+    {/if}
+    <textarea
+      rows="1"
+      maxlength={TITLE_MAX}
+      aria-label="title"
+      data-scroll
+      enterkeyhint="next"
+      bind:value={title}
+      oninput={() => later(saveTitle)}
+      onkeydown={(event) => {
+        // a title is one line: enter goes on to the end of the notes, scrolled into view
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        goToNotes()
+      }}
+      {@attach grow}></textarea>
   </div>
 
-  {#if saved}<EditorToolbar entry={saved} />{/if}
-</section>
+  {#if description !== null}
+    {#await loading then { default: DescriptionEditor }}
+      <DescriptionEditor
+        bind:this={notes}
+        room={ROOM}
+        value={description}
+        maxlength={DESCRIPTION_MAX}
+        placeholder="..."
+        onchange={(text) => {
+          description = text
+          later(saveDescription)
+        }}
+      />
+    {/await}
+  {/if}
+
+  {#snippet footer()}
+    {#if saved}<EditorToolbar entry={saved} />{/if}
+  {/snippet}
+</Sheet>
 
 <EntryPopups bind:asking entries={[]} />
 <BrowserPicker />
 
 <style>
-  /* over everything, sliding in from the right */
-  /* the home bar's room at the bottom, gone while typing: the keyboard covers it */
-  .editor {
-    --inset: env(safe-area-inset-bottom);
-  }
-
-  .editor:focus-within {
-    --inset: 0px;
-  }
-
-  /* it goes on under the keyboard (and its bar), its page scrolling clear of them */
-  .editor {
-    position: absolute;
-    inset: 0 0 calc(-1 * var(--keyboard, 0px));
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden; /* its page scrolls inside it */
-    background: var(--bg);
-    box-shadow: -8px 0 24px color-mix(in srgb, var(--text) 8%, transparent);
-    /* the shadow falls only to the left (below, it showed behind the keyboard's toolbar) */
-    clip-path: inset(0 0 0 -40px);
-    touch-action: pan-y; /* sideways is the swipe back */
-    animation: slide-in 0.3s ease-out;
-    transition: translate 0.3s ease-out;
-  }
-
-  .editor.dragging {
-    transition: none;
-  }
-
-  .editor.leaving {
-    translate: 100% 0 !important;
-  }
-
-  @keyframes slide-in {
-    from {
-      translate: 100% 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .editor {
-      animation: none;
-      transition: none;
-    }
-  }
-
-  .page {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-height: 0;
-    padding: calc(env(safe-area-inset-top) + var(--space-3)) calc(env(safe-area-inset-right) + var(--space-3))
-      var(--keyboard, 0px) calc(env(safe-area-inset-left) + var(--space-3));
-    overflow-y: auto;
-    /* what scrolls up fades out at the top, above where the bar rests */
-    --fade: linear-gradient(
-      transparent env(safe-area-inset-top),
-      black calc(env(safe-area-inset-top) + var(--space-4))
-    );
-    -webkit-mask-image: var(--fade);
-    mask-image: var(--fade);
-  }
-
-  /* a quiet bar on top: back on the left */
-  .bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 40rem;
-    margin: 0 auto;
-  }
-
-  .back {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    margin-left: calc(-1 * var(--space-1));
-    border: none;
-    border-radius: 50%;
-    background: none;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .back:active {
-    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .back:hover {
-      background: color-mix(in srgb, var(--text-muted) 14%, transparent);
-    }
-  }
-
-  .end {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    max-width: 75%;
-  }
-
-  .back :global(.close) {
-    display: none;
-  }
-
   /* only on a wide screen, where the editor sits beside the agenda */
   .icon.size {
     display: none;
@@ -479,25 +305,9 @@
     }
   }
 
-  /* wide enough: the editor takes the right side, the agenda stays on the left (the layout makes room) */
   @media (min-width: 900px) {
-    .editor:not(.full) {
-      left: auto;
-      width: var(--editor-width);
-      border-left: 1px solid var(--border);
-      box-shadow: none;
-    }
-
     .icon.size {
       display: grid;
-    }
-
-    .editor:not(.full) .back :global(.chevron) {
-      display: none;
-    }
-
-    .editor:not(.full) .back :global(.close) {
-      display: block;
     }
   }
 
