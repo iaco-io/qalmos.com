@@ -77,6 +77,10 @@
     toNotes = false
     notes.focusEnd()
   })
+  // a tap on the page's empty space goes on to the end of the notes; the field being typed in keeps the
+  // focus until then (left on the press, it'd bring back the toolbar it hides, under the finger)
+  const onPage = (event: Event) => event.target instanceof Element && event.target.matches('.page')
+
   const status = $derived<Status>(saved?.status ?? entry.status ?? 'open')
 
   // a note (in a notebook) is never done or canceled: no status button
@@ -160,7 +164,8 @@
   side={!editor.full}
   onleave={saveNow}
   onclosed={() => (editor.entry = null)}
-  onclick={(event) => event.target instanceof Element && event.target.matches('.page') && notes?.focusEnd()}
+  onclick={(event) => onPage(event) && notes?.focusEnd()}
+  onmousedown={(event) => onPage(event) && event.preventDefault()}
   {@attach keyboardAway}
 >
   {#snippet end()}
