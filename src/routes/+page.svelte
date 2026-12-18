@@ -4,17 +4,63 @@
   import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
   import { keep, read } from '#lib/stored.ts'
+  import {
+    CalendarDays,
+    Feather,
+    Heart,
+    NotebookPen,
+    PawPrint,
+    Pointer,
+    ShieldCheck,
+    Timer,
+    Wind
+  } from '@lucide/svelte'
 
   // the welcome only greets a fresh start; with data saved, go straight to the agenda
   let fresh = $state(false)
   let leaving = $state(false)
 
-  // the ball swells to fill the screen, then the agenda opens
+  // after the welcome, a few pages: what qalmos is for, what it has, what it holds to (few, short words)
+  const PAGES = [
+    {
+      title: 'mission',
+      lines: [
+        { icon: Wind, text: 'a calm place for your days' },
+        { icon: Feather, text: 'less noise, more life' }
+      ]
+    },
+    {
+      title: 'features',
+      lines: [
+        { icon: CalendarDays, text: 'plan your days' },
+        { icon: NotebookPen, text: 'keep your notes' },
+        { icon: Timer, text: 'time what matters' },
+        { icon: PawPrint, text: 'care for a small friend' }
+      ]
+    },
+    {
+      title: 'values',
+      lines: [
+        { icon: ShieldCheck, text: 'private: it stays with you' },
+        { icon: Heart, text: 'kind: no ads, no rush' },
+        { icon: Feather, text: 'simple: only what you need' }
+      ]
+    }
+  ]
+  let step = $state(0) // 0: the welcome; then the pages
+
+  // a tap: the ball swells to fill the screen, then the next page shows (after the last, the agenda)
   function begin(event: MouseEvent) {
     event.preventDefault()
     if (leaving) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void open()
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return next()
     leaving = true
+  }
+
+  function next() {
+    leaving = false
+    if (step < PAGES.length) step++
+    else open()
   }
 
   // once begun, it's remembered: the next openings skip the welcome without waiting for the database
@@ -43,13 +89,33 @@
   })
 </script>
 
-<!-- the first page: a calm welcome; a tap anywhere opens the agenda -->
+<!-- the first page: a calm welcome, then a few pages; a tap anywhere goes on (at the end, to the agenda) -->
 <a class="welcome" class:fresh class:leaving href={resolve('/agenda')} onclick={begin}>
-  <span class="breath" aria-hidden="true" onanimationend={(event) => event.animationName.endsWith('swell') && open()}
-  ></span>
-  <span class="name">qalm⦿s</span>
-  <span class="tagline">living life, one breath at a time</span>
-  <span class="hint">tap to begin</span>
+  {#key step}
+    <span
+      class="breath"
+      class:small={step > 0}
+      aria-hidden="true"
+      onanimationend={(event) => event.animationName.endsWith('swell') && next()}
+    ></span>
+    {#if step === 0}
+      <span class="name">qalm⦿s</span>
+      <span class="tagline">living life, one breath at a time</span>
+    {:else}
+      {@const page = PAGES[step - 1]}
+      <span class="title">{page.title}</span>
+      <span class="lines">
+        {#each page.lines as line (line.text)}
+          <span class="line"><line.icon size={20} strokeWidth={1.5} aria-hidden="true" />{line.text}</span>
+        {/each}
+      </span>
+    {/if}
+  {/key}
+  <!-- a hand taps, again and again: tap to go on -->
+  <span class="hand" aria-label="tap to go on">
+    <Pointer size={36} strokeWidth={1.25} />
+    <span class="drop"></span>
+  </span>
 </a>
 
 <style>
@@ -108,12 +174,95 @@
     font-weight: var(--weight-light);
   }
 
-  .hint {
-    position: absolute;
-    bottom: calc(env(safe-area-inset-bottom) + 3rem);
-    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
-    font-size: 0.8rem;
+  /* the pages after the welcome: a title, then a few lines, each with its icon */
+  .breath.small {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .title {
+    font-size: 1.6rem;
+    font-weight: 200;
+    letter-spacing: 0.02em;
+  }
+
+  .lines {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-muted);
     font-weight: var(--weight-light);
+  }
+
+  .line :global(svg) {
+    flex: none;
+    color: var(--accent);
+  }
+
+  /* the hand: it leans in (0° to -30°) and taps, a droplet at its fingertip, then rests */
+  .hand {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
+    width: 36px;
+    height: 36px;
+    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+  }
+
+  .hand :global(svg) {
+    transform-origin: 50% 92%;
+    animation: tap 2.4s ease-in-out infinite;
+  }
+
+  /* where the fingertip is, leaned in: its droplet grows from there */
+  .drop {
+    position: absolute;
+    top: 10px;
+    left: -2px;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: drop 2.4s ease-out infinite;
+  }
+
+  @keyframes tap {
+    0%,
+    15% {
+      rotate: 0deg;
+    }
+    40%,
+    55% {
+      rotate: -30deg;
+    }
+    80%,
+    100% {
+      rotate: 0deg;
+    }
+  }
+
+  @keyframes drop {
+    0%,
+    40% {
+      scale: 0.2;
+      opacity: 0;
+    }
+    42% {
+      scale: 0.3;
+      opacity: 0.9;
+    }
+    75%,
+    100% {
+      scale: 1.6;
+      opacity: 0;
+    }
   }
 
   /* leaving: the words fade, the ball grows past the screen's edges */
@@ -153,7 +302,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .breath {
+    .breath,
+    .hand :global(svg),
+    .drop {
       animation: none;
     }
   }
