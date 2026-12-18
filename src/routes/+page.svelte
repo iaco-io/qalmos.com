@@ -5,13 +5,14 @@
   import { welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
   import {
-    CalendarDays,
-    Feather,
-    Heart,
-    NotebookPen,
-    PawPrint,
+    CalendarCheck,
+    HandHeart,
+    HeartHandshake,
+    HeartPulse,
+    PiggyBank,
     Pointer,
     ShieldCheck,
+    Sprout,
     Timer,
     Wind
   } from '@lucide/svelte'
@@ -20,30 +21,30 @@
   let fresh = $state(false)
   let leaving = $state(false)
 
-  // after the welcome, a few pages: what qalmos is for, what it has, what it holds to (few, short words)
+  // after the welcome, a few pages: why qalmos, what it has, what it holds to (few, short words)
   const PAGES = [
     {
-      title: 'mission',
+      title: 'welcome',
       lines: [
-        { icon: Wind, text: 'a calm place for your days' },
-        { icon: Feather, text: 'less noise, more life' }
+        { icon: Wind, text: 'reclaim your time & health' },
+        { icon: HandHeart, text: 'we are here for you' }
       ]
     },
     {
-      title: 'features',
+      title: 'healthier days',
       lines: [
-        { icon: CalendarDays, text: 'plan your days' },
-        { icon: NotebookPen, text: 'keep your notes' },
-        { icon: Timer, text: 'time what matters' },
-        { icon: PawPrint, text: 'care for a small friend' }
+        { icon: CalendarCheck, text: 'plan: tasks, notes, calendar' },
+        { icon: HeartPulse, text: 'health: sleep, nutrition, exercise' },
+        { icon: Timer, text: 'track: timers, health records' },
+        { icon: PiggyBank, text: 'cozy: your companion' }
       ]
     },
     {
-      title: 'values',
+      title: 'we value life, and you',
       lines: [
-        { icon: ShieldCheck, text: 'private: it stays with you' },
-        { icon: Heart, text: 'kind: no ads, no rush' },
-        { icon: Feather, text: 'simple: only what you need' }
+        { icon: ShieldCheck, text: 'privacy: all encrypted, no tracking' },
+        { icon: HeartHandshake, text: 'respect: no ads, no addiction' },
+        { icon: Sprout, text: 'care: we want you to succeed' }
       ]
     }
   ]
