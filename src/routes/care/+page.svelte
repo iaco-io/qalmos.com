@@ -1,7 +1,33 @@
 <script lang="ts">
-  import { Bubbles, Gift, Icon, Map } from '@lucide/svelte'
+  import {
+    Apple,
+    Bean,
+    BedDouble,
+    Brain,
+    Bubbles,
+    Check,
+    X,
+    Droplet,
+    Droplets,
+    Flame,
+    Gift,
+    GlassWater,
+    Hexagon,
+    Icon,
+    Map,
+    Minimize,
+    MoonStar,
+    Pencil,
+    Plus,
+    Ruler,
+    Sunrise,
+    Toilet,
+    Wheat
+  } from '@lucide/svelte'
   import { strawberry } from '@lucide/lab'
+  import type { Snippet } from 'svelte'
   import PetSide from '#lib/components/PetSide.svelte'
+  import Muscle from '#lib/icons/Muscle.svelte'
   import { droplet } from '#lib/droplet.ts'
 
   // on top, the pet as on the agenda (without its chips, the day's number, nor its line: the ground spans
@@ -13,6 +39,65 @@
     { label: 'food', icon: strawberry, tint: '#e0565b' },
     { label: 'bath', icon: Bubbles, tint: '#4f9be0' }
   ]
+  // today, as in niice (sample numbers for now): each a ring filling up to its goal; a tap adds one
+  const NUTRIENTS = [
+    { icon: Flame, value: 7.9, goal: 8.5, unit: 'MJ' },
+    { icon: Wheat, value: 59, goal: 38, unit: 'g' },
+    { icon: Hexagon, value: 362, goal: 410, unit: 'g' },
+    { icon: Bean, value: 65, goal: 103, unit: 'g' },
+    { icon: Droplet, value: 46, goal: 57, unit: 'g' }
+  ]
+
+  // sleep and exercise (minutes; sample values, a tap shows the next): the ring fills up to the goal, and
+  // what's past it goes round again, darker, on top; too little or too much turns it red
+  const SLEPT = [362, 462, 518, 584]
+  const MOVED = [0, 58, 125]
+  const pick = (values: number[]) => Math.floor(Math.random() * values.length)
+  let slept = $state(pick(SLEPT))
+  let moved = $state(pick(MOVED))
+  const clock = (minutes: number) =>
+    `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  // right within [from, to]: a check under its icon; too much (or too little sleep): a red x
+  const ring = (minutes: number, goal: number, [from, to]: [number, number], tint: string, lowIsBad = false) => ({
+    value: clock(minutes),
+    good: minutes >= from && minutes <= to,
+    bad: minutes > to || (lowIsBad && minutes < from),
+    tint,
+    done: Math.min(minutes / goal, 1),
+    more: Math.min(Math.max(minutes / goal - 1, 0), 1)
+  })
+  const sleep = $derived(ring(SLEPT[slept], 8 * 60, [7 * 60, 9 * 60], 'var(--purple)', true))
+  const exercise = $derived(ring(MOVED[moved], 60, [45, 120], 'var(--green)'))
+  const WATER = 1.6 // ℓ, right within 1.5 to 2.5
+
+  const TRACKS = [
+    { label: 'toilet', icon: Toilet, tint: '#d39a68' },
+    { label: 'urine', icon: Droplets, tint: 'color-mix(in srgb, var(--yellow) 60%, var(--text-muted))' },
+    { label: 'weight', icon: Minimize, tint: 'var(--red)' },
+    { label: 'measures', icon: Ruler, tint: 'var(--text-muted)' },
+    { label: 'mind', icon: Brain, tint: '#e879b0' }
+  ]
+  const ROUTINES = [
+    {
+      label: 'morning',
+      icon: Sunrise,
+      tint: 'var(--orange)',
+      items: [
+        ['sunscreen 50+', true],
+        ['water 400 mℓ', true]
+      ]
+    },
+    {
+      label: 'night',
+      icon: MoonStar,
+      tint: 'var(--purple)',
+      items: [
+        ['tretinoin', false],
+        ['minoxidil', false],
+        ['moisturiser', false]
+      ]
+    }
+  ] as const
   const tap = (event: MouseEvent & { currentTarget: HTMLElement }) => droplet(event.currentTarget)
 </script>
 
@@ -36,6 +121,118 @@
       <span class="label">plan</span>
     </button>
   </div>
+
+  <!-- a ring: its track, filled up to done (0 to 1), and what's past the goal going round again over it -->
+  {#snippet arcs(done: number, more = 0)}
+    <svg class="arcs" viewBox="0 0 40 40" aria-hidden="true">
+      <circle class="track" cx="20" cy="20" r="18" />
+      {#each [done, more] as part, i (i)}
+        {#if part > 0}
+          <circle
+            class="arc"
+            class:more={i > 0}
+            cx="20"
+            cy="20"
+            r="18"
+            pathLength="100"
+            stroke-dasharray="{part * 100} 100"
+          />
+        {/if}
+      {/each}
+    </svg>
+  {/snippet}
+
+  <!-- food: its nutrients, each a ring, and the apple to add a meal; under them, each amount over its goal -->
+  <section class="food" style:--tint="var(--orange)">
+    <div class="card">
+      {#each NUTRIENTS as n, i (i)}
+        <span class="ring small">
+          {@render arcs(Math.min(n.value / n.goal, 1))}
+          <n.icon size={12} strokeWidth={2} /><span class="amount">{n.value}</span>
+        </span>
+      {/each}
+      <button type="button" class="add apple" aria-label="food" onclick={tap}>
+        <Apple size={20} strokeWidth={1.75} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+      </button>
+    </div>
+    <div class="amounts">
+      {#each NUTRIENTS as n, i (i)}
+        <span class="value" class:trail={n.unit === 'g'}>{n.goal}<small>{n.unit}</small></span>
+      {/each}
+    </div>
+  </section>
+
+  <!-- sleep, exercise, water -->
+  <section class="tracks">
+    {#snippet big(
+      label: string,
+      track: { value: string; good: boolean; bad?: boolean; tint: string; done: number; more: number },
+      icon: Snippet,
+      next = () => {}
+    )}
+      <button
+        type="button"
+        class="track"
+        aria-label={label}
+        style:--tint={track.tint}
+        onclick={(event) => {
+          tap(event)
+          next()
+        }}
+      >
+        <span class="ring">
+          {@render arcs(track.done, track.more)}
+          {@render icon()}
+          {#if track.good}<Check class="mark" size={14} strokeWidth={2.5} aria-label="good" />{/if}
+          {#if track.bad}<X class="mark bad" size={14} strokeWidth={2.5} aria-label="not good" />{/if}
+        </span>
+        <span class="value">{track.value}</span>
+      </button>
+    {/snippet}
+    {#snippet bed()}<BedDouble size={22} strokeWidth={1.75} />{/snippet}
+    {#snippet muscle()}<Muscle size={22} strokeWidth={1.75} />{/snippet}
+    {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
+    {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
+    {@render big('exercise', exercise, muscle, () => (moved = (moved + 1) % MOVED.length))}
+    {@render big(
+      'water',
+      { value: `${WATER} ℓ`, good: WATER >= 1.5 && WATER <= 2.5, tint: 'var(--blue)', done: WATER / 2, more: 0 },
+      glass
+    )}
+  </section>
+
+  <!-- the rest of the body, smaller -->
+  <section class="tracks rest">
+    {#each TRACKS as track (track.label)}
+      <button type="button" class="track" aria-label={track.label} style:--tint={track.tint} onclick={tap}>
+        <span class="add">
+          <track.icon size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+        </span>
+      </button>
+    {/each}
+  </section>
+
+  <!-- routines: a check each -->
+  <section class="pair">
+    {#each ROUTINES as routine (routine.label)}
+      <div class="card routine" style:--tint={routine.tint}>
+        <div class="routine-head">
+          <!-- the icon is a button, and so is the pencil beside it: both ripple the icon -->
+          <button type="button" class="add" aria-label="edit {routine.label}" onclick={tap}>
+            <routine.icon size={18} strokeWidth={1.75} /><span class="edit"><Pencil size={10} strokeWidth={2} /></span>
+          </button>
+          <span class="value">{routine.items.filter(([, done]) => done).length}/{routine.items.length}</span>
+        </div>
+        {#each routine.items as [name, done] (name)}
+          <button type="button" class="check" class:done onclick={tap}>
+            <span class="box">
+              {#if done}<Check size={12} strokeWidth={3} />{/if}
+            </span>{name}
+          </button>
+        {/each}
+      </div>
+    {/each}
+  </section>
 </div>
 
 <style>
@@ -43,6 +240,286 @@
   .care {
     align-self: start;
     justify-self: stretch;
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6, 3rem);
+  }
+
+  /* each habit's own colour: soft behind it, full on its ring */
+  .card {
+    --chip-color: var(--tint);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: none;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--tint) 10%, var(--surface));
+    color: var(--text);
+    font: inherit;
+  }
+
+  .add {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tint) 22%, transparent);
+    color: var(--tint);
+  }
+
+  /* the card and the amounts under it share their columns: five rings, then the apple */
+  .food {
+    display: grid;
+    gap: 0.15rem;
+    margin-inline: var(--space-3);
+  }
+
+  .food .card,
+  .amounts {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    justify-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .food .card {
+    color: color-mix(in srgb, var(--tint) 70%, var(--text));
+    border-radius: 999px; /* a pill: its ends round as the apple */
+    background: color-mix(in srgb, var(--tint) 6%, var(--surface));
+  }
+
+  /* the number and its unit centred together under the ring; a one-letter unit (g) trails after the
+     centred number */
+  .amounts .value {
+    position: relative;
+    font-size: 0.7rem;
+  }
+
+  .trail small {
+    position: absolute;
+    left: 100%;
+    bottom: 0.1em;
+  }
+
+  /* the amount, in its ring under the icon */
+  .ring.small {
+    align-content: center;
+    gap: 0.1rem;
+  }
+
+  .amount {
+    font-size: 0.65rem;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* a ring: its arcs round its icon */
+  .ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.25rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--tint);
+  }
+
+  /* right: a check under the icon */
+  .arcs {
+    position: absolute;
+    inset: 0;
+    rotate: -90deg; /* from the top */
+    fill: none;
+    stroke-width: 3;
+  }
+
+  .track {
+    stroke: color-mix(in srgb, var(--tint) 16%, transparent);
+  }
+
+  /* see-through, so a second round shows stronger where it crosses the first */
+  .arc {
+    stroke: color-mix(in srgb, var(--tint) 65%, transparent);
+    stroke-linecap: round;
+  }
+
+  /* past the goal: brighter, so it stands out over the first round */
+  .arc.more {
+    stroke: color-mix(in srgb, var(--tint), #fff 35%);
+  }
+
+  /* the big rings' icons a touch above the middle, leaving room for the check or x under them */
+  .tracks:not(.rest) .ring > :global(svg:not(.arcs, .mark)) {
+    translate: 0 -2px;
+  }
+
+  /* a small pencil beside the routine's icon, level with its middle: tap to change the routine */
+  .edit {
+    position: absolute;
+    left: calc(100% + 4px);
+    top: calc(50% - 9px);
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    color: var(--tint);
+  }
+
+  .edit :global(svg) {
+    display: block;
+  }
+
+  .ring :global(.bad) {
+    color: var(--red);
+  }
+
+  .ring :global(.mark) {
+    position: absolute;
+    bottom: 0.55rem;
+  }
+
+  .ring.small {
+    width: 2.6rem;
+  }
+
+  small {
+    margin-left: 0.1em;
+    font-size: 0.6rem;
+    opacity: 0.8;
+  }
+
+  /* round, its plus on its edge */
+  .apple {
+    position: relative;
+    align-self: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .plus {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 16px; /* whole pixels, so the plus lands right in the middle */
+    height: 16px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tint) 14%, var(--bg));
+    color: var(--tint);
+  }
+
+  .plus :global(svg) {
+    display: block;
+  }
+
+  .value {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tracks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3) var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .rest {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  /* the rest: round buttons in their colour */
+  .rest .add {
+    position: relative;
+    width: 3rem;
+    height: 3rem;
+    color: color-mix(in srgb, var(--tint), #fff 25%); /* brighter icons */
+  }
+
+  .track {
+    --chip-color: var(--tint);
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .pair:has(.routine) {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .routine {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  /* the icon centred over the checks under it; the count as far in from the right as the checks from the left */
+  .routine-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 0.55rem;
+  }
+
+  .routine-head .value {
+    font-size: 0.85rem;
+  }
+
+  .routine .add {
+    position: relative;
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0.2rem 0.2rem 0.55rem; /* the box under the icon's centre: (2.2 - 1.1) / 2 */
+    border: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+
+  .check.done {
+    color: var(--text-muted);
+  }
+
+  .box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1.5px solid var(--tint);
+    border-radius: 50%;
+    color: var(--surface);
+  }
+
+  .done .box {
+    background: var(--tint);
   }
 
   /* the pet in the middle; its buttons on each side, as wide, so it stays centred */
