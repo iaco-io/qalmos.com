@@ -68,11 +68,28 @@
   })
   const sleep = $derived(ring(SLEPT[slept], 8 * 60, [7 * 60, 9 * 60], 'var(--purple)', true))
   const exercise = $derived(ring(MOVED[moved], 60, [45, 120], 'var(--green)'))
-  const WATER = 1.6 // ℓ, right within 1.5 to 2.5
+  // water (ℓ; sample values too, a tap shows the next): right within 1.5 to 2.5, the goal 2
+  const DRUNK = [0, 1.6, 2.6]
+  let drunk = $state(pick(DRUNK))
+  const water = $derived.by(() => {
+    const litres = DRUNK[drunk]
+    return {
+      value: `${litres} ℓ`,
+      good: litres >= 1.5 && litres <= 2.5,
+      bad: litres > 2.5,
+      tint: 'var(--blue)',
+      done: Math.min(litres / 2, 1),
+      more: Math.max(litres / 2 - 1, 0)
+    }
+  })
 
   const TRACKS = [
     { label: 'toilet', icon: Toilet, tint: '#d39a68' },
-    { label: 'urine', icon: Droplets, tint: 'color-mix(in srgb, var(--yellow) 60%, var(--text-muted))' },
+    {
+      label: 'urine',
+      icon: Droplets,
+      tint: 'light-dark(var(--yellow), color-mix(in srgb, var(--yellow) 60%, var(--text-muted)))' // softer in dark
+    },
     { label: 'weight', icon: Minimize, tint: 'var(--red)' },
     { label: 'measures', icon: Ruler, tint: 'var(--text-muted)' },
     { label: 'mind', icon: Brain, tint: '#e879b0' }
@@ -98,7 +115,9 @@
       ]
     }
   ] as const
-  const tap = (event: MouseEvent & { currentTarget: HTMLElement }) => droplet(event.currentTarget)
+  // a tap ripples the button, or the circle in it (a ring, a round button) so the square around it stays still
+  const tap = (event: MouseEvent & { currentTarget: HTMLElement }) =>
+    droplet(event.currentTarget.querySelector(':scope > .ring, :scope > .add') ?? event.currentTarget)
 </script>
 
 <div class="care">
@@ -125,7 +144,7 @@
   <!-- a ring: its track, filled up to done (0 to 1), and what's past the goal going round again over it -->
   {#snippet arcs(done: number, more = 0)}
     <svg class="arcs" viewBox="0 0 40 40" aria-hidden="true">
-      <circle class="track" cx="20" cy="20" r="18" />
+      <circle class="rail" cx="20" cy="20" r="18" />
       {#each [done, more] as part, i (i)}
         {#if part > 0}
           <circle
@@ -194,11 +213,7 @@
     {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
     {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
     {@render big('exercise', exercise, muscle, () => (moved = (moved + 1) % MOVED.length))}
-    {@render big(
-      'water',
-      { value: `${WATER} ℓ`, good: WATER >= 1.5 && WATER <= 2.5, tint: 'var(--blue)', done: WATER / 2, more: 0 },
-      glass
-    )}
+    {@render big('water', water, glass, () => (drunk = (drunk + 1) % DRUNK.length))}
   </section>
 
   <!-- the rest of the body, smaller -->
@@ -268,7 +283,7 @@
     border: none;
     border-radius: 50%;
     background: color-mix(in srgb, var(--tint) 22%, transparent);
-    color: var(--tint);
+    color: color-mix(in srgb, var(--tint), var(--text) 30%); /* stands out in light and dark */
   }
 
   /* the card and the amounts under it share their columns: five rings, then the apple */
@@ -327,7 +342,7 @@
     width: 4.25rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    color: var(--tint);
+    color: color-mix(in srgb, var(--tint), var(--text) 30%); /* stands out in light and dark */
   }
 
   /* right: a check under the icon */
@@ -339,7 +354,7 @@
     stroke-width: 3;
   }
 
-  .track {
+  .rail {
     stroke: color-mix(in srgb, var(--tint) 16%, transparent);
   }
 
@@ -351,7 +366,7 @@
 
   /* past the goal: brighter, so it stands out over the first round */
   .arc.more {
-    stroke: color-mix(in srgb, var(--tint), #fff 35%);
+    stroke: color-mix(in srgb, var(--tint), var(--text) 35%);
   }
 
   /* the big rings' icons a touch above the middle, leaving room for the check or x under them */
@@ -368,7 +383,7 @@
     place-items: center;
     width: 18px;
     height: 18px;
-    color: var(--tint);
+    color: color-mix(in srgb, var(--tint), var(--text) 30%); /* stands out in light and dark */
   }
 
   .edit :global(svg) {
@@ -412,7 +427,7 @@
     height: 16px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--tint) 14%, var(--bg));
-    color: var(--tint);
+    color: color-mix(in srgb, var(--tint), var(--text) 30%); /* stands out in light and dark */
   }
 
   .plus :global(svg) {
@@ -441,7 +456,7 @@
     position: relative;
     width: 3rem;
     height: 3rem;
-    color: color-mix(in srgb, var(--tint), #fff 25%); /* brighter icons */
+    color: color-mix(in srgb, var(--tint), var(--text) 30%);
   }
 
   .track {
@@ -529,6 +544,7 @@
     align-items: start;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border); /* the ground: under the pet and its buttons */
+    margin-top: calc(-1 * var(--space-3)); /* up into the page's top padding: the pet's sky is room enough */
   }
 
   /* as wide as there's room for, its three chips in a row */
