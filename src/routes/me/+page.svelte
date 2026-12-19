@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ChartNoAxesCombined, CloudOff, Notebook, Plus, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
   import { BIODATA, USER } from '#lib/placeholders.ts'
-  import { firstNotebook, notebooks, notes, type Folder, type FolderId } from '#lib/data.svelte.ts'
+  import { firstNotebook, notebooks, notes, rehome, type Folder, type FolderId } from '#lib/data.svelte.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
   import { mark, paint } from '#lib/colors.ts'
   import { hold } from '#lib/hold.ts'
@@ -17,6 +17,7 @@
   const books = notebooks()
   // the notebook shown: the one chosen before, otherwise the first (with none, 📒 comes by itself)
   const shown = $derived(books.rows.find((book) => book.id === shownNotebook.id) ?? books.rows[0])
+  rehome() // notes lost with their notebook come back, into the first
   $effect(() => {
     if (books.loaded && !books.rows.length) firstNotebook()
     if (shown && !shownNotebook.id) shownNotebook.id = shown.id // new notes go into it

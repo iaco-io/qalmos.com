@@ -16,7 +16,7 @@
   import Chronos from './Chronos.svelte'
   import { keep, read } from '#lib/stored.ts'
   import TimeSlider, { SLOTS, slotAt } from './TimeSlider.svelte'
-  import { add, count, firstNotebook, TITLE_MAX, type List } from '#lib/data.svelte.ts'
+  import { add, count, firstNotebook, notebooks, TITLE_MAX, type List } from '#lib/data.svelte.ts'
   import { day, shownNotebook, view } from '#lib/ui.svelte.ts'
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
@@ -77,7 +77,7 @@
 
   function slideStart(event: PointerEvent) {
     slid = false // a new press: a slide before it (whose click may never have come) is over
-    if (list || notes) return
+    if (list && !notes) return // in a list (the agenda's), no time; notes can have one
     start = { x: event.clientX, y: event.clientY }
     const button = event.currentTarget as Element
     button.setPointerCapture(event.pointerId)
@@ -101,7 +101,8 @@
     if (slide) {
       slid = true
       if (cancel && cancelCircle) droplet(cancelCircle)
-      if (!cancel) send(day.selected, slotAt(fraction) / SLOTS)
+      if (!cancel)
+        notes ? sendNote(day.selected, slotAt(fraction) / SLOTS) : send(day.selected, slotAt(fraction) / SLOTS)
       input.focus()
     }
     start = null
@@ -130,10 +131,13 @@
     if (text.trim() && (await add(text, on, time, into))) title = ''
   }
 
-  // into the notebook shown (with none yet, into the first one, 📒, made for it)
-  async function sendNote() {
-    const notebook = shownNotebook.id ?? (shownNotebook.id = await firstNotebook())
-    if (notebook) send(undefined, undefined, notebook)
+  // into the notebook shown: the one chosen, if it's still there, else the first (as the me page shows it);
+  // with none yet, the first one, 📒, made for it. slid, it has a time too
+  const books = notebooks()
+  async function sendNote(on?: Date, time?: number) {
+    const chosen = books.rows.find((book) => book.id === shownNotebook.id) ?? books.rows[0]
+    const notebook = (shownNotebook.id = chosen?.id ?? (await firstNotebook()))
+    if (notebook) send(on, time, notebook)
   }
 
   // the keyboard's send key: sends when there is text, otherwise closes the keyboard
@@ -207,7 +211,7 @@
         onclick={sendClick}
       >
         <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
-        {#if !list && !notes}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
+        {#if notes || !list}<Clock class="clock" size={9} strokeWidth={2.25} aria-hidden="true" />{/if}
       </button>
     {:else if dictation.ready}
       <button

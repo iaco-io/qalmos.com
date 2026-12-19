@@ -532,6 +532,22 @@ export async function removeFolder(id: FolderId) {
   db.update('folder', { id, isDeleted: sqliteTrue })
 }
 
+// entries whose folder or notebook is gone (a note typed into a notebook as it was deleted) come back:
+// into the first notebook. gives how many
+export async function rehome() {
+  const db = await evolu
+  const places = new Set((await db.loadQuery(liveFoldersQuery, { cache: false })).map((folder) => folder.id))
+  const first = await firstNotebook()
+  let count = 0
+  for (const entry of await db.loadQuery(placesQuery, { cache: false }))
+    if (entry.folder && !places.has(entry.folder) && first) {
+      db.update('agenda', { id: entry.id, folder: first })
+      count++
+    }
+  return count
+}
+const liveFoldersQuery = query((db) => db.selectFrom('folder').select('id').where('isDeleted', 'is not', sqliteTrue))
+
 // a backup: every folder and entry, in the order they were made, as plain data. the trash comes along
 // (marked trashed); what's deleted forever, or a deleted folder, doesn't
 const BACKUP = { app: 'qalmos', version: 1 }
