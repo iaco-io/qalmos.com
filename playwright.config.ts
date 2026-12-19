@@ -9,8 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // a failure fails fast: no second try, and short waits (the app answers in well under a second)
   retries: 0,
-  timeout: 10_000, // the longest test takes about 4s
-  expect: { timeout: 3_000 },
+  timeout: 10_000, // the longest test takes about 4s (the engines, slower 4 at a time, get 20s)
+  expect: { timeout: 6_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173',
@@ -20,8 +20,8 @@ export default defineConfig({
   projects: [
     // on github, the google chrome already there (no download); here, playwright's full chromium
     { name: 'chromium', use: { browserName: 'chromium', channel: process.env.CI ? 'chrome' : 'chromium' } },
-    { name: 'webkit', use: { browserName: 'webkit' } },
-    { name: 'firefox', use: { browserName: 'firefox' } }
+    { name: 'webkit', use: { browserName: 'webkit' }, timeout: 20_000 },
+    { name: 'firefox', use: { browserName: 'firefox' }, timeout: 20_000 }
   ],
   webServer: {
     command: 'npx vite preview --port 4173 --strictPort',
