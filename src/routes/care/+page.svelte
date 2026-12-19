@@ -305,6 +305,7 @@
   .food .card {
     color: color-mix(in srgb, var(--tint) 70%, var(--text));
     border-radius: 999px; /* a pill: its ends round as the apple */
+    padding-block: 0.3rem;
     background: color-mix(in srgb, var(--tint) 6%, var(--surface));
   }
 
