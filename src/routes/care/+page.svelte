@@ -104,11 +104,9 @@
     top: calc(100% + 0.15rem);
     font-size: 0.75rem;
   }
-  /* each its own soft colour (its droplet too) */
+  /* each its own soft colour, shown while pressed (its droplet too) */
   .tinted {
     --chip-color: var(--tint);
-    background: color-mix(in srgb, var(--tint) 18%, transparent);
-    color: color-mix(in srgb, var(--tint) 75%, var(--text));
   }
 
   .tinted:active {
