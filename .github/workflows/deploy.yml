@@ -34,7 +34,7 @@ jobs:
           name: test-results-chromium
           path: test-results
           retention-days: 7
-      - run: npx wrangler@4 deploy
+      - run: npx wrangler deploy # from the cached packages, no download
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

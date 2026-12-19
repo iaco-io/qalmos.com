@@ -5,6 +5,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  workers: process.env.CI ? 4 : undefined, // github's machine has 4 cores (playwright would use half)
   forbidOnly: !!process.env.CI,
   // a failure fails fast: no second try, and short waits (the app answers in well under a second)
   retries: 0,

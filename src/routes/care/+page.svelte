@@ -88,7 +88,7 @@
     {
       label: 'urine',
       icon: Droplets,
-      tint: 'light-dark(var(--yellow), color-mix(in srgb, var(--yellow) 60%, var(--text-muted)))' // softer in dark
+      tint: 'light-dark(#e3ac00, color-mix(in srgb, var(--yellow) 60%, var(--text-muted)))' // deeper in light, softer in dark
     },
     { label: 'weight', icon: Minimize, tint: 'var(--red)' },
     { label: 'measures', icon: Ruler, tint: 'var(--text-muted)' },
