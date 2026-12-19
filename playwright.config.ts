@@ -5,11 +5,11 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: process.env.CI ? 4 : undefined, // github's machine has 4 cores (playwright would use half)
+  workers: process.env.CI ? 3 : undefined, // github's machine has 4 cores (playwright would use half)
   forbidOnly: !!process.env.CI,
   // a failure fails fast: no second try, and short waits (the app answers in well under a second)
   retries: 0,
-  timeout: 10_000, // the longest test takes about 4s (the engines, slower 4 at a time, get 20s)
+  timeout: 10_000, // the longest test takes about 4s (the engines, slower 3 at a time, get 20s)
   expect: { timeout: 6_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
