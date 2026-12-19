@@ -9,9 +9,9 @@
   // plan on its right
   // (as in niice; they do nothing yet)
   const LEFT = [
-    { label: 'gifts', icon: Gift },
-    { label: 'food', icon: strawberry },
-    { label: 'bath', icon: Bubbles }
+    { label: 'gifts', icon: Gift, tint: '#e0b43a' },
+    { label: 'food', icon: strawberry, tint: '#e0565b' },
+    { label: 'bath', icon: Bubbles, tint: '#4f9be0' }
   ]
   const tap = (event: MouseEvent & { currentTarget: HTMLElement }) => droplet(event.currentTarget)
 </script>
@@ -20,7 +20,7 @@
   <div class="head">
     <div class="left">
       {#each LEFT as button (button.label)}
-        <button type="button" class="icon" aria-label={button.label} onclick={tap}>
+        <button type="button" class="icon tinted" aria-label={button.label} style:--tint={button.tint} onclick={tap}>
           <!-- lucide's own, or one of its lab's (an icon's shape, drawn by lucide's icon) -->
           {#if Array.isArray(button.icon)}
             <Icon iconNode={button.icon} size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -104,13 +104,28 @@
     top: calc(100% + 0.15rem);
     font-size: 0.75rem;
   }
-  .icon:active,
+  /* each its own soft colour (its droplet too) */
+  .tinted {
+    --chip-color: var(--tint);
+    background: color-mix(in srgb, var(--tint) 18%, transparent);
+    color: color-mix(in srgb, var(--tint) 75%, var(--text));
+  }
+
+  .tinted:active {
+    background: color-mix(in srgb, var(--tint) 32%, transparent);
+  }
+
+  .icon:not(.tinted):active,
   .plan:active {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .icon:hover,
+    .tinted:hover {
+      background: color-mix(in srgb, var(--tint) 26%, transparent);
+    }
+
+    .icon:not(.tinted):hover,
     .plan:hover {
       background: color-mix(in srgb, var(--accent) 14%, transparent);
     }

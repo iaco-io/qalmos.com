@@ -7,6 +7,7 @@
   import { hold } from '#lib/hold.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
   import FolderPopup from '#lib/components/FolderPopup.svelte'
+  import Loading from '#lib/components/Loading.svelte'
   import { settings } from '#lib/components/Settings.svelte'
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
@@ -136,6 +137,7 @@
       </h2>
       <div class="shelf" bind:this={shelf} style:--book={tint(shown)}>
         <ul class="grid">
+          {#if list.pending}<li class="wait"><Loading /></li>{/if}
           {#each list.rows as note (note.id)}
             <li>
               <button
@@ -530,6 +532,11 @@
     font-size: 1.1rem;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  /* waiting for the notebook's notes: across the grid */
+  .wait {
+    grid-column: 1 / -1;
   }
 
   /* a note lights up while pressed, as buttons do */

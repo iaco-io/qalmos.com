@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loading from '#lib/components/Loading.svelte'
   import { getContext } from 'svelte'
   import { on } from 'svelte/events'
   import { ClockAlert, Inbox, Plus, Search, SearchX, Shredder, Trash2 } from '@lucide/svelte'
@@ -54,6 +55,10 @@
     const timer = setTimeout(() => (waited = true), 1000)
     return () => clearTimeout(timer)
   })
+  // the list shown, its query still running (the first time, or a new search or day): a turning circle
+  const loading = $derived(
+    searching ? found.pending : view.list ? forList.pending : showOverdue ? overdue.pending : forDay.pending
+  )
   const ready = $derived(
     waited || (searching ? found.loaded : view.list ? forList.loaded : showOverdue ? overdue.loaded : forDay.loaded)
   )
@@ -97,6 +102,7 @@
       </button>
     </li>
   {/if}
+  {#if loading}<li><Loading /></li>{/if}
   {#each entries as entry (entry.id)}
     <EntryRow
       {entry}
@@ -106,7 +112,7 @@
       onask={(what) => (asking = { what, entry })}
     />
   {:else}
-    <li class="empty" class:ready>
+    <li class="empty" class:ready={ready && !loading}>
       {#if searching}
         <SearchX size={22} strokeWidth={1.5} aria-label="nothing found" />
       {:else if count('inbox') > 0}

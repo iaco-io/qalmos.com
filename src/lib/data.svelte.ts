@@ -295,9 +295,11 @@ if (browser) {
 function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[0] | null) {
   let rows: readonly R[] = $state.raw([])
   let loaded = $state(false) // the first rows arrived (till then, empty means "not yet", not "nothing")
+  let pending = $state(false) // a query is being run (the first, or a new one: a search typed, a day picked)
   $effect(() => {
     const current = observed()
-    if (!current) return void (rows = [])
+    if (!current) return void ((rows = []), (pending = false))
+    pending = true
     let stop = () => {}
     let gone = false
     evolu.then((db) => {
@@ -305,8 +307,10 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
       const update = () => (rows = db.getQueryRows(current) as readonly R[])
       stop = db.subscribeQuery(current)(update)
       db.loadQuery(current).then(() => {
+        if (gone) return
         update()
         loaded = true
+        pending = false
       })
     })
     return () => {
@@ -320,6 +324,9 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
     },
     get loaded() {
       return loaded
+    },
+    get pending() {
+      return pending
     }
   }
 }
