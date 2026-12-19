@@ -532,21 +532,21 @@ export async function removeFolder(id: FolderId) {
   db.update('folder', { id, isDeleted: sqliteTrue })
 }
 
-// entries whose folder or notebook is gone (a note typed into a notebook as it was deleted) come back:
-// into the first notebook. gives how many
+// entries whose folder or notebook is gone (a note typed into a notebook as it was deleted, an imported
+// one whose folder didn't come) come back: into the inbox, as a deleted folder's do. gives how many
 export async function rehome() {
   const db = await evolu
   const places = new Set((await db.loadQuery(liveFoldersQuery, { cache: false })).map((folder) => folder.id))
-  const first = await firstNotebook()
   let count = 0
   for (const entry of await db.loadQuery(placesQuery, { cache: false }))
-    if (entry.folder && !places.has(entry.folder) && first) {
-      db.update('agenda', { id: entry.id, folder: first })
+    if (entry.folder && !places.has(entry.folder)) {
+      db.update('agenda', { id: entry.id, folder: null })
       count++
     }
   return count
 }
 const liveFoldersQuery = query((db) => db.selectFrom('folder').select('id').where('isDeleted', 'is not', sqliteTrue))
+if (browser) rehome() // at each start, wherever qalmos opens
 
 // a backup: every folder and entry, in the order they were made, as plain data. the trash comes along
 // (marked trashed); what's deleted forever, or a deleted folder, doesn't

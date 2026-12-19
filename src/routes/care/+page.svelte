@@ -31,8 +31,9 @@
       {/each}
     </div>
     <div class="pet"><PetSide chips={false} day={false} line={false} /></div>
-    <button type="button" class="plan" onclick={tap}>
-      <Map size={20} strokeWidth={1.75} aria-hidden="true" />plan
+    <button type="button" class="icon plan" onclick={tap}>
+      <Map size={18} strokeWidth={1.75} aria-hidden="true" />
+      <span class="label">plan</span>
     </button>
   </div>
 </div>
@@ -88,20 +89,21 @@
   }
 
   /* the plan: its icon over its word, on a soft card */
-  /* level with the middle of the buttons on the left: on a column as tall as theirs, by the ground */
+  /* round as the others, level with the middle one on the left (on a column as tall as theirs, by the
+     ground); its word under it */
   .plan {
+    position: relative;
     align-self: end;
     justify-self: start;
-    margin-bottom: calc(var(--space-1) + (3 * 2.75rem + 4px - var(--plan)) / 2);
-    gap: 0.2rem;
-    --plan: 3.6rem; /* its height */
-    height: var(--plan);
-    padding: 0 var(--space-2);
-    border-radius: 0.9rem;
+    margin-bottom: calc(var(--space-1) + (2 * 2.75rem + 4px) / 2);
     background: color-mix(in srgb, var(--glass) 25%, transparent);
-    font-size: 0.75rem;
   }
 
+  .label {
+    position: absolute;
+    top: calc(100% + 0.15rem);
+    font-size: 0.75rem;
+  }
   .icon:active,
   .plan:active {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
