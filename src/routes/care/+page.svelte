@@ -115,9 +115,9 @@
       ]
     }
   ] as const
-  // a tap ripples the button, or the circle in it (a ring, a round button) so the square around it stays still
+  // a tap ripples the button, or the circle in it (a ring, a round button, a checkbox) so the rest stays still
   const tap = (event: MouseEvent & { currentTarget: HTMLElement }) =>
-    droplet(event.currentTarget.querySelector(':scope > .ring, :scope > .add') ?? event.currentTarget)
+    droplet(event.currentTarget.querySelector(':scope > .ring, :scope > .add, :scope > .box') ?? event.currentTarget)
 </script>
 
 <div class="care">
@@ -481,6 +481,7 @@
   .pair:has(.routine) {
     grid-template-columns: 1fr 1fr;
     align-items: start;
+    margin-top: var(--space-2); /* a little more room under the buttons */
   }
 
   .routine {
