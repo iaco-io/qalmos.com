@@ -134,7 +134,29 @@
         </button>
       {/each}
     </div>
-    <div class="pet"><PetSide chips={false} day={false} line={false} /></div>
+    <div class="pet">
+      <PetSide chips={false} day={false} line={false} />
+      <!-- the day's arc over the pet: orange at sunrise, yellow at midday, purple at night -->
+      <div class="sky">
+        <!-- a true circle's arc: its radii undo the stretch (the box is about 240 by 88 px) -->
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="day">
+              <stop offset="0" stop-color="var(--orange)" />
+              <stop offset="0.5" stop-color="var(--yellow)" />
+              <stop offset="1" stop-color="var(--purple)" />
+            </linearGradient>
+          </defs>
+          <path d="M 14 61 A 55.3 150.7 0 0 1 86 61" />
+        </svg>
+        <button type="button" class="rise" aria-label="sunrise" onclick={tap}>
+          <Sunrise size={18} strokeWidth={1.75} />
+        </button>
+        <button type="button" class="night" aria-label="night" onclick={tap}>
+          <MoonStar size={18} strokeWidth={1.75} />
+        </button>
+      </div>
+    </div>
     <button type="button" class="icon plan" onclick={tap}>
       <Map size={18} strokeWidth={1.75} aria-hidden="true" />
       <span class="label">plan</span>
@@ -553,9 +575,68 @@
   /* as wide as there's room for, its three chips in a row */
   .pet {
     --pet: 160px;
+    position: relative;
     align-self: end; /* on the ground */
     display: flex;
     width: min(15rem, 100vw - 9.5rem);
+  }
+
+  /* over the pet, taking no room: the arc, and the sun and moon at its ends */
+  .sky {
+    position: absolute;
+    inset: -4px 0 auto;
+    height: 55%;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .sky svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sky path {
+    fill: none;
+    stroke: url(#day);
+    stroke-width: 1.75px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.85;
+  }
+
+  /* round buttons, bare till pressed (then their droplet) */
+  .rise,
+  .night {
+    --chip-color: var(--tint);
+    position: absolute;
+    top: 70%;
+    translate: -50% calc(-50% + 2px);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--tint);
+    pointer-events: auto;
+  }
+
+  .rise :global(svg),
+  .night :global(svg) {
+    display: block;
+  }
+
+  .rise {
+    --tint: var(--orange);
+    left: 8%;
+  }
+
+  .night {
+    --tint: var(--purple);
+    left: 92%;
   }
 
   .left {
