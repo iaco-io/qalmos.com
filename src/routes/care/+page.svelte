@@ -290,6 +290,7 @@
   .food {
     display: grid;
     gap: 0.15rem;
+    margin-top: var(--space-2); /* room under the ground */
     margin-inline: var(--space-3);
   }
 
