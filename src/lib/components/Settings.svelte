@@ -78,6 +78,7 @@
   let field = $state<HTMLInputElement>()
   let sealed = '' // the picked file's text, while its password is asked
   let encrypted = $state(false) // an export: open, or encrypted (with the password)
+  const LONG = 8 // characters a new password has at least (a backup's own, on import, is as it was made)
 
   function ask(what: 'export' | 'import') {
     asking = what
@@ -237,7 +238,7 @@
         type="submit"
         class="ok"
         aria-label={asking === 'export' ? 'save the backup' : 'import'}
-        disabled={(asking === 'import' || encrypted) && !password}
+        disabled={asking === 'import' ? !password : encrypted && [...password].length < LONG}
       >
         <Check size={20} />
       </button>

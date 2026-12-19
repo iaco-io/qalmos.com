@@ -34,6 +34,7 @@
     "@evolu/web": "^3.9.1",
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "^1.8.3",
+    "@lucide/lab": "^0.24.0",
     "@lucide/svelte": "^1.88.0"
   },
   "devDependencies": {
