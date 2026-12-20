@@ -137,13 +137,13 @@
     role="presentation"
   >
     <div class="room" style:height="{above}px"></div>
-    <!-- pulled down: a search over the notes, between the biodata and the notes -->
-    <div class="find"><SearchBar search={noteSearch} tag="div" /></div>
     <section class="notes" bind:clientWidth={sheet}>
       <h2 bind:this={title} class:under>
         <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
         {#if shown}<span class="shown" style:--book={tint(shown)}>{shown.name}</span>{/if}
       </h2>
+      <!-- pulled down: a search over the notes -->
+      <SearchBar search={noteSearch} tag="div" />
       <div class="shelf" bind:this={shelf} style:--book={tint(shown)}>
         <ul class="grid">
           {#if cards.pending}<li class="wait"><Loading /></li>{/if}
@@ -454,9 +454,13 @@
     opacity: 1;
   }
 
-  /* the search bar: inset as the cards are, clear of the biodata above */
-  .find {
-    padding: calc(var(--space-3) + 4px) var(--space-3) 0;
+  /* the search bar: a little more room under it, while it shows */
+  .notes :global(.search) {
+    margin-bottom: 0;
+  }
+
+  .notes :global(.search.shown) {
+    margin-bottom: var(--space-2);
   }
 
   .shelf {
