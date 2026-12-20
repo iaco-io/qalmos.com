@@ -586,7 +586,7 @@
     align-items: start;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border); /* the ground: under the pet and its buttons */
-    margin-top: -1.75rem; /* the arc's top just under the time till night */
+    margin-top: -2.125rem; /* the arc's top just under the time till night */
   }
 
   /* as wide as there's room for, its three chips in a row */
@@ -603,7 +603,7 @@
     margin: calc(-1 * var(--space-3)) 0 0;
     text-align: center;
     font-size: 0.85rem;
-    color: var(--text-muted);
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
 
@@ -692,7 +692,7 @@
   .time {
     font-size: 0.6rem;
     line-height: 1;
-    color: var(--text-muted);
+    color: color-mix(in srgb, var(--text) 55%, var(--text-muted)); /* between muted and full */
     font-variant-numeric: tabular-nums;
   }
 
