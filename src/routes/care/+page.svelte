@@ -193,7 +193,7 @@
         </span>
       {/each}
       <button type="button" class="add apple" aria-label="food" onclick={tap}>
-        <Apple size={20} strokeWidth={1.75} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+        <Apple size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
       </button>
     </div>
     <div class="amounts">
