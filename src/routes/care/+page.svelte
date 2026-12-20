@@ -208,103 +208,129 @@
     </svg>
   {/snippet}
 
-  <!-- food: its nutrients, each a ring, and the apple to add a meal; under them, each amount over its goal -->
-  <section class="food" style:--tint="var(--orange)">
-    <div class="card">
-      {#each NUTRIENTS as n, i (i)}
-        <span class="ring small">
-          {@render arcs(Math.min(n.value / n.goal, 1))}
-          <n.icon size={12} strokeWidth={2} /><span class="amount">{n.value}</span>
-        </span>
-      {/each}
-      <button type="button" class="add apple" aria-label="food" onclick={tap}>
-        <Apple size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
-      </button>
-    </div>
-    <div class="amounts">
-      {#each NUTRIENTS as n, i (i)}
-        <span class="value" class:trail={n.unit === 'g'}>{n.goal}<small>{n.unit}</small></span>
-      {/each}
-    </div>
-  </section>
-
-  <!-- sleep, exercise, water -->
-  <section class="tracks">
-    {#snippet big(
-      label: string,
-      track: { value: string; good: boolean; bad?: boolean; tint: string; done: number; more: number },
-      icon: Snippet,
-      next = () => {}
-    )}
-      <button
-        type="button"
-        class="track"
-        aria-label={label}
-        style:--tint={track.tint}
-        onclick={(event) => {
-          tap(event)
-          next()
-        }}
-      >
-        <span class="ring">
-          {@render arcs(track.done, track.more)}
-          {@render icon()}
-          {#if track.good}<Check class="mark" size={14} strokeWidth={2.5} aria-label="good" />{/if}
-          {#if track.bad}<X class="mark bad" size={14} strokeWidth={2.5} aria-label="not good" />{/if}
-        </span>
-        <span class="value">{track.value}</span>
-      </button>
-    {/snippet}
-    {#snippet bed()}<BedDouble size={22} strokeWidth={1.75} />{/snippet}
-    {#snippet muscle()}<Muscle size={22} strokeWidth={1.75} />{/snippet}
-    {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
-    {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
-    {@render big('exercise', exercise, muscle, () => (moved = (moved + 1) % MOVED.length))}
-    {@render big('water', water, glass, () => (drunk = (drunk + 1) % DRUNK.length))}
-  </section>
-
-  <!-- the rest of the body, smaller -->
-  <section class="tracks rest">
-    {#each TRACKS as track (track.label)}
-      <button type="button" class="track" aria-label={track.label} style:--tint={track.tint} onclick={tap}>
-        <span class="add">
-          <track.icon size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
-        </span>
-      </button>
-    {/each}
-  </section>
-
-  <!-- routines: a check each -->
-  <section class="pair">
-    {#each ROUTINES as routine (routine.label)}
-      <div class="card routine" style:--tint={routine.tint}>
-        <div class="routine-head">
-          <!-- the icon is a button, and so is the pencil beside it: both ripple the icon -->
-          <button type="button" class="add" aria-label="edit {routine.label}" onclick={tap}>
-            <routine.icon size={18} strokeWidth={1.75} /><span class="edit"><Pencil size={10} strokeWidth={2} /></span>
-          </button>
-          <span class="value">{routine.items.filter(([, done]) => done).length}/{routine.items.length}</span>
-        </div>
-        {#each routine.items as [name, done] (name)}
-          <button type="button" class="check" class:done onclick={tap}>
-            <span class="box">
-              {#if done}<Check size={12} strokeWidth={3} />{/if}
-            </span>{name}
-          </button>
+  <!-- the rest scrolls, under the pet (fading into it), which stands still -->
+  <div class="below">
+    <!-- food: its nutrients, each a ring, and the apple to add a meal; under them, each amount over its goal -->
+    <section class="food" style:--tint="var(--orange)">
+      <div class="card">
+        {#each NUTRIENTS as n, i (i)}
+          <span class="ring small">
+            {@render arcs(Math.min(n.value / n.goal, 1))}
+            <n.icon size={12} strokeWidth={2} /><span class="amount">{n.value}</span>
+          </span>
+        {/each}
+        <button type="button" class="add apple" aria-label="food" onclick={tap}>
+          <Apple size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+        </button>
+      </div>
+      <div class="amounts">
+        {#each NUTRIENTS as n, i (i)}
+          <span class="value" class:trail={n.unit === 'g'}>{n.goal}<small>{n.unit}</small></span>
         {/each}
       </div>
-    {/each}
-  </section>
+    </section>
+
+    <!-- sleep, exercise, water -->
+    <section class="tracks">
+      {#snippet big(
+        label: string,
+        track: { value: string; good: boolean; bad?: boolean; tint: string; done: number; more: number },
+        icon: Snippet,
+        next = () => {}
+      )}
+        <button
+          type="button"
+          class="track"
+          aria-label={label}
+          style:--tint={track.tint}
+          onclick={(event) => {
+            tap(event)
+            next()
+          }}
+        >
+          <span class="ring">
+            {@render arcs(track.done, track.more)}
+            {@render icon()}
+            {#if track.good}<Check class="mark" size={14} strokeWidth={2.5} aria-label="good" />{/if}
+            {#if track.bad}<X class="mark bad" size={14} strokeWidth={2.5} aria-label="not good" />{/if}
+          </span>
+          <span class="value">{track.value}</span>
+        </button>
+      {/snippet}
+      {#snippet bed()}<BedDouble size={22} strokeWidth={1.75} />{/snippet}
+      {#snippet muscle()}<Muscle size={22} strokeWidth={1.75} />{/snippet}
+      {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
+      {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
+      {@render big('exercise', exercise, muscle, () => (moved = (moved + 1) % MOVED.length))}
+      {@render big('water', water, glass, () => (drunk = (drunk + 1) % DRUNK.length))}
+    </section>
+
+    <!-- the rest of the body, smaller -->
+    <section class="tracks rest">
+      {#each TRACKS as track (track.label)}
+        <button type="button" class="track" aria-label={track.label} style:--tint={track.tint} onclick={tap}>
+          <span class="add">
+            <track.icon size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+          </span>
+        </button>
+      {/each}
+    </section>
+
+    <!-- routines: a check each -->
+    <section class="pair">
+      {#each ROUTINES as routine (routine.label)}
+        <div class="card routine" style:--tint={routine.tint}>
+          <div class="routine-head">
+            <!-- the icon is a button, and so is the pencil beside it: both ripple the icon -->
+            <button type="button" class="add" aria-label="edit {routine.label}" onclick={tap}>
+              <routine.icon size={18} strokeWidth={1.75} /><span class="edit">
+                <Pencil size={10} strokeWidth={2} />
+              </span>
+            </button>
+            <span class="value">{routine.items.filter(([, done]) => done).length}/{routine.items.length}</span>
+          </div>
+          {#each routine.items as [name, done] (name)}
+            <button type="button" class="check" class:done onclick={tap}>
+              <span class="box">
+                {#if done}<Check size={12} strokeWidth={3} />{/if}
+              </span>{name}
+            </button>
+          {/each}
+        </div>
+      {/each}
+    </section>
+  </div>
 </div>
 
 <style>
   /* at the top of the page (pages sit in its middle otherwise) */
+  /* the page fills its slot: the pet up top stands still, the rest scrolls below it */
+  :global(main:has(.care)) {
+    overflow: clip;
+  }
+
+  :global(.content:has(> .care)) {
+    position: relative;
+  }
+
   .care {
-    align-self: start;
-    justify-self: stretch;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: max(0px, calc(var(--overlap-top) - var(--space-3))) var(--space-3) 0;
+  }
+
+  .below {
+    flex: 1;
+    min-height: 0; /* so it scrolls, not grows */
     display: grid;
+    align-content: start;
     gap: var(--space-3);
-    padding-bottom: var(--space-6, 3rem);
+    margin-inline: calc(-1 * var(--space-3)); /* scrolls edge to edge */
+    padding: var(--space-3) var(--space-3) calc(var(--overlap) + var(--space-3)); /* the last row clear of the bars */
+    overflow-y: auto;
+    mask: linear-gradient(transparent, #000 var(--space-3)); /* fades under the pet */
   }
 
   /* each habit's own colour: soft behind it, full on its ring */
@@ -337,7 +363,7 @@
   .food {
     display: grid;
     gap: 0.15rem;
-    margin-top: var(--space-2); /* room under the ground */
+
     margin-inline: var(--space-3);
   }
 
@@ -594,7 +620,7 @@
     align-items: start;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border); /* the ground: under the pet and its buttons */
-    margin-top: -2.125rem; /* the arc's top just under the time till night */
+    margin-top: -1.125rem; /* the arc's top just under the time till night */
   }
 
   /* as wide as there's room for, its three chips in a row */
@@ -608,7 +634,7 @@
 
   /* the time till night: up in the page's top padding, centred over the arc; the page below moves down for it */
   .until {
-    margin: calc(-1 * var(--space-3)) 0 0;
+    margin: 0;
     text-align: center;
     font-size: 0.85rem;
     color: var(--text);
