@@ -108,14 +108,22 @@ const dayQuery = (oday: number) =>
       .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   )
 
-// entries whose title or notes hold the text (any list, any status), newest first, as many as asked
-const searchQuery = (text: string, limit: number) => {
+// entries whose title or notes hold the text (any list, any status), newest first, as many as asked: the
+// notes (in a notebook) for the me page, or everything else for the agenda
+const searchQuery = (text: string, limit: number, notes: boolean) => {
   const like = pattern(text)
   return query((db) =>
     db
       .selectFrom('agenda')
       .select(ENTRY)
+      .select('description')
       .where('isDeleted', 'is not', sqliteTrue)
+      .where((where) => {
+        const books = db.selectFrom('folder').select('id').where('type', '=', 'notebook')
+        return notes
+          ? where('folder', 'in', books)
+          : where.or([where('folder', 'is', null), where('folder', 'not in', books)])
+      })
       // sqlite's like(pattern, text, escape) is "text like pattern escape '!'"
       .where((where) =>
         where.or(
@@ -336,10 +344,10 @@ export type List = 'inbox' | 'trash' | 'archive' | FolderId
 
 export const dayEntries = (on: () => Date) => live<Entry>(() => dayQuery(ordinal(on())))
 export const overdueEntries = (today: () => Date) => live<Entry>(() => overdueQuery(ordinal(today())))
-export const searchEntries = (asked: () => { text: string; limit: number } | null) =>
-  live<Entry>(() => {
+export const searchEntries = (asked: () => { text: string; limit: number; notes?: boolean } | null) =>
+  live<Entry & { description: string | null }>(() => {
     const current = asked()
-    return current ? searchQuery(current.text, current.limit) : null
+    return current ? searchQuery(current.text, current.limit, current.notes ?? false) : null
   })
 export const listEntries = (list: () => List) =>
   live<Entry>(() => {

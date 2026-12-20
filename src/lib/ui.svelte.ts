@@ -27,6 +27,8 @@ export const keyboard = $state({ height: 0 })
 
 // the search bar above the list: shown or not, and what's typed in it (3 characters or more search)
 export const search = $state({ open: false, text: '' })
+// the me page's own, for its notes
+export const noteSearch = $state({ open: false, text: '' })
 export const SEARCH_FROM = 3
 
 // today, and the day the agenda is showing (ui state only, nothing is saved)

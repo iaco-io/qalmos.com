@@ -1,11 +1,13 @@
 <script lang="ts">
   import { on } from 'svelte/events'
   import { Search, X } from '@lucide/svelte'
-  import { search } from '#lib/ui.svelte.ts'
+  import { search as agendaSearch } from '#lib/ui.svelte.ts'
   import { listen, touchDrag } from '#lib/gestures.ts'
 
   // the search bar above the list: pulled down from the top of the list (a finger, or a trackpad), it
-  // follows along and then settles, open or closed; slid back up while empty, it goes away
+  // follows along and then settles, open or closed; slid back up while empty, it goes away. it searches into
+  // the given state (the agenda's by default), and pulls from the list's scroller (marked data-scroll, or main)
+  let { search = agendaSearch, tag = 'li' }: { search?: { open: boolean; text: string }; tag?: string } = $props()
   const HEIGHT = 52 // px: the bar, with the room under it
   const KEEP = 0.6 // of it pulled out: it stays open
   const PULL = 0.5 // of a finger's way: a gentle pull
@@ -40,7 +42,7 @@
   }
 
   function gestures(bar: HTMLElement) {
-    const main = bar.closest('main')
+    const main = bar.closest<HTMLElement>('[data-scroll], main')
     if (!main) return
     const atTop = () => main.scrollTop <= 0
     let from = 0 // where the pull starts: where the finger was as the list reached its top
@@ -89,7 +91,13 @@
   }
 </script>
 
-<li class="search" class:following={!search.open && pulled > 0} style:height="{shown}px" {@attach gestures}>
+<svelte:element
+  this={tag}
+  class="search"
+  class:following={!search.open && pulled > 0}
+  style:height="{shown}px"
+  {@attach gestures}
+>
   <div class="bar" style:opacity={shown / HEIGHT}>
     <Search size={16} strokeWidth={1.75} aria-hidden="true" />
     <input
@@ -116,7 +124,7 @@
       <X size={16} strokeWidth={1.75} />
     </button>
   </div>
-</li>
+</svelte:element>
 
 <style>
   /* it opens and closes smoothly; while pulled, it follows the finger as it is */

@@ -17,6 +17,7 @@
 </script>
 
 <script lang="ts">
+  import { paint } from '#lib/colors.ts'
   import { touchDrag } from '#lib/gestures.ts'
   import { growing } from '#lib/textarea.ts'
   import EntryPopups from './EntryPopups.svelte'
@@ -28,8 +29,10 @@
     Archive,
     CircleFadingPlay,
     Check,
+    Folder,
     FolderInput,
     Inbox,
+    Notebook,
     Maximize2,
     Minimize2,
     Square,
@@ -105,7 +108,7 @@
   const saveDescription = () => description !== null && describe(entry.id, description)
   $effect(() => saveNow)
 
-  // where it lives, shown on the right of the top bar: inbox, archive, trash or its folder
+  // where it lives, shown on the right of the top bar: inbox, archive, trash, its folder or its notebook
   const all = folders()
   const PLACES = {
     inbox: { icon: Inbox, color: 'var(--blue)', name: 'inbox' },
@@ -117,7 +120,10 @@
     if (!list) return null
     if (list in PLACES) return PLACES[list as keyof typeof PLACES]
     const folder = all.rows.find((folder) => folder.id === list)
-    return folder ? { icon: null, color: 'var(--text-muted)', name: folder.name ?? '' } : null
+    // in its own colour, if it has one
+    if (folder) return { icon: Folder, color: paint(folder.color) ?? 'var(--text-muted)', name: folder.name ?? '' }
+    const book = books.rows.find((book) => book.id === list)
+    return book ? { icon: Notebook, color: paint(book.color) ?? 'var(--text-muted)', name: book.name ?? '' } : null
   })
 
   // the inbox's or a folder's pill opens the move-to-folder popup

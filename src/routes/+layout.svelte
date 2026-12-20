@@ -8,7 +8,7 @@
   import InputBar from '#lib/components/InputBar.svelte'
   import CalPetBar from '#lib/components/CalPetBar.svelte'
   import TabBar from '#lib/components/TabBar.svelte'
-  import { day, shiftDay, keepToday, view, keyboard } from '#lib/ui.svelte.ts'
+  import { day, shiftDay, keepToday, view, keyboard, search, SEARCH_FROM } from '#lib/ui.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
   import { listen } from '#lib/gestures.ts'
@@ -195,7 +195,8 @@
   {#if isAgenda || isMe}
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
     <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
-      {#if isAgenda}<TabBar />{/if}
+      <!-- the day tabs go while a search shows what it finds -->
+      {#if isAgenda && !(search.open && search.text.trim().length >= SEARCH_FROM)}<TabBar />{/if}
       <InputBar notes={isMe} />
     </div>
   {/if}

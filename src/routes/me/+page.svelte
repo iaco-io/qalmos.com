@@ -1,8 +1,9 @@
 <script lang="ts">
   import { ChartNoAxesCombined, CloudOff, Notebook, Plus, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
   import { BIODATA, USER } from '#lib/placeholders.ts'
-  import { firstNotebook, notebooks, notes, type Folder, type FolderId } from '#lib/data.svelte.ts'
-  import { shownNotebook } from '#lib/ui.svelte.ts'
+  import { firstNotebook, notebooks, notes, searchEntries, type Folder, type FolderId } from '#lib/data.svelte.ts'
+  import { noteSearch, SEARCH_FROM, shownNotebook } from '#lib/ui.svelte.ts'
+  import SearchBar from '#lib/components/SearchBar.svelte'
   import { mark, paint } from '#lib/colors.ts'
   import { hold } from '#lib/hold.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
@@ -23,6 +24,12 @@
     if (shown && !shownNotebook.id) shownNotebook.id = shown.id // new notes go into it
   })
   const list = notes(() => shown?.id ?? null)
+
+  // pulled down, a search over all the notes (3 characters or more): what it finds, in place of the notebook's
+  const term = $derived(noteSearch.text.trim())
+  const finding = $derived(noteSearch.open && term.length >= SEARCH_FROM)
+  const found = searchEntries(() => (finding ? { text: term, limit: 200, notes: true } : null))
+  const cards = $derived(finding ? found : list)
 
   let popup: FolderPopup
   const opened = (id: FolderId) => (shownNotebook.id = id)
@@ -130,6 +137,8 @@
     role="presentation"
   >
     <div class="room" style:height="{above}px"></div>
+    <!-- pulled down: a search over the notes, between the biodata and the notes -->
+    <div class="find"><SearchBar search={noteSearch} tag="div" /></div>
     <section class="notes" bind:clientWidth={sheet}>
       <h2 bind:this={title} class:under>
         <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
@@ -137,8 +146,8 @@
       </h2>
       <div class="shelf" bind:this={shelf} style:--book={tint(shown)}>
         <ul class="grid">
-          {#if list.pending}<li class="wait"><Loading /></li>{/if}
-          {#each list.rows as note (note.id)}
+          {#if cards.pending}<li class="wait"><Loading /></li>{/if}
+          {#each cards.rows as note (note.id)}
             <li>
               <button
                 type="button"
@@ -154,37 +163,37 @@
             </li>
           {/each}
         </ul>
-        <!-- a tap shows a notebook, a long press edits it; the last one makes a new one -->
-        <ul class="notebooks" aria-label="notebooks">
-          {#each books.rows as book (book.id)}
+        <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
+        {#if !finding}<ul class="notebooks" aria-label="notebooks">
+            {#each books.rows as book (book.id)}
+              <li>
+                <button
+                  type="button"
+                  style:--book={tint(book)}
+                  aria-label={book.name}
+                  aria-pressed={book.id === shown?.id}
+                  onclick={(event) => choose(event, book)}
+                  {@attach hold(() => popup.edit(book))}
+                >
+                  {mark(book.name ?? '')}
+                </button>
+              </li>
+            {/each}
             <li>
               <button
                 type="button"
-                style:--book={tint(book)}
-                aria-label={book.name}
-                aria-pressed={book.id === shown?.id}
-                onclick={(event) => choose(event, book)}
-                {@attach hold(() => popup.edit(book))}
+                class="new"
+                style:--book="var(--text-muted)"
+                aria-label="new notebook"
+                onclick={(event) => {
+                  droplet(event.currentTarget)
+                  popup.create()
+                }}
               >
-                {mark(book.name ?? '')}
+                <Plus size={20} strokeWidth={1.75} />
               </button>
             </li>
-          {/each}
-          <li>
-            <button
-              type="button"
-              class="new"
-              style:--book="var(--text-muted)"
-              aria-label="new notebook"
-              onclick={(event) => {
-                droplet(event.currentTarget)
-                popup.create()
-              }}
-            >
-              <Plus size={20} strokeWidth={1.75} />
-            </button>
-          </li>
-        </ul>
+          </ul>{/if}
       </div>
     </section>
   </div>
@@ -443,6 +452,11 @@
 
   .notes h2.under::after {
     opacity: 1;
+  }
+
+  /* the search bar: inset as the cards are, clear of the biodata above */
+  .find {
+    padding: calc(var(--space-3) + 4px) var(--space-3) 0;
   }
 
   .shelf {
