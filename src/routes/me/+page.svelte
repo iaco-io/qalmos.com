@@ -1,5 +1,14 @@
 <script lang="ts">
-  import { ChartNoAxesCombined, CloudOff, Notebook, Plus, QrCode, SlidersHorizontal, Star } from '@lucide/svelte'
+  import {
+    ChartNoAxesCombined,
+    CloudOff,
+    Notebook,
+    Plus,
+    QrCode,
+    SearchX,
+    SlidersHorizontal,
+    Star
+  } from '@lucide/svelte'
   import { BIODATA, USER } from '#lib/placeholders.ts'
   import { firstNotebook, notebooks, notes, searchEntries, type Folder, type FolderId } from '#lib/data.svelte.ts'
   import { noteSearch, SEARCH_FROM, shownNotebook } from '#lib/ui.svelte.ts'
@@ -46,11 +55,12 @@
   let wide = $state(0) // the scroller's width, and the notes sheet's (for the mask that rounds its top)
   let sheet = $state(0)
   let title = $state<HTMLElement>()
-  let shelf = $state<HTMLElement>()
-  let under = $state(false) // the notes have scrolled under their title: it fades them out
+  let under = $state(false) // what's under the title (the search bar, or the notes) has scrolled under it: it fades it out
 
   const scrolled = () =>
-    (under = !!title && !!shelf && shelf.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)
+    (under =
+      !!title?.nextElementSibling &&
+      title.nextElementSibling.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)
 
   // who and biodata lie under the notes' scroller: on its empty top, a finger presses the button below
   // (it lights up, as buttons do while pressed), and a tap clicks it
@@ -144,7 +154,7 @@
       </h2>
       <!-- pulled down: a search over the notes -->
       <SearchBar search={noteSearch} tag="div" />
-      <div class="shelf" bind:this={shelf} style:--book={tint(shown)}>
+      <div class="shelf" style:--book={tint(shown)}>
         <ul class="grid">
           {#if cards.pending}<li class="wait"><Loading /></li>{/if}
           {#each cards.rows as note (note.id)}
@@ -162,6 +172,10 @@
               </button>
             </li>
           {/each}
+          <!-- a search that found nothing -->
+          {#if finding && !cards.pending && cards.rows.length === 0}
+            <li class="nothing"><SearchX size={22} strokeWidth={1.5} aria-label="nothing found" /></li>
+          {/if}
         </ul>
         <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
         {#if !finding}<ul class="notebooks" aria-label="notebooks">
@@ -549,6 +563,13 @@
   }
 
   /* waiting for the notebook's notes: across the grid */
+  .nothing {
+    grid-column: 1 / -1;
+    justify-self: center;
+    padding: var(--space-3);
+    color: var(--text-muted);
+  }
+
   .wait {
     grid-column: 1 / -1;
   }

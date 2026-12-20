@@ -8,7 +8,7 @@
   import InputBar from '#lib/components/InputBar.svelte'
   import CalPetBar from '#lib/components/CalPetBar.svelte'
   import TabBar from '#lib/components/TabBar.svelte'
-  import { day, shiftDay, keepToday, view, keyboard, search, SEARCH_FROM } from '#lib/ui.svelte.ts'
+  import { day, shiftDay, keepToday, view, keyboard, search, noteSearch, SEARCH_FROM } from '#lib/ui.svelte.ts'
   import { sameDay } from '#lib/dates.ts'
   import { on } from 'svelte/events'
   import { listen } from '#lib/gestures.ts'
@@ -22,6 +22,8 @@
 
   const isAgenda = $derived(page.url.pathname === resolve('/agenda'))
   const isMe = $derived(page.url.pathname === resolve('/me')) // its notes: the input bar and the editor too
+  // a search showing what it finds (3 characters or more)
+  const finding = (asked: { open: boolean; text: string }) => asked.open && asked.text.trim().length >= SEARCH_FROM
   const isWelcome = $derived(page.url.pathname === resolve('/'))
 
   const GAP = 16 // px between the top bar and the content, at rest
@@ -192,11 +194,11 @@
       {/each}
     </div>
   </main>
-  {#if isAgenda || isMe}
+  <!-- gone while a search (the agenda's, or the me page's) shows what it finds -->
+  {#if (isAgenda && !finding(search)) || (isMe && !finding(noteSearch))}
     <!-- tapping its buttons keeps the keyboard open, so the bar doesn't jump under the finger -->
     <div class="bottom" role="presentation" onpointerdown={keepFocus} onmousedown={keepFocus}>
-      <!-- the day tabs go while a search shows what it finds -->
-      {#if isAgenda && !(search.open && search.text.trim().length >= SEARCH_FROM)}<TabBar />{/if}
+      {#if isAgenda}<TabBar />{/if}
       <InputBar notes={isMe} />
     </div>
   {/if}
