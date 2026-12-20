@@ -28,6 +28,7 @@
   import type { Snippet } from 'svelte'
   import PetSide from '#lib/components/PetSide.svelte'
   import Muscle from '#lib/icons/Muscle.svelte'
+  import Sleep from '#lib/icons/Sleep.svelte'
   import { droplet } from '#lib/droplet.ts'
 
   // on top, the pet as on the agenda (without its chips, the day's number, nor its line: the ground spans
@@ -115,17 +116,20 @@
       ]
     }
   ] as const
-  // the time till the next 21:30, by the clock (hh:mm, rounded up), kept fresh
-  const NIGHT = 21 * 60 + 30 // minutes into the day
+  // by the clock, kept fresh: in the day (from 06:30), + the time till 21:30; in the night, zzz and the time till 06:30
+  // (hh:mm, rounded up)
+  const SUNRISE = 6 * 60 + 30 // minutes into the day
+  const NIGHT = 21 * 60 + 30
   let clockNow = $state(new Date())
   $effect(() => {
     const timer = setInterval(() => (clockNow = new Date()), 10_000)
     return () => clearInterval(timer)
   })
-  const untilNight = $derived.by(() => {
+  const countdown = $derived.by(() => {
     const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
-    const left = Math.ceil((NIGHT - minutes + 24 * 60) % (24 * 60)) % (24 * 60)
-    return clock(left)
+    const night = minutes >= NIGHT || minutes < SUNRISE
+    const left = Math.ceil((((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60)) % (24 * 60))
+    return { night, time: clock(left), label: night ? 'till sunrise' : 'till night' }
   })
 
   // a tap ripples the button, or the circle in it (a ring, a round button, a checkbox) so the rest stays still
@@ -134,12 +138,12 @@
 </script>
 
 <div class="care">
-  <!-- how long till the night (the next 21:30), over the middle of the arc -->
-  <p class="until" aria-label="till night {untilNight}">
+  <!-- how long till the night (or, at night, till sunrise), over the middle of the arc -->
+  <p class="until" aria-label="{countdown.label} {countdown.time}">
     <span class="count">
-      <span class="sign" aria-hidden="true">+</span>{untilNight.slice(0, 2)}<span class="tick">
-        :
-      </span>{untilNight.slice(3)}
+      <span class="sign" aria-hidden="true">
+        {#if countdown.night}<Sleep size={14} strokeWidth={1.7} />{:else}+{/if}
+      </span>{countdown.time.slice(0, 2)}<span class="tick"> : </span>{countdown.time.slice(3)}
     </span>
   </p>
   <div class="head">
@@ -621,6 +625,13 @@
     right: 100%;
     padding-right: 0.05em;
     font-feature-settings: 'case'; /* at the digits' middle */
+  }
+
+  /* at night, the sleep icon instead: purple, at the digits' middle, a little apart */
+  .sign :global(svg) {
+    display: block;
+    margin: 0.27em 0.2em 0 0;
+    color: var(--purple);
   }
 
   /* its colon blinks, a second on, a second off */
