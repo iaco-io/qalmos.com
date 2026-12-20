@@ -17,8 +17,7 @@
     pet.target === null ? idle[Math.floor(pet.frame / IDLE_PACE) % idle.length] : walk[pet.frame % walk.length]
   )
 
-  // eating: it bobs, a pixel up and down; the strawberry goes from its side, a quarter a bite
-  const bob = $derived(pet.bites !== null && Math.floor(pet.frame / 2) % 2 === 1)
+  // eating (standing, its idle frames): the strawberry goes from its side, a quarter a bite
   const bitten = $derived(`${((pet.bites ?? 0) * 100) / BITES}%`)
 
   $effect(showPet)
@@ -39,7 +38,6 @@
     style:left="{pet.x}%"
     style:width="{SIZE}%"
     style:scale={pet.facing > 0 ? '-1 1' : undefined}
-    style:translate={bob ? '0 -3.125%' : undefined}
   />
   {#if pet.bites !== null}
     <img
