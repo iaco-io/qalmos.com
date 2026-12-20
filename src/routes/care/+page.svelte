@@ -28,6 +28,7 @@
   import type { Snippet } from 'svelte'
   import PetSide from '#lib/components/PetSide.svelte'
   import Muscle from '#lib/icons/Muscle.svelte'
+  import { feed } from '#lib/pet.svelte.ts'
   import Sleep from '#lib/icons/Sleep.svelte'
   import { droplet } from '#lib/droplet.ts'
 
@@ -149,7 +150,16 @@
   <div class="head">
     <div class="left">
       {#each LEFT as button (button.label)}
-        <button type="button" class="icon tinted" aria-label={button.label} style:--tint={button.tint} onclick={tap}>
+        <button
+          type="button"
+          class="icon tinted"
+          aria-label={button.label}
+          style:--tint={button.tint}
+          onclick={(event) => {
+            tap(event)
+            if (button.label === 'food') feed() // a strawberry for the pet
+          }}
+        >
           <!-- lucide's own, or one of its lab's (an icon's shape, drawn by lucide's icon) -->
           {#if Array.isArray(button.icon)}
             <Icon iconNode={button.icon} size={18} strokeWidth={1.75} aria-hidden="true" />
