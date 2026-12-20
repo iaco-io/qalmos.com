@@ -136,7 +136,11 @@
 <div class="care">
   <!-- how long till the night (the next 21:30), over the middle of the arc -->
   <p class="until" aria-label="till night {untilNight}">
-    {untilNight.slice(0, 2)}<span class="tick">:</span>{untilNight.slice(3)}
+    <span class="count">
+      <span class="sign" aria-hidden="true">+</span>{untilNight.slice(0, 2)}<span class="tick">
+        :
+      </span>{untilNight.slice(3)}
+    </span>
   </p>
   <div class="head">
     <div class="left">
@@ -605,6 +609,18 @@
     font-size: 0.85rem;
     color: var(--text);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* a + before it, hanging out to the left, so the time itself stays centred */
+  .count {
+    position: relative;
+  }
+
+  .sign {
+    position: absolute;
+    right: 100%;
+    padding-right: 0.05em;
+    font-feature-settings: 'case'; /* at the digits' middle */
   }
 
   /* its colon blinks, a second on, a second off */
