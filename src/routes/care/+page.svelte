@@ -675,6 +675,19 @@
     display: block;
   }
 
+  /* lit while pressed, as the buttons on the left */
+  .rise:active,
+  .night:active {
+    background: color-mix(in srgb, var(--tint) 32%, transparent);
+  }
+
+  @media (hover: hover) {
+    .rise:hover,
+    .night:hover {
+      background: color-mix(in srgb, var(--tint) 26%, transparent);
+    }
+  }
+
   /* their times inside them, under the icon */
   .time {
     font-size: 0.6rem;
