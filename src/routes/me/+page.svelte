@@ -454,13 +454,9 @@
     opacity: 1;
   }
 
-  /* the search bar: a little more room under it, while it shows */
+  /* the search bar: 10px of room under it (its own 8, and 2 more) */
   .notes :global(.search) {
-    margin-bottom: 0;
-  }
-
-  .notes :global(.search.shown) {
-    margin-bottom: var(--space-2);
+    margin-bottom: 2px;
   }
 
   .shelf {

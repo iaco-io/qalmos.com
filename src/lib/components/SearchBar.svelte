@@ -95,7 +95,6 @@
   this={tag}
   class="search"
   class:following={!search.open && pulled > 0}
-  class:shown={shown > 0}
   style:height="{shown}px"
   {@attach gestures}
 >
