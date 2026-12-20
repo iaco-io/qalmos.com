@@ -610,6 +610,7 @@
   /* its colon blinks, a second on, a second off */
   .tick {
     animation: tick 2s steps(1) infinite;
+    font-feature-settings: 'case'; /* raised to the digits' middle, as inter does for a colon between digits (which its own span breaks) */
   }
 
   @keyframes tick {
