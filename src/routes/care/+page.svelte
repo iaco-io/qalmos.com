@@ -115,12 +115,29 @@
       ]
     }
   ] as const
+  // the time till the next 21:30, by the clock (hh:mm, rounded up), kept fresh
+  const NIGHT = 21 * 60 + 30 // minutes into the day
+  let clockNow = $state(new Date())
+  $effect(() => {
+    const timer = setInterval(() => (clockNow = new Date()), 10_000)
+    return () => clearInterval(timer)
+  })
+  const untilNight = $derived.by(() => {
+    const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
+    const left = Math.ceil((NIGHT - minutes + 24 * 60) % (24 * 60)) % (24 * 60)
+    return clock(left)
+  })
+
   // a tap ripples the button, or the circle in it (a ring, a round button, a checkbox) so the rest stays still
   const tap = (event: MouseEvent & { currentTarget: HTMLElement }) =>
     droplet(event.currentTarget.querySelector(':scope > .ring, :scope > .add, :scope > .box') ?? event.currentTarget)
 </script>
 
 <div class="care">
+  <!-- how long till the night (the next 21:30), over the middle of the arc -->
+  <p class="until" aria-label="till night {untilNight}">
+    {untilNight.slice(0, 2)}<span class="tick">:</span>{untilNight.slice(3)}
+  </p>
   <div class="head">
     <div class="left">
       {#each LEFT as button (button.label)}
@@ -150,10 +167,10 @@
           <path d="M 14 61 A 55.3 150.7 0 0 1 86 61" />
         </svg>
         <button type="button" class="rise" aria-label="sunrise" onclick={tap}>
-          <Sunrise size={18} strokeWidth={1.75} />
+          <Sunrise size={16} strokeWidth={1.75} /><span class="time">06:30</span>
         </button>
         <button type="button" class="night" aria-label="night" onclick={tap}>
-          <MoonStar size={18} strokeWidth={1.75} />
+          <MoonStar size={16} strokeWidth={1.75} /><span class="time">21:30</span>
         </button>
       </div>
     </div>
@@ -569,7 +586,7 @@
     align-items: start;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border); /* the ground: under the pet and its buttons */
-    margin-top: calc(-1 * var(--space-3)); /* up into the page's top padding: the pet's sky is room enough */
+    margin-top: -1.75rem; /* the arc's top just under the time till night */
   }
 
   /* as wide as there's room for, its three chips in a row */
@@ -579,6 +596,32 @@
     align-self: end; /* on the ground */
     display: flex;
     width: min(15rem, 100vw - 9.5rem);
+  }
+
+  /* the time till night: up in the page's top padding, centred over the arc; the page below moves down for it */
+  .until {
+    margin: calc(-1 * var(--space-3)) 0 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* its colon blinks, a second on, a second off */
+  .tick {
+    animation: tick 2s steps(1) infinite;
+  }
+
+  @keyframes tick {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tick {
+      animation: none;
+    }
   }
 
   /* over the pet, taking no room: the arc, and the sun and moon at its ends */
@@ -614,6 +657,8 @@
     translate: -50% calc(-50% + 2px);
     display: grid;
     place-items: center;
+    align-content: center;
+    gap: 2px;
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
@@ -622,11 +667,20 @@
     background: none;
     color: var(--tint);
     pointer-events: auto;
+    font: inherit;
   }
 
   .rise :global(svg),
   .night :global(svg) {
     display: block;
+  }
+
+  /* their times inside them, under the icon */
+  .time {
+    font-size: 0.6rem;
+    line-height: 1;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .rise {
