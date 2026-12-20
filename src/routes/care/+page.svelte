@@ -1,8 +1,7 @@
 <script lang="ts">
   import {
-    Apple,
+    Carrot,
     Bean,
-    BedDouble,
     Brain,
     Bubbles,
     Check,
@@ -230,7 +229,7 @@
           </span>
         {/each}
         <button type="button" class="add apple" aria-label="food" onclick={tap}>
-          <Apple size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
+          <Carrot size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
         </button>
       </div>
       <div class="amounts">
@@ -267,7 +266,7 @@
           <span class="value">{track.value}</span>
         </button>
       {/snippet}
-      {#snippet bed()}<BedDouble size={22} strokeWidth={1.75} />{/snippet}
+      {#snippet bed()}<Sleep size={22} strokeWidth={1.75} />{/snippet}
       {#snippet muscle()}<Muscle size={22} strokeWidth={1.75} />{/snippet}
       {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
       {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
