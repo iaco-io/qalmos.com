@@ -17,6 +17,7 @@
 </script>
 
 <script lang="ts">
+  import type { EditorView } from '@codemirror/view'
   import { paint } from '#lib/colors.ts'
   import { touchDrag } from '#lib/gestures.ts'
   import { growing } from '#lib/textarea.ts'
@@ -67,7 +68,8 @@
   })
   // the description's editor (CodeMirror, loaded only when an editor opens: it's large)
   const loading = import('./DescriptionEditor.svelte')
-  let notes = $state<{ focusEnd: () => void }>()
+  let notes = $state<{ focusEnd: () => void; format: (run: (view: EditorView) => void) => void }>()
+  let sheet = $state<{ leave: () => void }>()
 
   // to the end of the notes; asked for before their editor has loaded (it's large), once it has
   let toNotes = false
@@ -166,6 +168,7 @@
 </script>
 
 <Sheet
+  bind:this={sheet}
   class="editor"
   side={!editor.full}
   onleave={saveNow}
@@ -263,7 +266,9 @@
   {/if}
 
   {#snippet footer()}
-    {#if saved}<EditorToolbar entry={saved} />{/if}
+    {#if saved}
+      <EditorToolbar entry={saved} format={(run) => notes?.format(run)} onback={() => sheet?.leave()} />
+    {/if}
   {/snippet}
 </Sheet>
 

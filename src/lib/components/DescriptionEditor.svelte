@@ -106,6 +106,14 @@
     }
   })
 
+  // a change from the editorbar, run on the notes (which keep the focus, the cursor scrolled into view)
+  export function format(run: (view: EditorView) => void) {
+    if (!view) return
+    run(view)
+    view.focus()
+    view.dispatch({ scrollIntoView: true })
+  }
+
   // the cursor at the end of the notes, scrolled into view
   export function focusEnd() {
     if (!view) return
