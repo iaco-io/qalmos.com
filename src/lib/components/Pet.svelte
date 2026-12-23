@@ -12,7 +12,7 @@
     size: i % 3 === 0 ? 2 : 1,
     time: 6 + ((i * 7) % 5),
     delay: -((i * 13) % 11),
-    drift: i % 2 ? 2 : -2
+    drift: (i % 2 ? 1 : -1) * (3 + (i % 4)) // px each way
   }))
 
   // and snow lying on the ground: a column a pixel wide, one to three pixels deep, in soft bumps
@@ -57,7 +57,7 @@
         style:width="{flake.size}%"
         style:animation-duration="{flake.time}s"
         style:animation-delay="{flake.delay}s"
-        style:--drift="{flake.drift}%"
+        style:--drift="{flake.drift}px"
       ></i>
     {/each}
     <svg class="lying" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d={lying} /></svg>
@@ -128,9 +128,14 @@
     animation: fall linear infinite;
   }
 
+  /* down the whole scene, swaying side to side on the way */
   @keyframes fall {
-    50% {
+    25% {
       translate: var(--drift) 0;
+    }
+
+    75% {
+      translate: calc(-1 * var(--drift)) 0;
     }
 
     to {
