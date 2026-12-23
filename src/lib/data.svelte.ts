@@ -467,11 +467,12 @@ export async function unschedule(entry: Entry) {
   db.update('agenda', { id: entry.id, start: null, end: null })
 }
 
-// onto another day, keeping its time and position (an entry without a day lands on the whole day)
-export async function moveTo(entry: Entry, on: Date) {
+// onto another day, keeping its position, and its time unless a new one is given (a fraction of the day;
+// 0: the whole day, as for an entry that had no day); a new time drops its end (15 minutes, again)
+export async function moveTo(entry: Entry, on: Date, time?: number) {
   const oday = ordinal(on)
-  const start = startOn(on, entry.start)
-  const end = entry.end === null ? null : oday * 10_000 + (entry.end % 10_000)
+  const start = time === undefined ? startOn(on, entry.start) : startAt(on, time) + ((entry.start ?? 0) % 10_000)
+  const end = entry.end === null || time !== undefined ? null : oday * 10_000 + (entry.end % 10_000)
   const db = await evolu
   db.update('agenda', {
     id: entry.id,

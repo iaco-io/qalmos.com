@@ -267,7 +267,12 @@
 
   {#snippet footer()}
     {#if saved}
-      <EditorToolbar entry={saved} format={(run) => notes?.format(run)} onback={() => sheet?.leave()} />
+      <EditorToolbar
+        entry={saved}
+        format={(run) => notes?.format(run)}
+        onback={() => sheet?.leave()}
+        onday={() => (asking = { what: 'date', entry: saved })}
+      />
     {/if}
   {/snippet}
 </Sheet>

@@ -2,10 +2,12 @@
   import { Check, Folder, FolderInput, FolderX, Inbox, Notebook, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
   import Popup from './Popup.svelte'
   import Calendar from './Calendar.svelte'
+  import TimePicker from './TimePicker.svelte'
   import { type Question } from './EntryRow.svelte'
   import { day } from '#lib/ui.svelte.ts'
   import {
     dayOf,
+    timeOf,
     folders,
     notebooks,
     moveTo,
@@ -39,6 +41,8 @@
 
   // the day picked, confirmed with its check button (it starts on the entry's own day, or today without one)
   let chosen = $derived((asking?.entry && dayOf(asking.entry)) || day.today)
+  // and its time, in minutes (0: the whole day)
+  let clock = $derived(asking?.entry ? Math.round((timeOf(asking.entry) ?? 0) * 1440) : 0)
 
   function answer(action?: (entry: Entry) => unknown) {
     if (asking?.entry && action) action(asking.entry)
@@ -134,10 +138,11 @@
         <Check size={20} />
       </button>
     </div>
-  {:else if asking?.what === 'day'}
+  {:else if asking?.what === 'date'}
     <div class="pick-day">
       <Calendar selected={chosen} tap onpick={(date) => (chosen = date)} />
     </div>
+    <TimePicker bind:minutes={clock} />
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
       {#if asking.entry?.start !== null}
@@ -165,8 +170,8 @@
       <button
         type="button"
         class="ok"
-        aria-label="move to that day"
-        onclick={() => answer((entry) => moveTo(entry, chosen))}
+        aria-label="move to that day and time"
+        onclick={() => answer((entry) => moveTo(entry, chosen, clock / 1440))}
       >
         <Check size={20} />
       </button>

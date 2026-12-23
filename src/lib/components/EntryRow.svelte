@@ -4,7 +4,7 @@
   import { day } from '#lib/ui.svelte.ts'
 
   // a question an entry's buttons ask with a long press, shown in a dialog
-  export type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'day' | 'folder'
+  export type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'date' | 'folder'
 
   export const isToday = (entry: Entry) => {
     const on = dayOf(entry)
@@ -259,7 +259,7 @@
       type="button"
       class="tomorrow"
       aria-label={isToday(entry) ? 'move to tomorrow' : 'move to today'}
-      {@attach ask('day')}
+      {@attach ask('date')}
       onclick={() => act(() => moveTo(entry, target(entry)))}
     >
       {#if isToday(entry)}<Tomorrow size={20} />{:else}<Sun size={20} />{/if}

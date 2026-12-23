@@ -22,8 +22,8 @@
     Strikethrough,
     TextQuote
   } from '@lucide/svelte'
-  import { dayOf, moveTo, timeOf, type Entry } from '#lib/data.svelte.ts'
-  import { dayOfYear, hhmm, isoDay, pad } from '#lib/dates.ts'
+  import { dayOf, timeOf, type Entry } from '#lib/data.svelte.ts'
+  import { dayOfYear, hhmm, locale, pad } from '#lib/dates.ts'
   import { REMINDER } from '#lib/placeholders.ts'
   import { droplet } from '#lib/droplet.ts'
   import { COLORS } from '#lib/highlight.ts'
@@ -34,39 +34,28 @@
   let {
     entry,
     format,
-    onback
+    onback,
+    onday
   }: {
     entry: Entry
     format: (run: (view: EditorView) => void) => void // runs a change on the notes, and keeps them focused
     onback: () => void
+    onday: () => void // the day button: its popup to pick a day
   } = $props()
 
-  // its day and time: 2026-12-13 (347), its day of the year, and 14:30 (60.4%), the share of the day
+  // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
+  const MONTH = new Intl.DateTimeFormat(locale, { month: 'short' })
   const when = $derived.by(() => {
     const on = dayOf(entry)
     if (!on) return { day: '?', ordinal: '', time: '', share: '' } // no day yet
     const fraction = timeOf(entry)
     return {
-      day: isoDay(on),
-      ordinal: pad(dayOfYear(on), 3), // 001 … 366
+      day: `${MONTH.format(on).replace('.', '').toLowerCase()}-${pad(on.getDate())}`,
+      ordinal: `${on.getFullYear()}-${pad(dayOfYear(on), 3)}`, // 001 … 366
       time: fraction === null ? '' : hhmm(Math.round(fraction * 1440)), // all day: one line
       share: fraction === null ? '' : (fraction * 100).toFixed(1)
     }
   })
-
-  // the day button opens the system's date picker; a day picked moves the entry there (keeping its time)
-  let picker: HTMLInputElement
-  function pickDay() {
-    try {
-      picker.showPicker()
-    } catch {
-      picker.click() // (no showPicker: an older browser)
-    }
-  }
-  function picked() {
-    const [year, month, date] = picker.value.split('-').map(Number)
-    if (year) moveTo(entry, new Date(year, month - 1, date))
-  }
 
   // highlight: a tap, a plain highlight; two taps, or a long press, the colours to choose from
   // (the red one with its "emoji look" mark, or it shows as a plain outline)
@@ -149,7 +138,7 @@
     aria-label="day and time"
     onclick={(event) => {
       droplet(event.currentTarget)
-      pickDay()
+      onday()
     }}
   >
     <CalendarClock size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -161,15 +150,6 @@
           {when.time}{#if when.share}<small>({when.share}<span class="unit">%</span>)</small>{/if}
         </span>{/if}
     </span>
-    <input
-      type="date"
-      class="picker"
-      tabindex="-1"
-      aria-hidden="true"
-      value={when.day === '?' ? '' : when.day}
-      bind:this={picker}
-      onchange={picked}
-    />
   </button>
 </div>
 
@@ -283,14 +263,6 @@
     scale: 0.96;
   }
 
-  /* the date picker the day button opens: there, but unseen */
-  .picker {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-
   /* two lines tall always: with no time, the day alone sits in the middle */
   .when {
     display: grid;
@@ -310,7 +282,7 @@
 
   .when small {
     margin-left: 0.3em;
-    color: var(--text-muted);
+    color: color-mix(in srgb, var(--text) 50%, var(--text-muted)); /* between muted and full: easier to read */
     font-size: 0.75rem;
   }
 
