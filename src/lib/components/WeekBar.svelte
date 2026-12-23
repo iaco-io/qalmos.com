@@ -103,6 +103,7 @@
     position: relative;
     display: flex;
     flex: 1;
+    min-width: 0; /* exactly a third each, whatever its numbers (else a wider week pushes the others out of place) */
     gap: var(--space-1);
     /* each week spans the whole window; its pills keep their place inside it */
     padding: 0 var(--space-3);
@@ -111,6 +112,7 @@
   .day {
     position: relative;
     flex: 1;
+    min-width: 0; /* all seven alike, "1" or "31" */
     padding: 0;
     border: none;
     background: none;
