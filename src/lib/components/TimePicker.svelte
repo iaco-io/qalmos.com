@@ -6,7 +6,7 @@
   // minutes); "24h", the whole day, is 00:00
   let { minutes = $bindable() }: { minutes: number } = $props()
 
-  const ROW = 32 // px: one value
+  const ROW = 26 // px: one value (as --row)
   const hour = $derived(Math.floor(minutes / 60))
   const minute = $derived(minutes % 60)
 
@@ -55,7 +55,7 @@
 </script>
 
 <div class="time">
-  <label class="whole">
+  <label class="day">
     <input
       type="checkbox"
       checked={minutes === 0}
@@ -108,14 +108,14 @@
     gap: var(--space-4);
   }
 
-  .whole {
+  .day {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     color: var(--text-muted);
   }
 
-  .whole input {
+  .day input {
     width: 1.2rem;
     height: 1.2rem;
     margin: 0;
@@ -123,10 +123,11 @@
   }
 
   .hhmm {
-    --row: 32px;
+    --row: 26px;
     position: relative;
     display: flex;
     align-items: center;
+    gap: 0.4rem;
     font-size: 1.4rem;
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'case';
@@ -135,7 +136,7 @@
   /* the middle row: the time picked */
   .hhmm::before {
     position: absolute;
-    inset: var(--row) -0.4rem auto;
+    inset: calc(var(--row) / 2) -0.4rem auto;
     height: var(--row);
     border-radius: 0.6rem;
     background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -147,15 +148,16 @@
   }
 
   .wheel {
-    height: calc(3 * var(--row));
-    padding-block: var(--row);
+    height: calc(2 * var(--row)); /* the one picked, and half of each beside it */
+    padding-block: calc(var(--row) / 2);
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
     touch-action: pan-y;
-    -webkit-mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
-    mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
+    --fade: linear-gradient(transparent, rgb(0 0 0 / 0.3) 20%, black 25%, black 75%, rgb(0 0 0 / 0.3) 80%, transparent);
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
   }
 
   .wheel::-webkit-scrollbar {
@@ -177,7 +179,7 @@
   /* what's typed so far, over the middle row */
   .typing {
     position: absolute;
-    inset: var(--row) -0.4rem auto;
+    inset: calc(var(--row) / 2) -0.4rem auto;
     height: var(--row);
     border-radius: 0.6rem;
     background: var(--surface);

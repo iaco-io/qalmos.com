@@ -14,6 +14,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { keyboard } from '#lib/ui.svelte.ts'
 
   // a small question over everything: shown while `open`; a tap outside (or escape) is onclose.
   // inside: <p> for the question, <p class="named"> for what it's about (up to 3 lines),
@@ -43,6 +44,28 @@
     dialog.style.left = `${fit(touched.left + touched.width / 2 - width / 2, width, screen.width)}px`
     dialog.style.top = `${fit(top, height, screen.height)}px`
   }
+
+  // the keyboard, coming up for a field inside it, lifts it just enough to keep that field in sight
+  // (and, going down, lets it back down)
+  let resting: number | null = null // its top before it was lifted
+  $effect(() => {
+    if (!keyboard.height) {
+      if (resting !== null) dialog.style.top = `${resting}px`
+      resting = null
+      return
+    }
+    const field = document.activeElement
+    if (!dialog.open || !field || !dialog.contains(field) || field === dialog) return
+    const view = visualViewport
+    const over = field.getBoundingClientRect().bottom + EDGE - (view ? view.offsetTop + view.height : innerHeight)
+    if (over <= 0) return
+    const box = dialog.getBoundingClientRect()
+    resting ??= box.top
+    dialog.style.inset = 'auto'
+    dialog.style.margin = '0'
+    dialog.style.left = `${box.left}px`
+    dialog.style.top = `${box.top - over}px`
+  })
 
   // it grows out of the middle of what was tapped, and shrinks back into it when it goes
   const GROW = 220 // ms
