@@ -10,12 +10,14 @@
   import { dayOfYear, pad } from '#lib/dates.ts'
   import { EXERCISE, NUTRIENTS, SLEEP } from '#lib/placeholders.ts'
 
-  // the day's number behind the pet, its line, and the chips under it: on the agenda (care has none of them)
+  // the day's number behind the pet, its line, and the chips under it: on the agenda (care has none of them);
+  // snow falling on the pet, on care
   let {
     chips = true,
     day: dayNumber = true,
-    line = true
-  }: { chips?: boolean; day?: boolean; line?: boolean } = $props()
+    line = true,
+    snow = false
+  }: { chips?: boolean; day?: boolean; line?: boolean; snow?: boolean } = $props()
 
   // day of the year of the selected day, always 3 digits: 001 … 366
   const ordinal = $derived(pad(dayOfYear(day.selected), 3))
@@ -38,7 +40,7 @@
     <!-- behind the pet, at the top centre of the area above the line -->
     {#if dayNumber}
       <p class="ordinal" aria-label="day {Number(ordinal)} of the year">{ordinal}</p>{/if}
-    <div class="pet"><Pet /></div>
+    <div class="pet"><Pet {snow} /></div>
   </div>
   {#if line}<hr />{/if}
   {#if chips}

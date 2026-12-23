@@ -169,7 +169,7 @@
       {/each}
     </div>
     <div class="pet">
-      <PetSide chips={false} day={false} line={false} />
+      <PetSide chips={false} day={false} line={false} snow />
       <!-- the day's arc over the pet: orange at sunrise, yellow at midday, purple at night -->
       <div class="sky">
         <!-- a true circle's arc: its radii undo the stretch (the box is about 240 by 88 px) -->
