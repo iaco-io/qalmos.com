@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // a failure fails fast: no second try, and short waits (the app answers in well under a second)
   retries: 0,
-  timeout: 10_000, // the longest test takes about 4s (the engines, slower 3 at a time, get 20s)
+  timeout: 15_000, // the longest test takes about 4s, but the first ones wait for a cold start (the engines, slower, get 20s)
   expect: { timeout: 6_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {

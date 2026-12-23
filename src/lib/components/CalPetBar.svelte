@@ -6,7 +6,7 @@
 
 <section class="calpetbar">
   <Calendar selected={day.selected} onpick={(date) => (day.selected = date)} onmonth={shiftMonth} />
-  <PetSide />
+  <PetSide snow />
 </section>
 
 <style>

@@ -7,6 +7,8 @@
 
   // snow: flakes of one or two of the scene's pixels (a pixel is 1% of its width), falling at their own pace,
   // drifting a little; spread by a fixed shuffle, so they look random but stay put between visits
+  // by the clock: each flake is where the time says, so the agenda's and care's snow fall as one
+  const shownAt = Date.now() / 1000
   const FLAKES = Array.from({ length: 24 }, (_, i) => ({
     left: (i * 37) % 100,
     size: i % 3 === 0 ? 2 : 1,
@@ -56,7 +58,7 @@
         style:left="{flake.left}%"
         style:width="{flake.size}%"
         style:animation-duration="{flake.time}s"
-        style:animation-delay="{flake.delay}s"
+        style:animation-delay="{flake.delay - (shownAt % flake.time)}s"
         style:--drift="{flake.drift}px"
       ></i>
     {/each}
