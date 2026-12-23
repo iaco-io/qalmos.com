@@ -1,3 +1,4 @@
+import type { ChangeSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 
 // the editorbar's markdown: each wraps or marks what's selected (or the line the cursor is on), and taps
@@ -14,8 +15,8 @@ export function wrap(view: EditorView, open: string, close = open) {
   let { from } = view.state.selection.main
   // a line's own mark (a heading, a quote, a list item, a task) stays outside
   const line = doc.lineAt(from)
-  const lead = from === line.from && from < to ? (line.text.match(LEAD)?.[0].length ?? 0) : 0
-  from += Math.min(lead, to - from)
+  const own = from === line.from && from < to ? (line.text.match(LEAD)?.[0].length ?? 0) : 0
+  from += Math.min(own, to - from)
   const before = doc.sliceString(Math.max(0, from - open.length), from)
   const after = doc.sliceString(to, to + close.length)
   if (before === open && after === close) {
@@ -37,6 +38,13 @@ export function wrap(view: EditorView, open: string, close = open) {
   })
 }
 
+// changes at the start of lines, with the cursor carried past what they put there (so typing goes on after a
+// new "- [ ] ", not before it)
+function lead(view: EditorView, changes: ChangeSpec[]) {
+  const set = view.state.changes(changes)
+  view.dispatch({ changes: set, selection: view.state.selection.map(set, 1) })
+}
+
 // the selected lines (from the cursor's line to the selection's last)
 function lines(view: EditorView) {
   const { from, to } = view.state.selection.main
@@ -47,17 +55,18 @@ function lines(view: EditorView) {
 }
 
 // a mark at the start of each selected line; tapped again, taken off. numbered lists count up: 1. 2. 3.
-export function mark(view: EditorView, lead: '> ' | '- ' | '- [ ] ' | '1. ') {
+export function mark(view: EditorView, start: '> ' | '- ' | '- [ ] ' | '1. ') {
   const all = lines(view)
-  const has = (text: string) => (lead === '1. ' ? /^\d+\. /.test(text) : text.startsWith(lead))
+  const has = (text: string) => (start === '1. ' ? /^\d+\. /.test(text) : text.startsWith(start))
   const off = all.every((line) => has(line.text))
-  view.dispatch({
-    changes: all.map((line, i) => {
+  lead(
+    view,
+    all.map((line, i) => {
       const current = line.text.match(LEAD)?.[0] ?? ''
-      const insert = off ? '' : lead === '1. ' ? `${i + 1}. ` : lead
+      const insert = off ? '' : start === '1. ' ? `${i + 1}. ` : start
       return { from: line.from, to: line.from + current.length, insert }
     })
-  })
+  )
 }
 
 // a heading, a level deeper each tap: # → ## → … → ###### → none
@@ -65,12 +74,13 @@ export function heading(view: EditorView) {
   const all = lines(view)
   const level = all[0].text.match(/^(#{1,6}) /)?.[1].length ?? 0
   const next = level >= 6 ? '' : '#'.repeat(level + 1) + ' '
-  view.dispatch({
-    changes: all.map((line) => {
+  lead(
+    view,
+    all.map((line) => {
       const current = line.text.match(LEAD)?.[0] ?? ''
       return { from: line.from, to: line.from + current.length, insert: next }
     })
-  })
+  )
 }
 
 // a link: the selection becomes its text, the cursor goes where its address is typed; with nothing selected,

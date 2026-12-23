@@ -68,14 +68,25 @@
     if (year) moveTo(entry, new Date(year, month - 1, date))
   }
 
-  // highlight: a tap, a plain highlight; two taps, the hearts to colour it with
+  // highlight: a tap, a plain highlight; two taps, or a long press, the colours to choose from
   // (the red one with its "emoji look" mark, or it shows as a plain outline)
   const HEARTS = Object.keys(COLORS)
     .slice(0, 12)
     .map((heart) => (heart === '❤' ? '❤\uFE0F' : heart))
   let hearts = $state(false)
   let waiting: ReturnType<typeof setTimeout> | undefined
+  let held: ReturnType<typeof setTimeout> | undefined
+  let longPressed = false
+  function press() {
+    longPressed = false
+    held = setTimeout(() => {
+      longPressed = true
+      hearts = true
+    }, 450)
+  }
+  const unpress = () => clearTimeout(held)
   function highlight() {
+    if (longPressed) return void (longPressed = false) // (the long press already opened them)
     if (waiting) {
       clearTimeout(waiting)
       waiting = undefined
@@ -171,7 +182,7 @@
 >
   {#if hearts}
     <!-- the highlight's colours -->
-    <div class="hearts">
+    <div class="hearts" data-scroll>
       {#each HEARTS as heart (heart)}
         <button
           type="button"
@@ -187,7 +198,7 @@
       {/each}
     </div>
   {/if}
-  <div class="tools">
+  <div class="tools" data-scroll>
     {#each STYLES as style (style.label)}
       <button type="button" class="tool" aria-label={style.label} onclick={(event) => tap(event, style.run)}>
         <style.icon size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -198,6 +209,11 @@
       class="tool"
       class:open={hearts}
       aria-label="highlight (twice: its colour)"
+      onpointerdown={press}
+      onpointerup={unpress}
+      onpointerleave={unpress}
+      onpointercancel={unpress}
+      oncontextmenu={(event) => event.preventDefault()}
       onclick={(event) => {
         droplet(event.currentTarget)
         highlight()
@@ -324,6 +340,7 @@
   }
 
   .tools {
+    touch-action: pan-x; /* a finger scrolls it sideways (marked data-scroll, so the app lets it) */
     display: flex;
     gap: 2px;
     padding: var(--space-1);
@@ -355,6 +372,7 @@
 
   /* the hearts, a row over the tools */
   .hearts {
+    touch-action: pan-x; /* a finger scrolls it sideways (marked data-scroll, so the app lets it) */
     display: flex;
     gap: 2px;
     padding: var(--space-1) var(--space-1) 0;
@@ -380,7 +398,7 @@
     width: 1.6rem;
     height: 1.1rem;
     border-radius: 0.3rem;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 25%, transparent);
   }
 
   .heart:active {
