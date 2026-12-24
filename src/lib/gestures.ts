@@ -51,8 +51,12 @@ export function touchDrag(
       'touchstart',
       (event) => {
         const touch = event.touches[0]
+        // (a popup, though inside the element in the page, floats over it: its touches stay its own)
+        const inPopup = event.target instanceof Element && event.target.closest('dialog') !== null
         from =
-          event.touches.length === 1 && start?.(touch, event) !== false ? { x: touch.clientX, y: touch.clientY } : null
+          !inPopup && event.touches.length === 1 && start?.(touch, event) !== false
+            ? { x: touch.clientX, y: touch.clientY }
+            : null
         decided = !axis
       },
       { passive: true }

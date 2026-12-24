@@ -74,6 +74,7 @@
         main,
         'wheel',
         (event) => {
+          if (event.target instanceof Element && event.target.closest('dialog')) return // (a popup's own)
           if (!search.open) {
             if (!atTop() || event.deltaY >= 0) return
             pulled -= event.deltaY // a wheel or trackpad: as it scrolls

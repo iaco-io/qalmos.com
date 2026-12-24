@@ -141,6 +141,10 @@
     background: color-mix(in srgb, var(--bg) 40%, transparent);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
+    /* fading out toward the top, none at its very edge (on the iphone, a blur there stayed on after) */
+    --fade: linear-gradient(transparent, black 25%);
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
     animation: fade-in 0.22s ease-out;
   }
 
