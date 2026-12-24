@@ -25,7 +25,7 @@
     TextQuote
   } from '@lucide/svelte'
   import { dayOf, timeOf, type Entry } from '#lib/data.svelte.ts'
-  import { dayOfYear, hhmm, locale, pad } from '#lib/dates.ts'
+  import { dayOfYear, hhmm, monthDay, pad } from '#lib/dates.ts'
   import { REMINDER } from '#lib/placeholders.ts'
   import { droplet } from '#lib/droplet.ts'
   import { COLORS } from '#lib/highlight.ts'
@@ -46,13 +46,12 @@
   } = $props()
 
   // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
-  const MONTH = new Intl.DateTimeFormat(locale, { month: 'short' })
   const when = $derived.by(() => {
     const on = dayOf(entry)
     if (!on) return { day: '?', ordinal: '', time: '', share: '' } // no day yet
     const fraction = timeOf(entry)
     return {
-      day: `${MONTH.format(on).replace('.', '').toLowerCase()}-${pad(on.getDate())}`,
+      day: monthDay(on),
       ordinal: `${on.getFullYear()}-${pad(dayOfYear(on), 3)}`, // 001 … 366
       time: fraction === null ? '' : hhmm(Math.round(fraction * 1440)), // all day: one line
       share: fraction === null ? '' : (fraction * 100).toFixed(1)

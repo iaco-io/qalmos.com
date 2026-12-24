@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { addDays, hhmm, sameDay } from '#lib/dates.ts'
+  import { addDays, hhmm, monthDay, sameDay } from '#lib/dates.ts'
   import { dayOf, type Entry } from '#lib/data.svelte.ts'
   import { day } from '#lib/ui.svelte.ts'
 
@@ -59,12 +59,10 @@
     return hhmm(Math.round(fraction * 1440))
   }
 
-  // its day, short ("10 dec"; with the year when it's another one)
+  // its day, short ("dec-10"; "2025-dec-10" in another year)
   function date() {
     const on = dayOf(entry)
-    if (!on) return ''
-    const year = on.getFullYear() === day.today.getFullYear() ? undefined : 'numeric'
-    return on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year }).toLowerCase()
+    return on ? monthDay(on, on.getFullYear() !== day.today.getFullYear()) : ''
   }
 
   const QUIET = 150 // ms without trackpad movement that end a two-finger swipe
@@ -457,8 +455,11 @@
   }
 
   /* in the overdue entries: the day they were on, above their time */
+  /* its day over its time: tight, so a one-line entry's row stays as tall as any other */
   .when {
     display: inline-grid;
     justify-items: center;
+    align-self: center; /* (the line aligns by baseline: that pushed it down) */
+    line-height: 1;
   }
 </style>

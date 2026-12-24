@@ -45,3 +45,8 @@ export const weekdayShort = (day: number) =>
 export const pad = (value: number, digits = 2) => String(value).padStart(digits, '0')
 export const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
 export const isoDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+
+// a day, short: "dec-21"; with its year in front ("2026-dec-21") when asked
+const month = new Intl.DateTimeFormat(locale, { month: 'short' })
+export const monthDay = (date: Date, year = false) =>
+  `${year ? `${date.getFullYear()}-` : ''}${month.format(date).replace('.', '').toLowerCase()}-${pad(date.getDate())}`
