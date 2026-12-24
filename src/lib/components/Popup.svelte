@@ -1,12 +1,12 @@
 <script module lang="ts">
   // what the last tap or click landed on (its button, if inside one): a popup grows out of its middle
-  let touched: DOMRect | null = null
+  let touched: Element | null = null
   if (typeof document !== 'undefined')
     document.addEventListener(
       'pointerdown',
       (event) => {
         const target = event.target instanceof Element ? event.target : null
-        touched = (target?.closest('button, a, [role="button"]') ?? target)?.getBoundingClientRect() ?? null
+        touched = target?.closest('button, a, [role="button"]') ?? target
       },
       { capture: true, passive: true }
     )
@@ -31,20 +31,25 @@
   // and always inside the screen (above the keyboard too). without a tap, it's in the middle
   const EDGE = 8 // px, kept from the screen's edges
   const GAP = 12 // px, between what was tapped and the popup
-  let opener: DOMRect | null = null // what was tapped to open it (later taps land inside it)
+  let opener: Element | null = null // what was tapped to open it (later taps land inside it)
+  // (measured each time: it may have moved since, as a button over the keyboard does when it goes)
+  const openerBox = () => (opener?.isConnected ? opener.getBoundingClientRect() : null)
   function place() {
     dialog.style.cssText = ''
-    if (!opener) return
+    const from = openerBox()
+    if (!from) return
     const { width, height } = dialog.getBoundingClientRect()
-    const screen = { width: innerWidth, height: visualViewport?.height ?? innerHeight }
-    // (too tall for what's left of the screen: its top stays in sight)
-    const fit = (at: number, size: number, room: number) => Math.max(Math.min(at, room - size - EDGE), EDGE)
-    const above = opener.top - GAP - height
-    const top = above >= EDGE ? above : opener.bottom + GAP
+    // what's in sight: the screen less the keyboard (and wherever the browser has scrolled that to)
+    const view = { top: visualViewport?.offsetTop ?? 0, height: visualViewport?.height ?? innerHeight }
+    // (too tall for what's in sight: its top stays in sight)
+    const fit = (at: number, size: number, start: number, room: number) =>
+      Math.max(Math.min(at, start + room - size - EDGE), start + EDGE)
+    const above = from.top - GAP - height
+    const top = above >= view.top + EDGE ? above : from.bottom + GAP
     dialog.style.inset = 'auto'
     dialog.style.margin = '0'
-    dialog.style.left = `${fit(opener.left + opener.width / 2 - width / 2, width, screen.width)}px`
-    dialog.style.top = `${fit(top, height, screen.height)}px`
+    dialog.style.left = `${fit(from.left + from.width / 2 - width / 2, width, 0, innerWidth)}px`
+    dialog.style.top = `${fit(top, height, view.top, view.height)}px`
   }
 
   // the keyboard, coming or going, changes the room: for a field inside it, it lifts just enough to keep
@@ -71,7 +76,7 @@
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function grow(reverse = false) {
     const box = dialog.getBoundingClientRect()
-    const from = opener ?? box
+    const from = openerBox() ?? box
     const at = { x: from.left + from.width / 2, y: from.top + from.height / 2 }
     dialog.style.transformOrigin = `${at.x - box.left}px ${at.y - box.top}px`
     return dialog.animate(
