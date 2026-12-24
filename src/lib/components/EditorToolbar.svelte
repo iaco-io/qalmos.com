@@ -19,6 +19,7 @@
     ListTodo,
     SeparatorHorizontal,
     SquareCode,
+    Code,
     Strikethrough,
     Underline,
     TextQuote
@@ -92,14 +93,15 @@
   const STYLES: { label: string; icon: Component; run: (view: EditorView) => void }[] = [
     { label: 'bold', icon: Bold, run: (view) => wrap(view, '**') },
     { label: 'italic', icon: Italic, run: (view) => wrap(view, '_') },
-    { label: 'underline', icon: Underline, run: (view) => wrap(view, '++') },
-    { label: 'strikethrough', icon: Strikethrough, run: (view) => wrap(view, '~~') }
+    { label: 'strikethrough', icon: Strikethrough, run: (view) => wrap(view, '~~') },
+    { label: 'underline', icon: Underline, run: (view) => wrap(view, '++') }
   ]
   const BLOCKS: { label: string; icon: Component; run: (view: EditorView) => void }[] = [
+    { label: 'code', icon: Code, run: (view) => wrap(view, '`') },
     { label: 'line', icon: SeparatorHorizontal, run: rule },
     { label: 'tasks', icon: ListTodo, run: (view) => mark(view, '- [ ] ') },
     { label: 'link', icon: Link, run: link },
-    { label: 'code', icon: SquareCode, run: code },
+    { label: 'code block', icon: SquareCode, run: code },
     { label: 'quote', icon: TextQuote, run: (view) => mark(view, '> ') },
     { label: 'heading', icon: Heading, run: heading },
     { label: 'list', icon: List, run: (view) => mark(view, '- ') },

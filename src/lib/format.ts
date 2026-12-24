@@ -83,13 +83,12 @@ export function heading(view: EditorView) {
   )
 }
 
-// a link: the selection becomes its text, the cursor goes where its address is typed; with nothing selected,
-// the cursor goes in its text
+// a link: the selection (or the word "link") becomes its text; the cursor goes where its address is typed
 export function link(view: EditorView) {
   const { from, to } = view.state.selection.main
-  const text = view.state.doc.sliceString(from, to)
+  const text = view.state.doc.sliceString(from, to) || 'link' // (nothing selected: the word "link")
   const insert = `[${text}]()`
-  const cursor = from + (text ? insert.length - 1 : 1)
+  const cursor = from + insert.length - 1 // in the (), for the address
   view.dispatch({ changes: { from, to, insert }, selection: { anchor: cursor } })
 }
 

@@ -71,7 +71,7 @@
         extensions: [
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          markdown({ base: markdownLanguage, extensions: [Highlight, Underline] }), // with checklists, strikethrough, tables, ==highlights==, ++underlines++
+          markdown({ base: markdownLanguage, extensions: [Highlight, Underline, { remove: ['SetextHeading'] }] }), // with checklists, strikethrough, tables, ==highlights==, ++underlines++; headings only with #
           syntaxHighlighting(look),
           livePreview,
           EditorView.lineWrapping,

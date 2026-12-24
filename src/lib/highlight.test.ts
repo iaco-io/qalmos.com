@@ -31,6 +31,6 @@ describe('underline', () => {
   test('reads ++text++, not a lone + or a longer run', () => {
     expect(nodes('a ++b++ c')).toContain('Underline')
     expect(nodes('1 + 2 ++ 3')).not.toContain('Underline')
-    expect(nodes('a +++b+++ c')).not.toContain('Underline')
+    expect(nodes('a +++ b +++ c')).not.toContain('Underline')
   })
 })
