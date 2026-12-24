@@ -95,7 +95,9 @@
   $effect(() => {
     if (open) {
       shown = true
-      opener = touched
+      // opened while typing: the field lets go, so the keyboard goes; meanwhile, it's in the middle
+      opener = untrack(() => keyboard.height) ? null : touched
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       dialog.showModal()
       place()
       // the popup itself takes the focus, not its first button (which would show a focus ring)
