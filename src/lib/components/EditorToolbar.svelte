@@ -223,6 +223,11 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--space-2);
+    pointer-events: none; /* as wide as its widest button: around the others, a tap goes to the notes */
+  }
+
+  .corner > :global(*) {
+    pointer-events: auto;
   }
 
   /* done: round, in the accent */
