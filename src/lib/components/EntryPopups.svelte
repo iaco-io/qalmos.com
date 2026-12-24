@@ -142,7 +142,7 @@
     <div class="pick-day">
       <Calendar selected={chosen} tap onpick={(date) => (chosen = date)} />
     </div>
-    <TimePicker bind:minutes={clock} />
+    <div class="pick-time"><TimePicker bind:minutes={clock} /></div>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
       {#if asking.entry?.start !== null}
@@ -299,6 +299,10 @@
     color: var(--text-muted);
     font-size: 0.85rem;
     text-align: center;
+  }
+
+  .pick-time {
+    margin-bottom: var(--space-3); /* room before the answers */
   }
 
   .pick-day {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { parser } from '@lezer/markdown'
-import { BLACK, colorAt, Highlight } from './highlight.ts'
+import { BLACK, colorAt, Highlight, Underline } from './highlight.ts'
 
-const markdown = parser.configure([Highlight])
+const markdown = parser.configure([Highlight, Underline])
 // the names of the nodes a text parses into
 function nodes(text: string) {
   const names: string[] = []
@@ -24,5 +24,13 @@ describe('highlights', () => {
     expect(colorAt('💚text')).toEqual({ color: '#30a46c', length: 2 })
     expect(colorAt('⚫️text')).toEqual({ color: BLACK, length: 2 }) // with its emoji-look mark
     expect(colorAt('text')).toBeNull()
+  })
+})
+
+describe('underline', () => {
+  test('reads ++text++, not a lone + or a longer run', () => {
+    expect(nodes('a ++b++ c')).toContain('Underline')
+    expect(nodes('1 + 2 ++ 3')).not.toContain('Underline')
+    expect(nodes('a +++b+++ c')).not.toContain('Underline')
   })
 })

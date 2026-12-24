@@ -8,7 +8,7 @@
   import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
   import { tags } from '@lezer/highlight'
   import { livePreview } from '#lib/livePreview.ts'
-  import { Highlight } from '#lib/highlight.ts'
+  import { Highlight, Underline, underlined } from '#lib/highlight.ts'
 
   // an entry's notes, as markdown styled while typing (headings bigger, bold bold), its marks shown only on
   // the line being edited (and faint there); the text stays plain markdown
@@ -36,6 +36,7 @@
     { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontSize: '1.1em', fontWeight: '600' },
     { tag: tags.strong, fontWeight: '650' },
     { tag: tags.emphasis, fontStyle: 'italic' },
+    { tag: underlined, textDecoration: 'underline', textUnderlineOffset: '0.15em' },
     { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--text-muted)' },
     { tag: [tags.link, tags.url], color: 'color-mix(in srgb, var(--accent) 40%, var(--text))' }, // links: the text's colour, a little green
     { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', fontSize: '0.9em' },
@@ -70,7 +71,7 @@
         extensions: [
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          markdown({ base: markdownLanguage, extensions: [Highlight] }), // with checklists, strikethrough, tables, ==highlights==
+          markdown({ base: markdownLanguage, extensions: [Highlight, Underline] }), // with checklists, strikethrough, tables, ==highlights==, ++underlines++
           syntaxHighlighting(look),
           livePreview,
           EditorView.lineWrapping,

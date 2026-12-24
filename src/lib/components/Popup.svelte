@@ -13,7 +13,7 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { untrack, type Snippet } from 'svelte'
   import { keyboard } from '#lib/ui.svelte.ts'
 
   // a small question over everything: shown while `open`; a tap outside (or escape) is onclose.
@@ -31,40 +31,39 @@
   // and always inside the screen (above the keyboard too). without a tap, it's in the middle
   const EDGE = 8 // px, kept from the screen's edges
   const GAP = 12 // px, between what was tapped and the popup
+  let opener: DOMRect | null = null // what was tapped to open it (later taps land inside it)
   function place() {
     dialog.style.cssText = ''
-    if (!touched) return
+    if (!opener) return
     const { width, height } = dialog.getBoundingClientRect()
     const screen = { width: innerWidth, height: visualViewport?.height ?? innerHeight }
-    const fit = (at: number, size: number, room: number) => Math.min(Math.max(at, EDGE), room - size - EDGE)
-    const above = touched.top - GAP - height
-    const top = above >= EDGE ? above : touched.bottom + GAP
+    // (too tall for what's left of the screen: its top stays in sight)
+    const fit = (at: number, size: number, room: number) => Math.max(Math.min(at, room - size - EDGE), EDGE)
+    const above = opener.top - GAP - height
+    const top = above >= EDGE ? above : opener.bottom + GAP
     dialog.style.inset = 'auto'
     dialog.style.margin = '0'
-    dialog.style.left = `${fit(touched.left + touched.width / 2 - width / 2, width, screen.width)}px`
+    dialog.style.left = `${fit(opener.left + opener.width / 2 - width / 2, width, screen.width)}px`
     dialog.style.top = `${fit(top, height, screen.height)}px`
   }
 
-  // the keyboard, coming up for a field inside it, lifts it just enough to keep that field in sight
-  // (and, going down, lets it back down)
-  let resting: number | null = null // its top before it was lifted
+  // the keyboard, coming or going, changes the room: for a field inside it, it lifts just enough to keep
+  // that field in sight; otherwise it's placed again (by what opened it, inside what's left of the screen)
   $effect(() => {
-    if (!keyboard.height) {
-      if (resting !== null) dialog.style.top = `${resting}px`
-      resting = null
-      return
-    }
-    const field = document.activeElement
-    if (!dialog.open || !field || !dialog.contains(field) || field === dialog) return
-    const view = visualViewport
-    const over = field.getBoundingClientRect().bottom + EDGE - (view ? view.offsetTop + view.height : innerHeight)
-    if (over <= 0) return
-    const box = dialog.getBoundingClientRect()
-    resting ??= box.top
-    dialog.style.inset = 'auto'
-    dialog.style.margin = '0'
-    dialog.style.left = `${box.left}px`
-    dialog.style.top = `${box.top - over}px`
+    void keyboard.height
+    untrack(() => {
+      if (!dialog.open) return
+      const field = document.activeElement
+      if (!keyboard.height || !field || field === dialog || !dialog.contains(field)) return place()
+      const view = visualViewport
+      const over = field.getBoundingClientRect().bottom + EDGE - (view ? view.offsetTop + view.height : innerHeight)
+      if (over <= 0) return
+      const box = dialog.getBoundingClientRect()
+      dialog.style.inset = 'auto'
+      dialog.style.margin = '0'
+      dialog.style.left = `${box.left}px`
+      dialog.style.top = `${box.top - over}px`
+    })
   })
 
   // it grows out of the middle of what was tapped, and shrinks back into it when it goes
@@ -72,7 +71,7 @@
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function grow(reverse = false) {
     const box = dialog.getBoundingClientRect()
-    const from = touched ?? box
+    const from = opener ?? box
     const at = { x: from.left + from.width / 2, y: from.top + from.height / 2 }
     dialog.style.transformOrigin = `${at.x - box.left}px ${at.y - box.top}px`
     return dialog.animate(
@@ -91,6 +90,7 @@
   $effect(() => {
     if (open) {
       shown = true
+      opener = touched
       dialog.showModal()
       place()
       // the popup itself takes the focus, not its first button (which would show a focus ring)

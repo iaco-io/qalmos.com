@@ -148,6 +148,7 @@ function decorate(view: EditorView): DecorationSet {
           case 'EmphasisMark':
           case 'StrikethroughMark':
           case 'HighlightMark':
+          case 'UnderlineMark':
             marks.push(hidden.range(node.from, node.to))
             break
           case 'CodeMark': // inline code's backticks (a code block's fences stay)

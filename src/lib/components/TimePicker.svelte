@@ -9,6 +9,9 @@
   const ROW = 26 // px: one value (as --row)
   const hour = $derived(Math.floor(minutes / 60))
   const minute = $derived(minutes % 60)
+  // the minutes' wheel goes 5 by 5 (a minute typed in between shows over it, as it is)
+  const STEP = 5
+  const notch = $derived(Math.min(Math.round(minute / STEP), 60 / STEP - 1))
 
   // a wheel of values, scrolled to the one set; a scroll that settles sets the one in the middle
   const wheel = (value: () => number, set: (value: number) => void) => (list: HTMLElement) => {
@@ -80,13 +83,14 @@
       class="wheel"
       data-scroll
       {@attach wheel(
-        () => minute,
-        (value) => (minutes = hour * 60 + value)
+        () => notch,
+        (value) => value !== notch && (minutes = hour * 60 + value * STEP)
       )}
     >
-      {#each { length: 60 }, value (value)}<span>{pad(value)}</span>{/each}
+      {#each { length: 60 / STEP }, value (value)}<span>{pad(value * STEP)}</span>{/each}
     </div>
-    {#if typed !== null}<span class="typing">{shown(typed)}</span>{/if}
+    {#if typed !== null}<span class="typing">{shown(typed)}</span>
+    {:else if minute % STEP}<span class="typing between">{pad(hour)}:{pad(minute)}</span>{/if}
     <input
       class="keys"
       inputmode="numeric"
@@ -136,7 +140,7 @@
   /* the middle row: the time picked */
   .hhmm::before {
     position: absolute;
-    inset: calc(var(--row) / 2) -0.4rem auto;
+    inset: calc(var(--row) * 0.75) -0.4rem auto;
     height: var(--row);
     border-radius: 0.6rem;
     background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -148,14 +152,14 @@
   }
 
   .wheel {
-    height: calc(2 * var(--row)); /* the one picked, and half of each beside it */
-    padding-block: calc(var(--row) / 2);
+    height: calc(2.5 * var(--row)); /* the one picked, and three quarters of each beside it */
+    padding-block: calc(var(--row) * 0.75);
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
     touch-action: pan-y;
-    --fade: linear-gradient(transparent, rgb(0 0 0 / 0.3) 20%, black 25%, black 75%, rgb(0 0 0 / 0.3) 80%, transparent);
+    --fade: linear-gradient(transparent, rgb(0 0 0 / 0.3) 25%, black 30%, black 70%, rgb(0 0 0 / 0.3) 75%, transparent);
     -webkit-mask-image: var(--fade);
     mask-image: var(--fade);
   }
@@ -179,13 +183,19 @@
   /* what's typed so far, over the middle row */
   .typing {
     position: absolute;
-    inset: calc(var(--row) / 2) -0.4rem auto;
+    inset: calc(var(--row) * 0.75) -0.4rem auto;
     height: var(--row);
     border-radius: 0.6rem;
     background: var(--surface);
     box-shadow: inset 0 0 0 1.5px var(--accent);
     line-height: var(--row);
     text-align: center;
+  }
+
+  /* a minute typed between the wheel's: as it is, on the middle row */
+  .typing.between {
+    background: var(--surface);
+    box-shadow: none;
   }
 
   /* the number keys' way in: there, but unseen */
