@@ -51,32 +51,40 @@
     [104, 6]
   )
   const MOON = pixels(['  ####  ', ' ###    ', '###     ', '###     ', '###     ', ' ###    ', '  ####  '], [108, 8])
-  const CLOUD = [
-    '     ###        ',
-    '   #######  ##  ',
-    '  ######### ####',
-    ' ###############',
-    '################',
-    'oooooooooooooooo',
-    '  oooooooooooo  '
+  // a cloud: round puffs on a flat base, its underside a shade darker; a big one and a small one
+  const BIG = [
+    '         ####         ',
+    '   ###  ######        ',
+    '  ##############  ##  ',
+    ' #################### ',
+    '######################',
+    '######################',
+    ' oooooooooooooooooooo ',
+    '   oooooooooooooooo   '
   ]
-  // two clouds, drifting slowly; under each, a drizzle: drops falling, at their own pace, down the whole page
+  const SMALL = [
+    '     ####     ',
+    '  ## ######   ',
+    ' ############ ',
+    '##############',
+    ' oooooooooooo ',
+    '   oooooooo   '
+  ]
+  // two clouds, drifting slowly
   const CLOUDS = [
-    { at: [14, 20] as [number, number], drift: 26 },
-    { at: [64, 32] as [number, number], drift: 34 }
-  ].map(({ at, drift }, index) => {
-    const rain = random(index + 21)
-    return {
-      drift,
-      pixels: pixels(CLOUD, at),
-      drops: Array.from({ length: 10 }, () => ({
-        x: at[0] + 2 + Math.floor(rain() * 12),
-        y: at[1] + 7,
-        delay: rain() * 4,
-        time: 3.2 + rain() * 1.6
-      }))
-    }
-  })
+    { shape: BIG, at: [10, 18] as [number, number], drift: 26 },
+    { shape: SMALL, at: [70, 30] as [number, number], drift: 34 }
+  ].map(({ shape, at, drift }) => ({ drift, pixels: pixels(shape, at) }))
+
+  // the drizzle, over the whole page: drops starting anywhere across (some past the right edge, as they fall
+  // leftwards) in the upper sky, each at its own pace
+  const sprinkle = random(21)
+  const DROPS = Array.from({ length: 34 }, () => ({
+    x: sprinkle() * 115, // % across
+    y: sprinkle() * 30, // % down
+    delay: sprinkle() * 4,
+    time: 3.2 + sprinkle() * 1.6
+  }))
 
   // the flowers: where (on the front hill, clear of the pet) and their petals' color
   const PETALS = ['#f0a0c8', '#ecece0', '#a88cf7', '#f0a35c', '#8adbe9']
@@ -242,15 +250,8 @@
 
   <!-- the drizzle, falling over everything (the entries too), touching nothing -->
   <div class="rain" aria-hidden="true">
-    {#each CLOUDS as cloud, index (index)}
-      {#each cloud.drops as drop, at (at)}
-        <i
-          style:left="calc({drop.x} * var(--pixel))"
-          style:top="calc({drop.y} * var(--pixel))"
-          style:--delay="{drop.delay}s"
-          style:--time="{drop.time}s"
-        ></i>
-      {/each}
+    {#each DROPS as drop, index (index)}
+      <i style:left="{drop.x}%" style:top="{drop.y}%" style:--delay="{drop.delay}s" style:--time="{drop.time}s"></i>
     {/each}
   </div>
 
@@ -328,17 +329,11 @@
     position: relative;
   }
 
-  /* the menu bar sits on the front hill, of its color */
+  /* the menu bar: see-through here, its icons over the hills */
   :global(body:has(.focus) nav::before) {
-    background: var(--front-hill, #123a31);
+    background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  :global(body:has(.focus)) {
-    --front-hill: light-dark(#8cc4ad, #123a31);
   }
 
   .sky {
@@ -400,7 +395,7 @@
     }
   }
 
-  /* the drizzle: a drop falls from under its cloud down the page, fading on the way to the hills */
+  /* the drizzle: a drop falls down the page, a little leftwards (leaning so), fading on the way to the hills */
   .rain {
     position: absolute;
     inset: 0;
@@ -414,6 +409,7 @@
     height: calc(2.5 * var(--pixel));
     background: light-dark(#7fb2e5, #6f97b5);
     opacity: 0;
+    rotate: 10deg;
     animation: fall var(--time) linear var(--delay) infinite;
   }
 
@@ -426,7 +422,7 @@
       opacity: 0.5;
     }
     100% {
-      translate: 0 75cqh;
+      translate: calc(-0.176 * 70cqh) 70cqh; /* 10° from straight down */
       opacity: 0;
     }
   }
