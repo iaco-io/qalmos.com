@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { addDays, hhmm, monthDay, sameDay } from '#lib/dates.ts'
+  import { pair } from '#lib/colors.ts'
   import { dayOf, notebooks, type Entry } from '#lib/data.svelte.ts'
   import { day } from '#lib/ui.svelte.ts'
 
@@ -62,7 +63,9 @@
 
   // a note (an entry in a notebook) with a day: it shows in the agenda, marked as one
   const books = notebooks()
-  const note = $derived(entry.start !== null && books.rows.some((book) => book.id === entry.folder))
+  const book = $derived(entry.start === null ? undefined : books.rows.find((book) => book.id === entry.folder))
+  const note = $derived(book !== undefined)
+  const inks = $derived(pair(book?.color ?? null)) // its notebook's color: a line and a fill
 
   // its day, short ("dec-10"; "2025-dec-10" in another year)
   function date() {
@@ -212,7 +215,13 @@
         {#if entry.status === 'done'}<Check size={16} />{:else}<X size={16} />{/if}
       </button>
     {/if}
-    {#if note}<Notebook class="note" size={14} strokeWidth={1.75} aria-label="note" />{/if}
+    {#if note}<Notebook
+        class="note"
+        size={14}
+        strokeWidth={1.75}
+        style={inks ? `--line: ${inks.line}; --fill: ${inks.fill}` : undefined}
+        aria-label="note"
+      />{/if}
     {#if withDay}
       <span class="time when">
         <span>{date()}</span>{#if time()}<span>{time()}</span>{/if}
@@ -459,6 +468,9 @@
     flex-shrink: 0;
     align-self: center;
     color: var(--text-muted);
+    stroke: var(--line, currentColor); /* its notebook's color, as a line and a softer fill (none: plain) */
+    fill: var(--fill, none);
+    fill-opacity: 0.6;
   }
 
   .title {
