@@ -140,7 +140,7 @@
     </div>
   {:else if asking?.what === 'date'}
     <div class="pick-day">
-      <Calendar selected={chosen} tap onpick={(date) => (chosen = date)} />
+      <Calendar selected={chosen} tap edges onpick={(date) => (chosen = date)} />
     </div>
     <div class="pick-time"><TimePicker bind:minutes={clock} /></div>
     <div class="answers">

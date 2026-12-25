@@ -46,6 +46,7 @@ export class Carousel {
           // still sliding from the last swipe: it's done at once (the panel already changed),
           // so swipe after swipe goes month after month
           if (this.sliding) flushSync(() => ((this.sliding = false), (this.moving = false), (this.offset = 0)))
+          clearTimeout(stuck)
           began = performance.now()
           return true
         },
@@ -60,6 +61,12 @@ export class Carousel {
       { axis: 'x', slop: SLOP, steep: STEEP }
     )
 
+    // one panel's width (the element's, less any room it keeps at its sides)
+    const width = () => {
+      const style = getComputedStyle(element)
+      return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    }
+
     // lets go of the panels: on to the neighbour past the distance (or after a flick), otherwise back
     let began = 0 // when the finger came down
     const release = (flick = false) => {
@@ -71,7 +78,7 @@ export class Carousel {
         const direction = this.offset < 0 ? 1 : -1
         flushSync(() => {
           this.#onChange(direction)
-          this.offset += direction * element.clientWidth
+          this.offset += direction * width()
         })
       }
       // put the track exactly where the finger left it before animating, so the slide
@@ -80,7 +87,11 @@ export class Carousel {
       element.offsetWidth
       this.sliding = true
       this.offset = 0
+      // (should its slide never end, as when there was nothing left to slide, it ends anyway)
+      clearTimeout(stuck)
+      stuck = setTimeout(() => ((this.sliding = false), (this.moving = false)), 500)
     }
+    let stuck: ReturnType<typeof setTimeout> | undefined
 
     // trackpad (two fingers sideways) or shift + wheel: the panels follow, and once past
     // the distance they slide on; further events of the same gesture (its inertia) wait
@@ -117,7 +128,12 @@ export class Carousel {
       }
     }
 
-    return listen(touches, on(document, 'wheel', wheel, { passive: false }), () => clearTimeout(quiet))
+    return listen(
+      touches,
+      on(document, 'wheel', wheel, { passive: false }),
+      () => clearTimeout(quiet),
+      () => clearTimeout(stuck)
+    )
   }
 
   // forget the current touch, so another gesture can take over

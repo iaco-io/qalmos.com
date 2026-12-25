@@ -11,17 +11,20 @@
 
   // a month calendar: shows the month of `selected` (circled), and gives back the day picked
   // (a click with a mouse, a long press with the loupe, or a tap when `tap` is on);
-  // sliding sideways goes to the neighbouring months, through `onmonth` when given
+  // sliding sideways goes to the neighbouring months, through `onmonth` when given; with `edges`, it has
+  // room at its sides where the neighbours always fade in, never over the month itself
   let {
     selected,
     onpick,
     onmonth,
-    tap = false
+    tap = false,
+    edges = false
   }: {
     selected: Date
     onpick: (date: Date) => void
     onmonth?: (delta: number) => void
     tap?: boolean
+    edges?: boolean
   } = $props()
 
   // the month shown: follows `selected`, and can be slid away from it
@@ -180,7 +183,14 @@
   {/each}
 {/snippet}
 
-<div class="calendar" class:tap class:moving={carousel.moving} {@attach carousel.attach} {@attach longPress}>
+<div
+  class="calendar"
+  class:tap
+  class:edges
+  class:moving={carousel.moving}
+  {@attach carousel.attach}
+  {@attach longPress}
+>
   {#if loupe}
     {@const { x, y, grid, far } = loupe}
     <div
@@ -245,8 +255,18 @@
     touch-action: pan-y;
   }
 
-  /* while sliding, the months fade in and out at the sides */
-  .calendar.moving {
+  /* with edges: room at the sides, where the neighbouring months always fade in */
+  .calendar.edges {
+    --edge: calc(14px * var(--scale, 1));
+    width: calc(150px * var(--scale, 1) + 2 * var(--edge));
+    padding-inline: var(--edge);
+    --fade: linear-gradient(to right, transparent, black var(--edge), black calc(100% - var(--edge)), transparent);
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+
+  /* without: while sliding, the months fade in and out at its sides */
+  .calendar.moving:not(.edges) {
     -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
   }
