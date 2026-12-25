@@ -1,15 +1,20 @@
 <script lang="ts">
+  import { Globe } from '@lucide/svelte'
   import Popup from './Popup.svelte'
   import { pick, picking, type Browser } from '#lib/links.svelte.ts'
   import brave from '#lib/browsers/brave.webp'
+  import orion from '#lib/browsers/orion.webp'
   import firefox from '#lib/browsers/firefox.webp'
   import safari from '#lib/browsers/safari.webp'
 
-  // the first link tapped asks which browser links open in, from then on: firefox in the middle
-  const BROWSERS: { name: Browser; logo: string }[] = [
+  // the first link tapped asks which browser links open in, from then on: firefox in the middle; at the
+  // ends, orion, and the phone's own way (default)
+  const BROWSERS: { name: Browser; logo?: string }[] = [
+    { name: 'orion', logo: orion },
     { name: 'brave', logo: brave },
     { name: 'firefox', logo: firefox },
-    { name: 'safari', logo: safari }
+    { name: 'safari', logo: safari },
+    { name: 'default' }
   ]
 </script>
 
@@ -18,7 +23,12 @@
   <div class="browsers">
     {#each BROWSERS as browser (browser.name)}
       <button type="button" class:main={browser.name === 'firefox'} onclick={() => pick(browser.name)}>
-        <img src={browser.logo} alt="" />
+        {#if browser.logo}<img src={browser.logo} alt="" />{:else}<Globe
+            class="logo"
+            size={32}
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />{/if}
         {browser.name}
       </button>
     {/each}
@@ -26,43 +36,44 @@
 </Popup>
 
 <style>
-  /* firefox in the middle and bigger, the other two beside it */
+  /* firefox in the middle and bigger, two each side: snug, to fit a small phone */
   .browsers {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   button {
     display: grid;
     justify-items: center;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0.4rem;
     border: none;
     border-radius: 1rem;
     background: color-mix(in srgb, var(--text-muted) 10%, transparent);
     color: var(--text);
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     cursor: pointer;
   }
 
-  img {
-    width: 2rem;
-    height: 2rem;
+  img,
+  button :global(.logo) {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   .main img {
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
   .main {
-    padding: var(--space-3) 1.25rem;
+    padding: var(--space-3) 0.6rem;
     background: color-mix(in srgb, var(--accent) 18%, var(--surface));
     color: var(--accent);
-    font-size: 1.05rem;
+    font-size: 0.95rem;
   }
 
   button:active {
