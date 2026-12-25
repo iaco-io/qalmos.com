@@ -29,7 +29,14 @@
 
   // it sits by what was tapped to open it: just above it (or below, without room), centered on it,
   // and always inside the screen (above the keyboard too). without a tap, it's in the middle
-  const EDGE = 8 // px, kept from the screen's edges
+  // kept from the screen's edges: 16px, past the notch and the home bar too (as the css below gives them:
+  // its scroll-margin, unused otherwise, holds them; above the keyboard, there's no home bar)
+  const EDGE = 16 // px
+  function edges() {
+    const style = getComputedStyle(dialog)
+    const bottom = keyboard.height ? EDGE : parseFloat(style.scrollMarginBottom) || EDGE
+    return { top: parseFloat(style.scrollMarginTop) || EDGE, bottom, side: parseFloat(style.scrollMarginLeft) || EDGE }
+  }
   const GAP = 12 // px, between what was tapped and the popup
   let opener: Element | null = null // what was tapped to open it (later taps land inside it)
   // (measured each time: it may have moved since, as a button over the keyboard does when it goes)
@@ -41,15 +48,16 @@
     const { width, height } = dialog.getBoundingClientRect()
     // what's in sight: the screen less the keyboard (and wherever the browser has scrolled that to)
     const view = { top: visualViewport?.offsetTop ?? 0, height: visualViewport?.height ?? innerHeight }
+    const edge = edges()
     // (too tall for what's in sight: its top stays in sight)
-    const fit = (at: number, size: number, start: number, room: number) =>
-      Math.max(Math.min(at, start + room - size - EDGE), start + EDGE)
+    const fit = (at: number, size: number, start: number, end: number) => Math.max(Math.min(at, end - size), start)
     const above = from.top - GAP - height
-    const top = above >= view.top + EDGE ? above : from.bottom + GAP
+    const top = above >= view.top + edge.top ? above : from.bottom + GAP
     dialog.style.inset = 'auto'
     dialog.style.margin = '0'
-    dialog.style.left = `${fit(from.left + from.width / 2 - width / 2, width, 0, innerWidth)}px`
-    dialog.style.top = `${fit(top, height, view.top, view.height)}px`
+    const left = from.left + from.width / 2 - width / 2
+    dialog.style.left = `${fit(left, width, edge.side, innerWidth - edge.side)}px`
+    dialog.style.top = `${fit(top, height, view.top + edge.top, view.top + view.height - edge.bottom)}px`
   }
 
   // the keyboard, coming or going, changes the room: for a field inside it, it lifts just enough to keep
@@ -129,6 +137,10 @@
   /* the question box, over a blurred page */
   dialog {
     overflow: visible; /* the calendar's loupe may float past the edge */
+    /* how far it keeps from the screen's edges (read by its placing, above) */
+    scroll-margin: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+    /* in the middle too */
+    max-width: calc(100vw - 32px);
     padding: var(--space-3) var(--space-3) var(--space-3);
     border: 1px solid var(--border);
     border-radius: 1.25rem;
