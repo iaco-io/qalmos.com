@@ -18,8 +18,10 @@ export const startOn = (on: Date, start: number | null) => ordinal(on) * DAY + (
 export const reminderDays = (remind: number) => Math.floor(remind / 10_000)
 export const reminderTime = (remind: number) => remind % 10_000
 
-// the reminders to pick from: on time, 5 min, 15 min, 30 min, 1 h, 2 h, 1 day (001-0000)
-export const REMINDERS = [0, 35, 104, 208, 417, 833, 1_0000]
+// the reminders to pick from, in steps of 15 minutes (each just over 1% of a day, so a whole % tells them
+// apart): on time, 15 min, 30 min, 1 h, 2 h, 1 day (001-0000)
+export const STEP = 10_000 / 96 // TTTT: 15 minutes
+export const REMINDERS = [0, 1, 2, 4, 8].map((steps) => Math.round(steps * STEP)).concat(1_0000)
 
 // a reminder, short: "on time", "15 min", "2 h", "1 d"
 export function reminderLabel(remind: number) {

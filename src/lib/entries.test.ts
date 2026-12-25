@@ -73,10 +73,10 @@ describe('search patterns', () => {
 
 describe('reminderLabel', () => {
   test('says how long before, shortly', () => {
-    expect([0, 35, 104, 417, 833, 10_000].map(reminderLabel)).toEqual([
+    expect([0, 104, 208, 417, 833, 10_000].map(reminderLabel)).toEqual([
       'on time',
-      '5 min',
       '15 min',
+      '30 min',
       '1 h',
       '2 h',
       '1 d'

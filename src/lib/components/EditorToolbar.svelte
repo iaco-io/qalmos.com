@@ -148,7 +148,7 @@
         <span>{reminderLabel(entry.remind)}</span>
         <span>
           {#if reminderDays(entry.remind)}{reminderDays(entry.remind)} d{/if}
-          {(reminderTime(entry.remind) / 100).toFixed(2)}<span class="unit">%</span>
+          {Math.round(reminderTime(entry.remind) / 100)}<span class="unit">%</span>
         </span>
       </span>
     {/if}
