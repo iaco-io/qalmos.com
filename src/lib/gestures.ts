@@ -51,8 +51,10 @@ export function touchDrag(
       'touchstart',
       (event) => {
         const touch = event.touches[0]
-        // (a popup, though inside the element in the page, floats over it: its touches stay its own)
-        const inPopup = event.target instanceof Element && event.target.closest('dialog') !== null
+        // (a popup, though inside the element in the page, floats over it: its touches stay its own,
+        // for what's in it, as its calendar, and not for what's behind)
+        const popup = event.target instanceof Element ? event.target.closest('dialog') : null
+        const inPopup = popup !== null && !popup.contains(element)
         from =
           !inPopup && event.touches.length === 1 && start?.(touch, event) !== false
             ? { x: touch.clientX, y: touch.clientY }
