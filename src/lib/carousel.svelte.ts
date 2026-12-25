@@ -4,6 +4,7 @@ import { listen, touchDrag } from './gestures.ts'
 
 const SLOP = 12 // px a finger may wander before a drag is decided
 const STEEP = 1.5 // a drag must be this many times more sideways than vertical
+const FLICK = { time: 300, distance: 20 } // ms, px: a quick, short drag changes panel too
 
 // three panels side by side (previous, current, next) that follow the finger
 // and slide into place; onChange(1) / onChange(-1) runs as soon as the finger lifts,
@@ -41,23 +42,30 @@ export class Carousel {
       {
         start: (_touch, event) => {
           this.#dropped = false
-          return !this.sliding && this.#canStart(event)
+          if (!this.#canStart(event)) return false
+          // still sliding from the last swipe: it's done at once (the panel already changed),
+          // so swipe after swipe goes month after month
+          if (this.sliding) flushSync(() => ((this.sliding = false), (this.moving = false), (this.offset = 0)))
+          began = performance.now()
+          return true
         },
         move: ({ dx }) => {
           if (this.#dropped) return
           this.moving = true
           this.offset = dx
         },
-        end: () => this.moving && !this.#dropped && release(),
+        end: () => this.moving && !this.#dropped && release(true),
         cancel: () => this.moving && release()
       },
       { axis: 'x', slop: SLOP, steep: STEEP }
     )
 
-    // lets go of the panels: on to the neighbour past the distance, otherwise back
-    const release = () => {
+    // lets go of the panels: on to the neighbour past the distance (or after a flick), otherwise back
+    let began = 0 // when the finger came down
+    const release = (flick = false) => {
       if (this.offset === 0) return void (this.moving = false)
-      if (Math.abs(this.offset) > this.#distance) {
+      const flicked = flick && performance.now() - began < FLICK.time && Math.abs(this.offset) > FLICK.distance
+      if (Math.abs(this.offset) > this.#distance || flicked) {
         // change now: the new current panel is the neighbour the finger dragged in,
         // so jump the track by one panel to keep it exactly where it is on screen
         const direction = this.offset < 0 ? 1 : -1
