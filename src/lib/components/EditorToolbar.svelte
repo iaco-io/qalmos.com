@@ -48,7 +48,7 @@
   // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
   const when = $derived.by(() => {
     const on = dayOf(entry)
-    if (!on) return { day: '?', ordinal: '', time: '', share: '' } // no day yet
+    if (!on) return null // no day yet: the icon alone
     const fraction = timeOf(entry)
     return {
       day: monthDay(on),
@@ -138,6 +138,7 @@
   <button
     type="button"
     class="pill"
+    class:bare={!when}
     aria-label="day and time"
     onclick={(event) => {
       droplet(event.currentTarget)
@@ -145,14 +146,16 @@
     }}
   >
     <CalendarClock size={20} strokeWidth={1.5} aria-hidden="true" />
-    <span class="when">
-      <span>
-        {when.day}{#if when.ordinal}<small>({when.ordinal})</small>{/if}
+    {#if when}
+      <span class="when">
+        <span>
+          {when.day}<small>({when.ordinal})</small>
+        </span>
+        {#if when.time}<span>
+            {when.time}{#if when.share}<small>({when.share}<span class="unit">%</span>)</small>{/if}
+          </span>{/if}
       </span>
-      {#if when.time}<span>
-          {when.time}{#if when.share}<small>({when.share}<span class="unit">%</span>)</small>{/if}
-        </span>{/if}
-    </span>
+    {/if}
   </button>
 </div>
 
@@ -272,6 +275,13 @@
   }
 
   /* two lines tall always: with no time, the day alone sits in the middle */
+  /* no day: a round button, the icon alone */
+  .pill.bare {
+    width: 3rem;
+    padding: 0;
+    justify-content: center;
+  }
+
   .when {
     display: grid;
     align-content: center;

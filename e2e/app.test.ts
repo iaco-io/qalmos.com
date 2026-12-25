@@ -173,3 +173,89 @@ test('settings: a backup exported here comes back in a fresh app', async ({ page
   await fresh.getByRole('button', { name: 'back' }).click()
   await expect(fresh.locator('.note', { hasText: 'a note to keep' })).toBeVisible()
 })
+
+// the notes' text, as stored (what's shown hides the marks)
+const notes = (page: Page) =>
+  page.locator('.cm-content').evaluate((content) => {
+    const found = Object.values(content).find((value) => value?.view || value?.root?.view)
+    return (found.view ?? found.root.view).state.doc.toString() as string
+  })
+
+test('the editor bar: marks around what is typed, and typing goes on after a new task', async ({ page }) => {
+  await add(page, 'shopping')
+  await open(page, 'shopping')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.cm-content')).toBeFocused()
+  const tool = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await tool('tasks')
+  await page.keyboard.type('milk ')
+  for (const [name, text] of [
+    ['bold', 'b'],
+    ['underline', 'u'],
+    ['code', 'c']
+  ]) {
+    await tool(name)
+    await page.keyboard.type(text)
+    await page.keyboard.press('End') // past the closing mark
+  }
+  await tool('link')
+  await page.keyboard.type('x.org')
+  expect(await notes(page)).toBe('- [ ] milk **b**++u++`c`[link](x.org)')
+})
+
+// a finger's quick swipe, sideways (by is negative to the left), as chromium's touch input
+async function flick(page: Page, selector: string, by: number) {
+  const box = (await page.locator(selector).boundingBox())!
+  const [x, y] = [box.x + box.width / 2 - by / 2, box.y + box.height / 2]
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dx === undefined ? [] : [{ x: x + dx, y }] })
+  await touch('touchStart', 0)
+  for (let step = 1; step <= 4; step++) await touch('touchMove', (by * step) / 4)
+  await touch('touchEnd')
+}
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+
+  test('swipe after swipe: months in the date popup, weeks in the week bar; and a time typed', async ({
+    page,
+    browserName
+  }) => {
+    test.skip(browserName !== 'chromium', 'touch input through chromium only')
+    await add(page, 'dentist')
+    await open(page, 'dentist')
+
+    // the date popup: two quick swipes, two months on
+    await page.getByRole('button', { name: 'day and time' }).click()
+    const month = page.locator('dialog[open] .month:not([aria-hidden="true"]) .title')
+    const shown = (date: Date) =>
+      `${date.getFullYear()} ${date.toLocaleDateString('en', { month: 'short' }).toLowerCase()}`
+    const now = new Date()
+    await expect(month).toHaveText(shown(now))
+    for (let i = 0; i < 2; i++) await flick(page, 'dialog[open] .pick-day', -120)
+    await expect(month).toHaveText(shown(new Date(now.getFullYear(), now.getMonth() + 2)))
+
+    // a time typed in (hours, then minutes), then the minutes' wheel one notch on: 5 minutes later
+    await page.locator('dialog[open] .hhmm').click()
+    await page.keyboard.type('1745')
+    await page
+      .locator('dialog[open] .wheel')
+      .nth(1)
+      .evaluate((wheel) => wheel.scrollBy({ top: 26 }))
+    await expect(page.locator('dialog[open] .wheel').nth(1)).toHaveJSProperty('scrollTop', 26 * 10)
+    await page.waitForTimeout(200) // (the wheel's settling)
+    await page.getByRole('button', { name: 'move to that day and time' }).click()
+    await expect(page.getByRole('button', { name: 'day and time' })).toContainText('17:50')
+    await page.locator('.editor').getByRole('button', { name: 'back' }).click()
+    await expect(page.locator('.editor')).toHaveCount(0)
+
+    // the week bar: three quick swipes, three weeks on (forwards lands on a week's first day, a saturday)
+    for (let i = 0; i < 3; i++) await flick(page, '.weekbar', -120)
+    const landed = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 1) % 7) + 21)
+    await expect(page.locator('.week[role="tablist"] [aria-selected="true"] .number')).toHaveText(
+      String(landed.getDate())
+    )
+    await expect(page.locator('.track.sliding')).toHaveCount(0)
+  })
+})
