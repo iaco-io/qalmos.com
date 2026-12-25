@@ -95,6 +95,10 @@ function pair(name: string, char: string, tag: Tag): MarkdownConfig {
 
 export const Highlight = pair('Highlight', '=', highlighted)
 
+// a ||spoiler||, hidden till tapped (as Discord writes it)
+export const spoiler = Tag.define()
+export const Spoiler = pair('Spoiler', '|', spoiler)
+
 // ++underlined++ text (as markdown-it's "ins" reads it)
 export const underlined = Tag.define()
 export const Underline = pair('Underline', '+', underlined)

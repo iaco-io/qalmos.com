@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { parser } from '@lezer/markdown'
-import { BLACK, colorAt, Highlight, Underline } from './highlight.ts'
+import { BLACK, colorAt, Highlight, Spoiler, Underline } from './highlight.ts'
 
-const markdown = parser.configure([Highlight, Underline])
+const markdown = parser.configure([Highlight, Underline, Spoiler])
 // the names of the nodes a text parses into
 function nodes(text: string) {
   const names: string[] = []
@@ -32,5 +32,12 @@ describe('underline', () => {
     expect(nodes('a ++b++ c')).toContain('Underline')
     expect(nodes('1 + 2 ++ 3')).not.toContain('Underline')
     expect(nodes('a +++ b +++ c')).not.toContain('Underline')
+  })
+})
+
+describe('spoiler', () => {
+  test('reads ||text||, not a lone |', () => {
+    expect(nodes('a ||b|| c')).toContain('Spoiler')
+    expect(nodes('a | b | c')).not.toContain('Spoiler')
   })
 })

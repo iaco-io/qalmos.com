@@ -29,6 +29,55 @@
   const BACK = hill(3, 22, 10)
   const FRONT = hill(9, 34, 6)
 
+  // pixel drawings, as rows of "#" (and "o" for a second shade); each "#" a pixel of the scene
+  const pixels = (rows: string[], at: [number, number]) =>
+    rows.flatMap((row, y) =>
+      [...row].flatMap((cell, x) => (cell === ' ' ? [] : [{ x: at[0] + x, y: at[1] + y, shade: cell === 'o' }]))
+    )
+  const SUN = pixels(
+    [
+      '    #   #    ',
+      ' #         # ',
+      '    #####    ',
+      '   #ooooo#   ',
+      '  #ooooooo#  ',
+      '# #ooooooo# #',
+      '  #ooooooo#  ',
+      '   #ooooo#   ',
+      '    #####    ',
+      ' #         # ',
+      '    #   #    '
+    ],
+    [104, 6]
+  )
+  const MOON = pixels(['  ####  ', ' ###    ', '###     ', '###     ', '###     ', ' ###    ', '  ####  '], [108, 8])
+  const CLOUD = [
+    '     ###        ',
+    '   #######  ##  ',
+    '  ######### ####',
+    ' ###############',
+    '################',
+    'oooooooooooooooo',
+    '  oooooooooooo  '
+  ]
+  // two clouds, drifting slowly; under each, a drizzle: drops falling, at their own pace, down the whole page
+  const CLOUDS = [
+    { at: [14, 20] as [number, number], drift: 26 },
+    { at: [64, 32] as [number, number], drift: 34 }
+  ].map(({ at, drift }, index) => {
+    const rain = random(index + 21)
+    return {
+      drift,
+      pixels: pixels(CLOUD, at),
+      drops: Array.from({ length: 10 }, () => ({
+        x: at[0] + 2 + Math.floor(rain() * 12),
+        y: at[1] + 7,
+        delay: rain() * 4,
+        time: 3.2 + rain() * 1.6
+      }))
+    }
+  })
+
   // the flowers: where (on the front hill, clear of the pet) and their petals' color
   const PETALS = ['#f0a0c8', '#ecece0', '#a88cf7', '#f0a35c', '#8adbe9']
   // (just under the hill's top, so they stand on it, above where the menu bar covers it)
@@ -152,6 +201,30 @@
     {/each}
   </div>
   <div class="glow" aria-hidden="true"></div>
+  <!-- the weather: by day a sun, by night a moon; clouds with a drizzle either way -->
+  <svg class="weather" viewBox="0 0 {WIDE} 70" shape-rendering="crispEdges" aria-hidden="true">
+    {#each SUN as pixel, index (index)}<rect
+        class:sun={!pixel.shade}
+        class:sunlit={pixel.shade}
+        x={pixel.x}
+        y={pixel.y}
+        width="1"
+        height="1"
+      />{/each}
+    {#each MOON as pixel, index (index)}<rect class="moon" x={pixel.x} y={pixel.y} width="1" height="1" />{/each}
+    {#each CLOUDS as cloud, index (index)}
+      <g class="cloud" style:--drift="{cloud.drift}s">
+        {#each cloud.pixels as pixel, at (at)}<rect
+            class:puff={!pixel.shade}
+            class:under={pixel.shade}
+            x={pixel.x}
+            y={pixel.y}
+            width="1"
+            height="1"
+          />{/each}
+      </g>
+    {/each}
+  </svg>
   <svg class="hills" viewBox="0 0 {WIDE} {TALL}" shape-rendering="crispEdges" aria-hidden="true">
     {#each BACK as column (column.x)}<rect class="back" x={column.x} y={column.top} width="2" height={TALL} />{/each}
     {#each FRONT as column (column.x)}<rect class="front" x={column.x} y={column.top} width="2" height={TALL} />{/each}
@@ -166,6 +239,20 @@
       <rect class="stem" x={flower.x + 1} y={flower.y + 3} width="1" height="1" />
     {/each}
   </svg>
+
+  <!-- the drizzle, falling over everything (the entries too), touching nothing -->
+  <div class="rain" aria-hidden="true">
+    {#each CLOUDS as cloud, index (index)}
+      {#each cloud.drops as drop, at (at)}
+        <i
+          style:left="calc({drop.x} * var(--pixel))"
+          style:top="calc({drop.y} * var(--pixel))"
+          style:--delay="{drop.delay}s"
+          style:--time="{drop.time}s"
+        ></i>
+      {/each}
+    {/each}
+  </div>
 
   {#if focused.loaded && focused.rows.length === 0}
     <p class="empty" aria-label="nothing in focus"><Wind size={32} strokeWidth={1.25} /></p>
@@ -223,9 +310,11 @@
     --bottom: light-dark(#cfe6dc, #0b1f1a);
     --back-hill: light-dark(#a9d3c2, #0f2a24);
     --front-hill: light-dark(#8cc4ad, #123a31);
+    --pixel: calc(100cqw / 125); /* one of the scene's pixels (it's 125 across) */
     position: absolute; /* the whole page, under the menu bar too (as care: its pane holds it, unscrolled) */
     inset: 0;
     overflow: hidden;
+    container-type: size;
     background: linear-gradient(var(--top), color-mix(in srgb, var(--top) 55%, var(--bottom)) 45%, var(--bottom));
     user-select: none;
     -webkit-user-select: none;
@@ -259,7 +348,7 @@
 
   .sky i {
     position: absolute;
-    background: light-dark(#ffffff, #cfe9e1);
+    background: light-dark(transparent, #cfe9e1); /* stars by night only */
     opacity: var(--dim);
   }
 
@@ -270,6 +359,75 @@
   @keyframes twinkle {
     to {
       opacity: calc(var(--dim) / 4);
+    }
+  }
+
+  /* the weather, over the top of the sky */
+  .weather {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: auto;
+  }
+
+  .sun {
+    fill: light-dark(#f0a35c, transparent);
+  }
+
+  .sunlit {
+    fill: light-dark(#f5cf4a, transparent);
+  }
+
+  .moon {
+    fill: light-dark(transparent, #e8ecd9);
+  }
+
+  .puff {
+    fill: light-dark(#fdfefe, #2c403a);
+  }
+
+  .under {
+    fill: light-dark(#bcd5cb, #22342f);
+  }
+
+  .cloud {
+    animation: drift var(--drift) ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    to {
+      translate: 8px 0;
+    }
+  }
+
+  /* the drizzle: a drop falls from under its cloud down the page, fading on the way to the hills */
+  .rain {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .rain i {
+    position: absolute;
+    width: 1px; /* a thin line, finer than the scene's pixels */
+    height: calc(2.5 * var(--pixel));
+    background: light-dark(#7fb2e5, #6f97b5);
+    opacity: 0;
+    animation: fall var(--time) linear var(--delay) infinite;
+  }
+
+  @keyframes fall {
+    0% {
+      translate: 0 0;
+      opacity: 0.8;
+    }
+    85% {
+      opacity: 0.5;
+    }
+    100% {
+      translate: 0 75cqh;
+      opacity: 0;
     }
   }
 
@@ -426,6 +584,7 @@
 
   /* coming in: everything appears gently, the sky first, then "now" and the rest one by one, then the pet */
   .sky,
+  .weather,
   .glow,
   .hills,
   .empty {
@@ -449,8 +608,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sky i.twinkle {
+    .sky i.twinkle,
+    .cloud {
       animation: none;
+    }
+
+    .rain {
+      display: none;
     }
 
     .sky,

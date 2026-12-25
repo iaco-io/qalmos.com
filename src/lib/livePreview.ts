@@ -4,8 +4,9 @@ import { openLink } from './links.svelte.ts'
 import type { Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
-// markdown as it reads: the marks (# ** _ ~~ == ` > and a link's address) step aside, except on the lines
-// the cursor is on, where they show to be edited; a bullet list's "-" becomes a dot, "---" a thin rule, a
+// markdown as it reads: the marks (# ** _ ~~ == ++ || ` > and a link's address) step aside, except on the
+// lines the cursor is on, where they show to be edited; a ||spoiler|| hides its words under twinkling stars
+// (tapped, its line is edited, so they show); a bullet list's "-" becomes a dot, "---" a thin rule, a
 // checklist's "[ ]" a box to tick, and links open with a tap
 
 class Bullet extends WidgetType {
@@ -74,6 +75,7 @@ const number = Decoration.mark({ class: 'cm-number' })
 const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
+const spoiler = Decoration.mark({ class: 'cm-spoiler' })
 // a link to tap, to its address (one without a scheme, like "www.…", goes over https)
 // (a [named](link) is underlined, an address alone isn't: it already looks like one)
 const link = (address: string, named = false) =>
@@ -81,6 +83,26 @@ const link = (address: string, named = false) =>
     class: named ? 'cm-link cm-named' : 'cm-link',
     attributes: { 'data-href': /^[a-z][\w+.-]*:/i.test(address) ? address : `https://${address}` }
   })
+
+// two sets of pixel stars (square dots), as masks: they show in the page's colour over a spoiler's band
+const stars = (dots: [number, number][]) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='14' shape-rendering='crispEdges'>${dots
+      .map(([x, y]) => `<rect x='${x}' y='${y}' width='2' height='2'/>`)
+      .join('')}</svg>`
+  )}")`
+const STARS = [
+  stars([
+    [2, 3],
+    [13, 8],
+    [19, 2]
+  ]),
+  stars([
+    [7, 10],
+    [16, 4],
+    [0, 11]
+  ])
+]
 
 function decorate(view: EditorView): DecorationSet {
   const { state } = view
@@ -149,7 +171,11 @@ function decorate(view: EditorView): DecorationSet {
           case 'StrikethroughMark':
           case 'HighlightMark':
           case 'UnderlineMark':
+          case 'SpoilerMark':
             marks.push(hidden.range(node.from, node.to))
+            break
+          case 'Spoiler':
+            if (node.to - node.from > 4) marks.push(spoiler.range(node.from + 2, node.to - 2))
             break
           case 'CodeMark': // inline code's backticks (a code block's fences stay)
             if (parent === 'InlineCode') marks.push(hidden.range(node.from, node.to))
@@ -266,6 +292,33 @@ export const livePreview = [
       width: '100%',
       verticalAlign: 'middle',
       borderTop: '1px solid color-mix(in srgb, var(--accent) 50%, var(--border))'
+    },
+    // a spoiler: its words hidden in a dark (light, in dark mode) band, where pixel stars fade in and out
+    // (two sets, in turn)
+    '.cm-spoiler': {
+      position: 'relative',
+      borderRadius: '0.25em',
+      background: 'color-mix(in srgb, var(--text) 82%, var(--bg))',
+      cursor: 'pointer'
+    },
+    '.cm-spoiler, .cm-spoiler *': { color: 'transparent !important' },
+    '.cm-spoiler::before, .cm-spoiler::after': {
+      content: '""',
+      position: 'absolute',
+      inset: '0',
+      background: 'var(--bg)',
+      maskRepeat: 'repeat',
+      maskSize: '22px 14px',
+      WebkitMaskRepeat: 'repeat',
+      WebkitMaskSize: '22px 14px',
+      animation: 'cm-twinkle 2.4s ease-in-out infinite alternate',
+      pointerEvents: 'none'
+    },
+    '.cm-spoiler::before': { maskImage: STARS[0], WebkitMaskImage: STARS[0] },
+    '.cm-spoiler::after': { maskImage: STARS[1], WebkitMaskImage: STARS[1], animationDelay: '-1.2s' },
+    '@keyframes cm-twinkle': { from: { opacity: '0.15' }, to: { opacity: '0.9' } },
+    '@media (prefers-reduced-motion: reduce)': {
+      '.cm-spoiler::before, .cm-spoiler::after': { animation: 'none', opacity: '0.5' }
     },
     // the bar a little left of the text around it, the quote's words where they were
     '.cm-quote': {

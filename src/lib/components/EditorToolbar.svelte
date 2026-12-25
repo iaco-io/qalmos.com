@@ -24,6 +24,7 @@
     Code,
     Strikethrough,
     Underline,
+    EyeOff,
     TextQuote
   } from '@lucide/svelte'
   import { dayOf, timeOf, type Entry } from '#lib/data.svelte.ts'
@@ -97,7 +98,8 @@
     { label: 'bold', icon: Bold, run: (view) => wrap(view, '**') },
     { label: 'italic', icon: Italic, run: (view) => wrap(view, '_') },
     { label: 'strikethrough', icon: Strikethrough, run: (view) => wrap(view, '~~') },
-    { label: 'underline', icon: Underline, run: (view) => wrap(view, '++') }
+    { label: 'underline', icon: Underline, run: (view) => wrap(view, '++') },
+    { label: 'spoiler', icon: EyeOff, run: (view) => wrap(view, '||') }
   ]
   const BLOCKS: { label: string; icon: Component; run: (view: EditorView) => void }[] = [
     { label: 'code', icon: Code, run: (view) => wrap(view, '`') },

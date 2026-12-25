@@ -8,7 +8,7 @@
   import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
   import { tags } from '@lezer/highlight'
   import { livePreview } from '#lib/livePreview.ts'
-  import { Highlight, Underline, underlined } from '#lib/highlight.ts'
+  import { Highlight, Spoiler, Underline, underlined } from '#lib/highlight.ts'
 
   // an entry's notes, as markdown styled while typing (headings bigger, bold bold), its marks shown only on
   // the line being edited (and faint there); the text stays plain markdown
@@ -73,7 +73,7 @@
           keymap.of([...defaultKeymap, ...historyKeymap]),
           markdown({
             base: markdownLanguage,
-            extensions: [Highlight, Underline, { remove: ['SetextHeading', 'IndentedCode'] }]
+            extensions: [Highlight, Underline, Spoiler, { remove: ['SetextHeading', 'IndentedCode'] }]
           }), // with checklists, strikethrough, tables, ==highlights==, ++underlines++; headings only with #, code only fenced
           syntaxHighlighting(look),
           livePreview,
