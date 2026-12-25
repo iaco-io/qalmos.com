@@ -12,7 +12,7 @@
   // a month calendar: shows the month of `selected` (circled), and gives back the day picked
   // (a click with a mouse, a long press with the loupe, or a tap when `tap` is on);
   // sliding sideways goes to the neighbouring months, through `onmonth` when given; with `edges`, it has
-  // room at its sides where the neighbours always fade in, never over the month itself
+  // room at its sides, empty at rest, where the neighbours fade in while sliding (never over the month)
   let {
     selected,
     onpick,
@@ -255,7 +255,7 @@
     touch-action: pan-y;
   }
 
-  /* with edges: room at the sides, where the neighbouring months always fade in */
+  /* with edges: room at the sides, where the neighbouring months fade in */
   .calendar.edges {
     --edge: calc(14px * var(--scale, 1));
     width: calc(150px * var(--scale, 1) + 2 * var(--edge));
@@ -263,6 +263,11 @@
     --fade: linear-gradient(to right, transparent, black var(--edge), black calc(100% - var(--edge)), transparent);
     -webkit-mask-image: var(--fade);
     mask-image: var(--fade);
+  }
+
+  /* (at rest, the room is empty: the neighbours show there only while sliding) */
+  .calendar.edges:not(.moving) .month[aria-hidden='true'] {
+    visibility: hidden;
   }
 
   /* without: while sliding, the months fade in and out at its sides */
