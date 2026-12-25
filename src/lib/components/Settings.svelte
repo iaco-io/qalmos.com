@@ -187,7 +187,7 @@
           onclick={() => {
             settings.open = false
             welcomeAgain() // until its pages are done, qalmos opens on it
-            goto(resolve('/'))
+            goto(resolve('/'), { replaceState: true }) // (in place of this page: no swiping back to it)
           }}
         >
           <Sunrise size={20} strokeWidth={1.75} aria-hidden="true" />welcome

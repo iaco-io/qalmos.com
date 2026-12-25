@@ -463,9 +463,12 @@ export async function remindBefore(entry: Entry, remind: number | null) {
   db.update('agenda', { id: entry.id, remind: remind === null ? null : NonNegativeInt.orThrow(remind) })
 }
 
+// into a folder, or out of one; into a notebook, it becomes a note: never done or canceled, so open again
 export async function moveToFolder(entry: Entry, folder: FolderId | null) {
   const db = await evolu
-  db.update('agenda', { id: entry.id, folder })
+  const books = folder ? await db.loadQuery(notebooksQuery, { cache: false }) : []
+  const note = books.some((book) => book.id === folder)
+  db.update('agenda', { id: entry.id, folder, ...(note && { status: 'open' as const }) })
 }
 
 // off its day, back to the inbox (or to its folder's list, if it has one)

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
-  import { goto } from '$app/navigation'
+  import { goto, pushState } from '$app/navigation'
+  import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
   import { welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
@@ -89,6 +90,12 @@
       .catch(() => (fresh = true))
       .finally(() => clearTimeout(fallback))
     return () => clearTimeout(fallback)
+  })
+
+  // the welcome is gone through, not swiped back from: it keeps a step of its own in the history, which the
+  // browser's back (the edge swipe too) takes away, and it puts it back, so back stays here
+  $effect(() => {
+    if (!page.state.welcome) pushState('', { welcome: true })
   })
 </script>
 

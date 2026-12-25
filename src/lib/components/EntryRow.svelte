@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { addDays, hhmm, monthDay, sameDay } from '#lib/dates.ts'
-  import { dayOf, type Entry } from '#lib/data.svelte.ts'
+  import { dayOf, notebooks, type Entry } from '#lib/data.svelte.ts'
   import { day } from '#lib/ui.svelte.ts'
 
   // a question an entry's buttons ask with a long press, shown in a dialog
@@ -25,6 +25,7 @@
     CalendarDays,
     Check,
     FolderInput,
+    Notebook,
     Shredder,
     Sun,
     Trash2,
@@ -58,6 +59,10 @@
     if (fraction === null) return ''
     return hhmm(Math.round(fraction * 1440))
   }
+
+  // a note (an entry in a notebook) with a day: it shows in the agenda, marked as one
+  const books = notebooks()
+  const note = $derived(entry.start !== null && books.rows.some((book) => book.id === entry.folder))
 
   // its day, short ("dec-10"; "2025-dec-10" in another year)
   function date() {
@@ -93,7 +98,7 @@
         // a swipe, or a tap that closes the buttons, isn't a tap that opens the entry
         handled = swipe !== null || (start !== null && start.from < 0)
         if (swipe) {
-          if (swipe.dx >= ENOUGH) toggleDone(entry)
+          if (swipe.dx >= ENOUGH && !note) toggleDone(entry)
           // 50px towards the other side opens (or closes) the buttons
           opened = swipe.dx < (opened === entry.id ? -ACTIONS + TOGGLE : -TOGGLE) ? entry.id : null
         } else if (start && !start.button && opened === entry.id) opened = null // a tap closes the buttons
@@ -124,7 +129,7 @@
           // a swipe keeps the side it started on (from the open buttons: the left) until released
           if (!swipe) start.left = start.from < 0 || moved < 0
           const dx = Math.max(start.from + moved, -ACTIONS) // the buttons stop once fully shown
-          swipe = { dx: start.left ? Math.min(dx, 0) : Math.max(dx, 0) }
+          swipe = { dx: start.left || note ? Math.min(dx, 0) : Math.max(dx, 0) } // (a note is never done)
         }),
         on(element, 'pointerup', finish),
         on(element, 'pointercancel', () => {
@@ -150,7 +155,7 @@
                 left: opened === entry.id || event.deltaX > 0
               }
             const dx = Math.max((swipe?.dx ?? start!.from) - event.deltaX, -ACTIONS)
-            swipe = { dx: start!.left ? Math.min(dx, 0) : Math.max(dx, 0) }
+            swipe = { dx: start!.left || note ? Math.min(dx, 0) : Math.max(dx, 0) }
           },
           { passive: false }
         ),
@@ -207,6 +212,7 @@
         {#if entry.status === 'done'}<Check size={16} />{:else}<X size={16} />{/if}
       </button>
     {/if}
+    {#if note}<Notebook class="note" size={14} strokeWidth={1.75} aria-label="note" />{/if}
     {#if withDay}
       <span class="time when">
         <span>{date()}</span>{#if time()}<span>{time()}</span>{/if}
@@ -243,16 +249,23 @@
         <Trash2 class="hint" size={11} strokeWidth={2} aria-hidden="true" />
       </button>
     {/if}
-    <button
-      type="button"
-      class="cancel"
-      aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
-      {@attach ask('folder')}
-      onclick={() => act(() => toggleCanceled(entry))}
-    >
-      <Wind size={20} />
-      <FolderInput class="hint" size={11} strokeWidth={2} aria-hidden="true" />
-    </button>
+    {#if note}
+      <!-- a note is never canceled: its button moves it to another notebook -->
+      <button type="button" class="cancel" aria-label="move to a notebook" onclick={() => act(() => onask('folder'))}>
+        <FolderInput size={20} />
+      </button>
+    {:else}
+      <button
+        type="button"
+        class="cancel"
+        aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
+        {@attach ask('folder')}
+        onclick={() => act(() => toggleCanceled(entry))}
+      >
+        <Wind size={20} />
+        <FolderInput class="hint" size={11} strokeWidth={2} aria-hidden="true" />
+      </button>
+    {/if}
     <button
       type="button"
       class="tomorrow"
@@ -439,6 +452,13 @@
     color: var(--text-muted);
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* a note with a day, out in the agenda: its notebook's mark, before all */
+  .line :global(.note) {
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--text-muted);
   }
 
   .title {
