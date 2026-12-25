@@ -22,6 +22,7 @@
 
   const isAgenda = $derived(page.url.pathname === resolve('/agenda'))
   const isMe = $derived(page.url.pathname === resolve('/me')) // its notes: the input bar and the editor too
+  const isFocus = $derived(page.url.pathname === resolve('/focus')) // its entries open in the editor too
   // a search showing what it finds (3 characters or more)
   const finding = (asked: { open: boolean; text: string }) => asked.open && asked.text.trim().length >= SEARCH_FROM
   const isWelcome = $derived(page.url.pathname === resolve('/'))
@@ -207,7 +208,7 @@
 
   {#if settings.open}<Settings />{/if}
 
-  {#if (isAgenda || isMe) && editor.entry}
+  {#if (isAgenda || isMe || isFocus) && editor.entry}
     {#key editor.entry.id}<Editor entry={editor.entry} />{/key}
   {/if}
 </div>
