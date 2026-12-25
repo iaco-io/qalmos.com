@@ -57,6 +57,7 @@ const Schema = {
     tz: nullOr(NonEmptyTrimmedString100), // empty: floating, follows the user's time zone
     start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
+    remind: nullOr(NonNegativeInt), // DDDTTTT before its start (days, and 1/10000s of a day); empty: no reminder
     status: union('open', 'done', 'canceled'),
     order: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
@@ -80,7 +81,7 @@ const query = createQueryBuilder(Schema)
 const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'status', 'archived', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
@@ -456,6 +457,12 @@ export async function toggleArchived(entry: Entry) {
 }
 
 // into a folder, or out of any (keeping its day, if it has one)
+// its reminder: so long before its start (DDDTTTT), or none
+export async function remindBefore(entry: Entry, remind: number | null) {
+  const db = await evolu
+  db.update('agenda', { id: entry.id, remind: remind === null ? null : NonNegativeInt.orThrow(remind) })
+}
+
 export async function moveToFolder(entry: Entry, folder: FolderId | null) {
   const db = await evolu
   db.update('agenda', { id: entry.id, folder })

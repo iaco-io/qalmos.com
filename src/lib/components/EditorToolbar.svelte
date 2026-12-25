@@ -1,5 +1,7 @@
 <script module lang="ts">
-  export const ROOM = 64 // px: the bars' height and their gap to the bottom, kept clear under the notes
+  // px kept clear under the notes: the corner's three buttons (3rem each, 0.5rem apart) and a gap above
+  // them, so the notes scroll up clear of them (and of the editing bar, lower)
+  export const ROOM = 3 * 48 + 2 * 8 + 24
 </script>
 
 <script lang="ts">
@@ -26,7 +28,7 @@
   } from '@lucide/svelte'
   import { dayOf, timeOf, type Entry } from '#lib/data.svelte.ts'
   import { dayOfYear, hhmm, monthDay, pad } from '#lib/dates.ts'
-  import { REMINDER } from '#lib/placeholders.ts'
+  import { reminderDays, reminderLabel, reminderTime } from '#lib/entries.ts'
   import { droplet } from '#lib/droplet.ts'
   import { COLORS } from '#lib/highlight.ts'
   import { code, heading, link, mark, rule, wrap } from '#lib/format.ts'
@@ -37,12 +39,14 @@
     entry,
     format,
     onback,
-    onday
+    onday,
+    onremind
   }: {
     entry: Entry
     format: (run: (view: EditorView) => void) => void // runs a change on the notes, and keeps them focused
     onback: () => void
     onday: () => void // the day button: its popup to pick a day
+    onremind: () => void // the reminder button: its popup to pick how long before
   } = $props()
 
   // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
@@ -127,13 +131,27 @@
   >
     <CheckCheck size={20} strokeWidth={2} aria-hidden="true" />
   </button>
-  <!-- a reminder, so long before: in minutes, and as a share of the day (placeholder numbers for now) -->
-  <button type="button" class="pill" aria-label="reminder" onclick={(event) => droplet(event.currentTarget)}>
+  <!-- its reminder, so long before its start: in words, and as days and a share of the day (none: the icon alone) -->
+  <button
+    type="button"
+    class="pill"
+    class:bare={entry.remind === null}
+    aria-label="reminder"
+    onclick={(event) => {
+      droplet(event.currentTarget)
+      onremind()
+    }}
+  >
     <BellRing size={20} strokeWidth={1.5} aria-hidden="true" />
-    <span class="when">
-      <span>{REMINDER.minutes} min</span>
-      <span>{REMINDER.share}<span class="unit">%</span><small>({REMINDER.more}+)</small></span>
-    </span>
+    {#if entry.remind !== null}
+      <span class="when">
+        <span>{reminderLabel(entry.remind)}</span>
+        <span>
+          {#if reminderDays(entry.remind)}{reminderDays(entry.remind)} d{/if}
+          {(reminderTime(entry.remind) / 100).toFixed(2)}<span class="unit">%</span>
+        </span>
+      </span>
+    {/if}
   </button>
   <button
     type="button"

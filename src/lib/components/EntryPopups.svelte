@@ -1,10 +1,24 @@
 <script lang="ts">
-  import { Check, Folder, FolderInput, FolderX, Inbox, Notebook, Shredder, Trash2, Undo, Undo2 } from '@lucide/svelte'
+  import {
+    BellOff,
+    BellRing,
+    Check,
+    Folder,
+    FolderInput,
+    FolderX,
+    Inbox,
+    Notebook,
+    Shredder,
+    Trash2,
+    Undo,
+    Undo2
+  } from '@lucide/svelte'
   import Popup from './Popup.svelte'
   import Calendar from './Calendar.svelte'
   import TimePicker from './TimePicker.svelte'
   import { type Question } from './EntryRow.svelte'
   import { day } from '#lib/ui.svelte.ts'
+  import { REMINDERS, reminderLabel } from '#lib/entries.ts'
   import {
     dayOf,
     timeOf,
@@ -15,6 +29,7 @@
     trash,
     shred,
     unschedule,
+    remindBefore,
     type Entry,
     type FolderId
   } from '#lib/data.svelte.ts'
@@ -43,6 +58,9 @@
   let chosen = $derived((asking?.entry && dayOf(asking.entry)) || day.today)
   // and its time, in minutes (0: the whole day)
   let clock = $derived(asking?.entry ? Math.round((timeOf(asking.entry) ?? 0) * 1440) : 0)
+
+  // the reminder picked, confirmed with ✓ (it starts on the entry's own; 15 min without one)
+  let remind = $derived(asking?.entry?.remind ?? 104)
 
   function answer(action?: (entry: Entry) => unknown) {
     if (asking?.entry && action) action(asking.entry)
@@ -134,6 +152,44 @@
         class="ok"
         aria-label="move to that folder"
         onclick={() => answer((entry) => picked && picked !== entry.folder && moveToFolder(entry, picked))}
+      >
+        <Check size={20} />
+      </button>
+    </div>
+  {:else if asking?.what === 'remind'}
+    <p class="icon" aria-label="reminder, before its start"><BellRing size={24} strokeWidth={1.5} /></p>
+    {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
+    <ul class="folders reminders">
+      {#each REMINDERS as before (before)}
+        <li>
+          <button
+            type="button"
+            class:current={before === remind}
+            aria-pressed={before === remind}
+            onclick={() => (remind = before)}
+          >
+            {reminderLabel(before)}
+          </button>
+        </li>
+      {/each}
+    </ul>
+    <div class="answers">
+      <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
+      {#if asking.entry?.remind !== null}
+        <button
+          type="button"
+          class="no"
+          aria-label="no reminder"
+          onclick={() => answer((entry) => remindBefore(entry, null))}
+        >
+          <BellOff size={20} />
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="ok"
+        aria-label="remind so long before"
+        onclick={() => answer((entry) => remindBefore(entry, remind))}
       >
         <Check size={20} />
       </button>
@@ -257,6 +313,11 @@
   .folders:global(.scrolls) {
     padding: 2rem 0;
     mask-image: linear-gradient(to bottom, transparent, black 2rem, black calc(100% - 2rem), transparent);
+  }
+
+  /* the reminders: two to a row */
+  .reminders {
+    grid-template-columns: 1fr 1fr;
   }
 
   .folders button {

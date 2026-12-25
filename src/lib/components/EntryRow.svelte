@@ -4,7 +4,7 @@
   import { day } from '#lib/ui.svelte.ts'
 
   // a question an entry's buttons ask with a long press, shown in a dialog
-  export type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'date' | 'folder'
+  export type Question = 'delete' | 'delete all' | 'shred' | 'shred all' | 'date' | 'folder' | 'remind'
 
   export const isToday = (entry: Entry) => {
     const on = dayOf(entry)

@@ -14,6 +14,22 @@ export const startAt = (on: Date, time = 0) => (ordinal(on) * 10_000 + Math.roun
 // the same start on another day (or the whole day, for an entry without one)
 export const startOn = (on: Date, start: number | null) => ordinal(on) * DAY + ((start ?? 0) % DAY)
 
+// a reminder is DDDTTTT: so many days (DDD) and 1/10000s of a day (TTTT) before the start
+export const reminderDays = (remind: number) => Math.floor(remind / 10_000)
+export const reminderTime = (remind: number) => remind % 10_000
+
+// the reminders to pick from: on time, 5 min, 15 min, 30 min, 1 h, 2 h, 1 day (001-0000)
+export const REMINDERS = [0, 35, 104, 208, 417, 833, 1_0000]
+
+// a reminder, short: "on time", "15 min", "2 h", "1 d"
+export function reminderLabel(remind: number) {
+  const minutes = reminderDays(remind) * 1440 + Math.round((reminderTime(remind) * 1440) / 10_000)
+  if (minutes === 0) return 'on time'
+  if (minutes < 60) return `${minutes} min`
+  if (minutes < 1440) return `${Math.round(minutes / 60)} h`
+  return `${Math.round(minutes / 1440)} d`
+}
+
 // its day, or null without one
 export const dayOf = (entry: { start: number | null }) =>
   entry.start === null ? null : fromOrdinal(Math.floor(entry.start / DAY))

@@ -272,6 +272,7 @@
         format={(run) => notes?.format(run)}
         onback={() => sheet?.leave()}
         onday={() => (asking = { what: 'date', entry: saved })}
+        onremind={() => (asking = { what: 'remind', entry: saved })}
       />
     {/if}
   {/snippet}

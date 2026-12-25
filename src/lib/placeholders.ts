@@ -23,9 +23,6 @@ export const TIMERS = [
   { name: '🧘‍♂️ meditation', minutes: 20 }
 ]
 
-// an entry's reminder: so many minutes before, that as a share of the day, and how many more reminders
-export const REMINDER = { minutes: 15, share: 1, more: 2 }
-
 // the me page: who, a few body numbers, notes and their notebooks
 export const USER = { name: 'ann', initial: 'a' }
 
