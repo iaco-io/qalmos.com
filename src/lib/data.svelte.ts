@@ -57,6 +57,7 @@ const Schema = {
     tz: nullOr(NonEmptyTrimmedString100), // empty: floating, follows the user's time zone
     start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
+    focus: nullOr(NonNegativeInt), // its place in focus, 1 to 5; empty: not in focus
     remind: nullOr(NonNegativeInt), // DDDTTTT before its start (days, and 1/10000s of a day); empty: no reminder
     status: union('open', 'done', 'canceled'),
     order: nullOr(Int), // position inside its folder
@@ -81,7 +82,7 @@ const query = createQueryBuilder(Schema)
 const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'status', 'archived', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
@@ -195,6 +196,19 @@ const openQuery = query((db) =>
     .select(['id', 'start', 'folder', 'archived', 'isDeleted'])
     .where('shredded', 'is', null)
     .where('status', '=', 'open')
+)
+
+// the entries in focus, in their places (open ones only, not archived, trashed or shredded)
+const focusQuery = query((db) =>
+  db
+    .selectFrom('agenda')
+    .select(ENTRY)
+    .where('isDeleted', 'is not', sqliteTrue)
+    .where('archived', 'is', null)
+    .where('shredded', 'is', null)
+    .where('status', '=', 'open')
+    .where('focus', 'is not', null)
+    .orderBy('focus')
 )
 
 // every entry's folder (a removed folder lets go of its entries)
@@ -343,6 +357,8 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
 // what a list in the main area can show
 export type List = 'inbox' | 'trash' | 'archive' | FolderId
 
+export const focusEntries = () => live<Entry>(() => focusQuery)
+
 export const dayEntries = (on: () => Date) => live<Entry>(() => dayQuery(ordinal(on())))
 export const overdueEntries = (today: () => Date) => live<Entry>(() => overdueQuery(ordinal(today())))
 export const searchEntries = (asked: () => { text: string; limit: number; notes?: boolean } | null) =>
@@ -406,6 +422,31 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
 }
 
 // open → done; done or canceled → open
+// focus holds up to 5 entries, in places 1 to 5
+export const FOCUS = 5
+
+// into focus, at its end (false: focus is full), or out of it
+export async function toggleFocus(entry: Entry) {
+  if (entry.focus !== null) return void (await leaveFocus(entry))
+  const db = await evolu
+  const focused = await db.loadQuery(focusQuery, { cache: false })
+  if (focused.length >= FOCUS) return false
+  db.update('agenda', { id: entry.id, focus: NonNegativeInt.orThrow(focused.length + 1) })
+  return true
+}
+
+// out of focus (done, for a task, when asked), the ones after it moving up a place
+export async function leaveFocus(entry: Entry, done = false) {
+  const db = await evolu
+  const focused = await db.loadQuery(focusQuery, { cache: false })
+  db.update('agenda', { id: entry.id, focus: null, ...(done && { status: 'done' as const }) })
+  focused
+    .filter((other) => other.id !== entry.id)
+    .forEach((other, index) => {
+      if (other.focus !== index + 1) db.update('agenda', { id: other.id, focus: NonNegativeInt.orThrow(index + 1) })
+    })
+}
+
 export async function toggleDone(entry: Entry) {
   const db = await evolu
   db.update('agenda', {

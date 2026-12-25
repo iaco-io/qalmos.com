@@ -37,7 +37,7 @@
   } from '@lucide/svelte'
   import Tomorrow from '#lib/icons/Tomorrow.svelte'
   import { openEntry } from './Editor.svelte'
-  import { moveTo, timeOf, toggleArchived, toggleCanceled, toggleDone, untrash } from '#lib/data.svelte.ts'
+  import { moveTo, timeOf, toggleArchived, toggleCanceled, toggleDone, toggleFocus, untrash } from '#lib/data.svelte.ts'
 
   // one entry of a list: swiped right it's done (or open again); swiped left, its buttons show
   let {
@@ -59,6 +59,15 @@
     const fraction = timeOf(entry)
     if (fraction === null) return ''
     return hhmm(Math.round(fraction * 1440))
+  }
+
+  // into focus, or out of it; focus full (5): the button shakes, nothing else
+  let full = $state(false)
+  async function focus() {
+    if ((await toggleFocus(entry)) === false) {
+      full = true
+      setTimeout(() => (full = false), 400)
+    }
   }
 
   // a note (an entry in a notebook) with a day: it shows in the agenda, marked as one
@@ -258,23 +267,20 @@
         <Trash2 class="hint" size={11} strokeWidth={2} aria-hidden="true" />
       </button>
     {/if}
-    {#if note}
-      <!-- a note is never canceled: its button moves it to another notebook -->
-      <button type="button" class="cancel" aria-label="move to a notebook" onclick={() => act(() => onask('folder'))}>
-        <FolderInput size={20} />
-      </button>
-    {:else}
-      <button
-        type="button"
-        class="cancel"
-        aria-label={entry.status === 'canceled' ? 'reopen' : 'cancel'}
-        {@attach ask('folder')}
-        onclick={() => act(() => toggleCanceled(entry))}
-      >
-        <Wind size={20} />
-        <FolderInput class="hint" size={11} strokeWidth={2} aria-hidden="true" />
-      </button>
-    {/if}
+    <!-- into focus (tasks and notes alike), or out of it; held, it moves the entry to a folder or notebook -->
+    <button
+      type="button"
+      class="cancel"
+      class:focused={entry.focus !== null}
+      class:full
+      aria-label={entry.focus === null ? 'into focus' : 'out of focus'}
+      aria-pressed={entry.focus !== null}
+      {@attach ask('folder')}
+      onclick={() => act(focus)}
+    >
+      <Wind size={20} />
+      <FolderInput class="hint" size={11} strokeWidth={2} aria-hidden="true" />
+    </button>
     <button
       type="button"
       class="tomorrow"
@@ -386,8 +392,28 @@
   }
 
   .cancel {
-    --color: var(--blue);
+    --color: var(--accent); /* focus's own color */
     --tint: 24%;
+  }
+
+  /* already in focus: the button full */
+  .cancel.focused {
+    --tint: 60%;
+  }
+
+  /* focus is full: a small shake */
+  .cancel.full {
+    animation: shake 0.4s;
+  }
+
+  @keyframes shake {
+    25%,
+    75% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
   }
 
   .tomorrow {
