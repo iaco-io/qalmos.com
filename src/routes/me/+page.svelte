@@ -18,6 +18,8 @@
     reorderList,
     searchEntries,
     sortFolder,
+    toggleArchived,
+    trash,
     type Folder,
     type FolderId
   } from '#lib/data.svelte.ts'
@@ -59,7 +61,8 @@
     () => sortList(list.rows, sort),
     (rows) => (sort === 'time' ? reorderByTime(rows) : reorderList(rows)),
     () => !finding && sort !== 'title',
-    (a, b) => sort !== 'time' || sameTime(a, b)
+    (a, b) => sort !== 'time' || sameTime(a, b),
+    (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
   )
   const shownNotes = $derived(finding ? found.rows : moving.rows)
 

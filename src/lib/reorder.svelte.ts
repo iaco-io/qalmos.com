@@ -8,8 +8,10 @@ const HOLD = 450 // ms: a long press
 const SLACK = 8 // px a finger may wander while pressing, before it counts as a scroll
 const GLIDE = 180 // ms: the others making room
 
-// the item being moved, if any: other gestures (a row's swipes) stand aside meanwhile
-export const lifting = $state({ id: null as string | null })
+// the item being moved, if any: other gestures (a row's swipes) stand aside meanwhile; and where it would be
+// thrown, if the finger is over one of the drop targets ([data-drop]: the trash, the archive)
+export type Drop = 'trash' | 'archive'
+export const lifting = $state({ id: null as string | null, over: null as Drop | null })
 
 export class Reorder<T extends { id: string }> {
   // the order while moving, and just after (till the saved order shows)
@@ -19,7 +21,8 @@ export class Reorder<T extends { id: string }> {
     private source: () => readonly T[],
     private save: (rows: T[]) => void,
     private enabled: () => boolean = () => true,
-    private together: (a: T, b: T) => boolean = () => true // two items that may swap places
+    private together: (a: T, b: T) => boolean = () => true, // two items that may swap places
+    private toss?: (row: T, where: Drop) => void // dropped on the trash or the archive
   ) {
     // the saved order arrived: the draft can go (or after a while, whatever came)
     $effect(() => {
@@ -149,7 +152,13 @@ export class Reorder<T extends { id: string }> {
       item.style.translate = ''
       lifting.id = null
       const byId = new Map(this.source().map((row) => [row.id, row]))
-      this.save(order.flatMap((id) => byId.get(id) ?? []))
+      const where = lifting.over
+      lifting.over = null
+      const row = byId.get(item.dataset.id ?? '')
+      if (where && row && this.toss) {
+        this.draft = null
+        this.toss(row, where)
+      } else this.save(order.flatMap((id) => byId.get(id) ?? []))
       setTimeout(() => (this.draft = null), 1500) // (the saved order, by then)
       // the click this press ends in opens nothing
       list.addEventListener('click', (event) => (event.stopPropagation(), event.preventDefault()), {
@@ -168,7 +177,15 @@ export class Reorder<T extends { id: string }> {
       }),
       on(list, 'pointermove', (event) => {
         finger = { x: event.clientX, y: event.clientY }
-        if (lifted) return void move()
+        if (lifted) {
+          // over a drop target? (the lifted item itself is under the finger too: look through it)
+          const target = document
+            .elementsFromPoint(event.clientX, event.clientY)
+            .map((element) => element.closest<HTMLElement>('[data-drop]'))
+            .find(Boolean)
+          lifting.over = this.toss ? ((target?.dataset.drop as Drop | undefined) ?? null) : null
+          return void move()
+        }
         if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > SLACK) {
           clearTimeout(holding)
           pressed = null

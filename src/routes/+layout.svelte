@@ -17,6 +17,7 @@
   import { onStart } from '#lib/update.ts'
   import Editor, { editor } from '#lib/components/Editor.svelte'
   import Settings, { settings } from '#lib/components/Settings.svelte'
+  import DropTargets from '#lib/components/DropTargets.svelte'
 
   let { children }: { children: Snippet } = $props()
 
@@ -207,6 +208,9 @@
   {#if !isWelcome}<MenuBar />{/if}
 
   {#if settings.open}<Settings />{/if}
+
+  <!-- while an item is moved by hand: the trash and the archive, to drop it on -->
+  <DropTargets />
 
   {#if (isAgenda || isMe || isFocus) && editor.entry}
     {#key editor.entry.id}<Editor entry={editor.entry} />{/key}

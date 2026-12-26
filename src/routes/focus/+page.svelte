@@ -98,7 +98,15 @@
 <script lang="ts">
   import { Wind } from '@lucide/svelte'
   import { on } from 'svelte/events'
-  import { focusEntries, leaveFocus, notebooks, reorderFocus, type Entry } from '#lib/data.svelte.ts'
+  import {
+    focusEntries,
+    leaveFocus,
+    notebooks,
+    reorderFocus,
+    toggleArchived,
+    trash,
+    type Entry
+  } from '#lib/data.svelte.ts'
   import { lifting, Reorder } from '#lib/reorder.svelte.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
 
@@ -107,7 +115,10 @@
   // a long press lifts one, to move it up or down (its place in focus)
   const moving = new Reorder(
     () => focused.rows,
-    (rows) => reorderFocus(rows)
+    (rows) => reorderFocus(rows),
+    undefined,
+    undefined,
+    (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
   )
   const books = notebooks()
   const isNote = (entry: Entry) => books.rows.some((book) => book.id === entry.folder)

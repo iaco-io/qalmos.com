@@ -14,7 +14,9 @@
 
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte'
+  import { on } from 'svelte/events'
   import { keyboard } from '#lib/ui.svelte.ts'
+  import { listen } from '#lib/gestures.ts'
 
   // a small question over everything: shown while `open`; a tap outside (or escape) is onclose.
   // inside: <p> for the question, <p class="named"> for what it's about (up to 3 lines),
@@ -62,26 +64,35 @@
 
   // the keyboard, coming or going, changes the room: with a field inside it, it lifts above the keyboard,
   // whole if it fits (its top kept in sight), and at least enough to keep that field in sight; otherwise it's
-  // placed again (by what opened it, inside what's left of the screen)
+  // placed again (by what opened it, inside what's left of the screen). the room is watched itself, not only
+  // the keyboard's height: in the app, the keyboard shrinks the whole page (that height stays 0), and in some
+  // browsers it scrolls what's in sight instead
+  function refit() {
+    if (!dialog.open) return
+    const field = document.activeElement
+    if (!field || field === dialog || !dialog.contains(field)) return place()
+    const view = visualViewport
+    const sight = { top: view?.offsetTop ?? 0, bottom: view ? view.offsetTop + view.height : innerHeight }
+    const box = dialog.getBoundingClientRect()
+    let top = Math.max(box.top - Math.max(0, box.bottom + EDGE - sight.bottom), sight.top + EDGE)
+    const fieldBottom = field.getBoundingClientRect().bottom + (top - box.top)
+    if (fieldBottom + EDGE > sight.bottom) top -= fieldBottom + EDGE - sight.bottom
+    if (Math.abs(top - box.top) < 1) return
+    dialog.style.inset = 'auto'
+    dialog.style.margin = '0'
+    dialog.style.left = `${box.left}px`
+    dialog.style.top = `${top}px`
+  }
   $effect(() => {
     void keyboard.height
-    untrack(() => {
-      if (!dialog.open) return
-      const field = document.activeElement
-      if (!keyboard.height || !field || field === dialog || !dialog.contains(field)) return place()
-      const view = visualViewport
-      const sight = { top: view?.offsetTop ?? 0, bottom: view ? view.offsetTop + view.height : innerHeight }
-      const box = dialog.getBoundingClientRect()
-      let top = Math.max(box.top - Math.max(0, box.bottom + EDGE - sight.bottom), sight.top + EDGE)
-      const fieldBottom = field.getBoundingClientRect().bottom + (top - box.top)
-      if (fieldBottom + EDGE > sight.bottom) top -= fieldBottom + EDGE - sight.bottom
-      if (Math.abs(top - box.top) < 1) return
-      dialog.style.inset = 'auto'
-      dialog.style.margin = '0'
-      dialog.style.left = `${box.left}px`
-      dialog.style.top = `${top}px`
-    })
+    untrack(refit)
   })
+  $effect(() =>
+    listen(
+      on(window, 'resize', refit),
+      ...(visualViewport ? [on(visualViewport, 'resize', refit), on(visualViewport, 'scroll', refit)] : [])
+    )
+  )
 
   // it grows out of the middle of what was tapped, and shrinks back into it when it goes
   const GROW = 220 // ms
