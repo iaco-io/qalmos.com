@@ -29,7 +29,7 @@ const byTitle = <T extends { title: string | null }>(rows: readonly T[]) =>
     (a.title ?? '').localeCompare(b.title ?? '', undefined, { sensitivity: 'base', numeric: true })
   )
 
-type Row = { title: string | null; start: number | null; order: number | null }
+type Row = { title: string | null; start: number | null; folderOrder: number | null }
 
 // by time, entries at the same time (or both with none) can still be moved among themselves
 export const sameTime = (a: Row, b: Row) =>
@@ -47,5 +47,5 @@ export function sortDay<T extends Row>(rows: readonly T[], sort: Sort) {
 export function sortList<T extends Row>(rows: readonly T[], sort: Sort) {
   if (sort === 'title') return byTitle(rows)
   if (sort === 'time') return byNumber(rows, (row) => row.start)
-  return byNumber(rows, (row) => row.order)
+  return byNumber(rows, (row) => row.folderOrder)
 }

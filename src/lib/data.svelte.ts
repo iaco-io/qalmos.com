@@ -60,7 +60,7 @@ const Schema = {
     focus: nullOr(NonNegativeInt), // its place in focus, 1 to 5; empty: not in focus
     remind: nullOr(NonNegativeInt), // DDDTTTT before its start (days, and 1/10000s of a day); empty: no reminder
     status: union('open', 'done', 'canceled'),
-    order: nullOr(Int), // position inside its folder
+    folderOrder: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
     archived: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
     shredded: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was deleted forever (its content wiped); empty: not
@@ -83,7 +83,7 @@ const query = createQueryBuilder(Schema)
 const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'order', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'folderOrder', 'status', 'archived', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
@@ -165,7 +165,7 @@ const folderQuery = (folder: FolderId) =>
   query((db) =>
     active(db)
       .where('folder', '=', folder)
-      .orderBy('order')
+      .orderBy('folderOrder')
       .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
   )
 
@@ -438,7 +438,8 @@ export async function reorderDay(rows: Entry[]) {
 export async function reorderList(rows: Entry[]) {
   const db = await evolu
   rows.forEach(
-    (row, index) => row.order !== index + 1 && db.update('agenda', { id: row.id, order: Int.orThrow(index + 1) })
+    (row, index) =>
+      row.folderOrder !== index + 1 && db.update('agenda', { id: row.id, folderOrder: Int.orThrow(index + 1) })
   )
 }
 // by time, moved among the same time: their start's position (PPPP), each time on its own; with no day,
@@ -450,7 +451,7 @@ export async function reorderByTime(rows: Entry[]) {
     const time = row.start === null ? null : Math.floor(row.start / 10_000)
     const place = (counts.get(time) ?? 0) + 1
     counts.set(time, place)
-    if (time === null) db.update('agenda', { id: row.id, order: Int.orThrow(place) })
+    if (time === null) db.update('agenda', { id: row.id, folderOrder: Int.orThrow(place) })
     else db.update('agenda', { id: row.id, start: NonNegativeInt.orThrow(time * 10_000 + place) })
   }
 }
