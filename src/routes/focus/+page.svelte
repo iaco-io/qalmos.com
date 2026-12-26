@@ -333,7 +333,13 @@
     inset: 0;
     overflow: hidden;
     container-type: size;
-    background: linear-gradient(var(--top), color-mix(in srgb, var(--top) 55%, var(--bottom)) 45%, var(--bottom));
+    /* from the page's own colour at the very top (no edge where the page above it ends), into the sky */
+    background: linear-gradient(
+      var(--bg),
+      var(--top) 12%,
+      color-mix(in srgb, var(--top) 55%, var(--bottom)) 45%,
+      var(--bottom)
+    );
     user-select: none;
     -webkit-user-select: none;
   }
