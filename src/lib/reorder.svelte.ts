@@ -91,9 +91,18 @@ export class Reorder<T extends { id: string }> {
       // the other item the lifted one's middle is over, once past that one's middle in the way it moves (up or
       // down; in a grid's row, left or right): it takes that one's place, and doesn't swap back as the other
       // glides into its old place
-      const box = lifted.item.getBoundingClientRect()
-      const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-      const home = { x: middle.x - lifted.dx, y: middle.y - lifted.dy }
+      // (measured where the items rest in the layout, not where they're drawn mid-glide: their gliding would
+      // otherwise read as moving, and swap them back and forth)
+      const rest = (item: HTMLElement) => ({
+        left: item.offsetLeft,
+        top: item.offsetTop,
+        right: item.offsetLeft + item.offsetWidth,
+        bottom: item.offsetTop + item.offsetHeight,
+        x: item.offsetLeft + item.offsetWidth / 2,
+        y: item.offsetTop + item.offsetHeight / 2
+      })
+      const home = rest(lifted.item)
+      const middle = { x: home.x + lifted.dx, y: home.y + lifted.dy }
       const position = order.indexOf(lifted.item.dataset.id!)
       const byId = new Map(this.source().map((row) => [row.id, row]))
       const mine = byId.get(lifted.item.dataset.id!)
@@ -101,13 +110,12 @@ export class Reorder<T extends { id: string }> {
         if (other === lifted!.item) return false
         const theirs = byId.get(other.dataset.id!)
         if (mine && theirs && !this.together(mine, theirs)) return false
-        const r = other.getBoundingClientRect()
+        const r = rest(other)
         if (middle.x < r.left || middle.x > r.right || middle.y < r.top || middle.y > r.bottom) return false
-        const its = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-        const sameRow = Math.abs(its.y - home.y) < r.height / 2
+        const sameRow = Math.abs(r.y - home.y) < (r.bottom - r.top) / 2
         const earlier = order.indexOf(other.dataset.id!) < position
-        if (sameRow) return earlier ? middle.x < its.x : middle.x > its.x
-        return earlier ? middle.y < its.y : middle.y > its.y
+        if (sameRow) return earlier ? middle.x < r.x : middle.x > r.x
+        return earlier ? middle.y < r.y : middle.y > r.y
       })
       if (!over) return
       const [id, to] = [lifted.item.dataset.id!, order.indexOf(over.dataset.id!)]
