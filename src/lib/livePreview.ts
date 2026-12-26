@@ -1,7 +1,7 @@
 import { syntaxTree } from '@codemirror/language'
 import { BLACK, colorAt, WHITE } from './highlight.ts'
 import { openLink } from './links.svelte.ts'
-import type { Range } from '@codemirror/state'
+import { StateEffect, StateField, type Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 // markdown as it reads: the marks (# ** _ ~~ == ++ || ` > and a link's address) step aside, except on the
@@ -76,6 +76,17 @@ const rule = Decoration.replace({ widget: new Rule() })
 const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
 const spoiler = Decoration.mark({ class: 'cm-spoiler' })
+
+// spoilers tapped open: their starts, kept through edits (a tap opens one; the next tap is a tap on its text)
+const reveal = StateEffect.define<number>()
+const revealed = StateField.define<readonly number[]>({
+  create: () => [],
+  update(open, transaction) {
+    let next = transaction.docChanged ? open.map((at) => transaction.changes.mapPos(at)) : open
+    for (const effect of transaction.effects) if (effect.is(reveal)) next = [...next, effect.value]
+    return next
+  }
+})
 // a link to tap, to its address (one without a scheme, like "www.…", goes over https)
 // (a [named](link) is underlined, an address alone isn't: it already looks like one)
 const link = (address: string, named = false) =>
@@ -175,7 +186,8 @@ function decorate(view: EditorView): DecorationSet {
             marks.push(hidden.range(node.from, node.to))
             break
           case 'Spoiler':
-            if (node.to - node.from > 4) marks.push(spoiler.range(node.from + 2, node.to - 2))
+            if (node.to - node.from > 4 && !state.field(revealed).includes(node.from))
+              marks.push(spoiler.range(node.from + 2, node.to - 2))
             break
           case 'CodeMark': // inline code's backticks (a code block's fences stay)
             if (parent === 'InlineCode') marks.push(hidden.range(node.from, node.to))
@@ -229,6 +241,17 @@ const links = EditorView.domEventHandlers({
 })
 
 export const livePreview = [
+  revealed,
+  // a tap on a hidden spoiler opens it (and goes no further: no cursor yet)
+  EditorView.domEventHandlers({
+    mousedown(event, view) {
+      const band = event.target instanceof Element ? event.target.closest('.cm-spoiler') : null
+      if (!band) return false
+      view.dispatch({ effects: reveal.of(view.posAtDOM(band) - 2) })
+      event.preventDefault()
+      return true
+    }
+  }),
   links,
   ViewPlugin.fromClass(
     class {
@@ -237,7 +260,8 @@ export const livePreview = [
         this.decorations = decorate(view)
       }
       update(update: ViewUpdate) {
-        if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged)
+        const opened = update.state.field(revealed) !== update.startState.field(revealed)
+        if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged || opened)
           this.decorations = decorate(update.view)
       }
     },

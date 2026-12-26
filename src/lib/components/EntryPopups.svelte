@@ -13,6 +13,7 @@
     Undo,
     Undo2
   } from '@lucide/svelte'
+  import NotebookX from '#lib/icons/NotebookX.svelte'
   import Popup from './Popup.svelte'
   import Calendar from './Calendar.svelte'
   import TimePicker from './TimePicker.svelte'
@@ -48,6 +49,8 @@
   // (confirmed with ✓); it starts on the kind the entry is in
   const all = folders()
   const books = notebooks()
+  // the entry asked about is a note (in a notebook)
+  const isNote = $derived(books.rows.some((book) => book.id === asking?.entry?.folder))
   let picked = $derived<FolderId | null>(asking?.entry?.folder ?? null)
   let kind = $derived<'folders' | 'notebooks'>(
     books.rows.some((book) => book.id === asking?.entry?.folder) ? 'notebooks' : 'folders'
@@ -141,10 +144,10 @@
         <button
           type="button"
           class="out-of-folder"
-          aria-label="out of its folder"
+          aria-label={isNote ? 'out of its notebook' : 'out of its folder'}
           onclick={() => answer((entry) => moveToFolder(entry, null))}
         >
-          <FolderX size={20} />
+          {#if isNote}<NotebookX size={20} />{:else}<FolderX size={20} />{/if}
         </button>
       {/if}
       <button
@@ -202,15 +205,17 @@
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
       {#if asking.entry?.start !== null}
-        <!-- no day: back to its folder, if it has one, or else to the inbox -->
+        <!-- no day: back to its folder (or notebook, for a note), if it has one, or else to the inbox -->
         {#if asking.entry?.folder}
           <button
             type="button"
             class="to-inbox-answer to-folder"
-            aria-label="back to its folder"
+            aria-label={isNote ? 'back to its notebook' : 'back to its folder'}
             onclick={() => answer(unschedule)}
           >
-            <Folder size={20} strokeWidth={1.5} /><Undo size={16} />
+            {#if isNote}<Notebook size={20} strokeWidth={1.5} />{:else}<Folder size={20} strokeWidth={1.5} />{/if}<Undo
+              size={16}
+            />
           </button>
         {:else}
           <button

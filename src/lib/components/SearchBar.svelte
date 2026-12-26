@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lifting } from '#lib/reorder.svelte.ts'
   import { on } from 'svelte/events'
   import { Search, X } from '@lucide/svelte'
   import { search as agendaSearch } from '#lib/ui.svelte.ts'
@@ -58,6 +59,7 @@
         {
           start: (touch) => void (from = touch.clientY),
           move: ({ y, dy }) => {
+            if (lifting.id) return void (pulled = 0) // a card or row being moved by hand: not a pull
             if (search.open) {
               if (!search.text && dy < -AWAY) close()
             } else if (!atTop()) {
@@ -65,7 +67,7 @@
               pulled = 0
             } else pulled = Math.max(0, (y - from) * PULL)
           },
-          end: settle,
+          end: settle, // (nothing pulled while moving a card or row: nothing opens)
           cancel: () => (pulled = 0)
         },
         { axis: 'y' }
