@@ -116,9 +116,7 @@
   const moving = new Reorder(
     () => focused.rows,
     (rows) => reorderFocus(rows),
-    undefined,
-    undefined,
-    (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
+    { toss: (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row)) }
   )
   const books = notebooks()
   const isNote = (entry: Entry) => books.rows.some((book) => book.id === entry.folder)

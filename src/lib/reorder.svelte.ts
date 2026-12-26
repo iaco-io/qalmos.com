@@ -1,5 +1,6 @@
 // moving items by hand: a long press on one ([data-id]) lifts it; dragged, it follows the finger and the others
-// glide aside to make room; let go, the new order is saved (and shown till the saved one comes back)
+// glide aside to make room; let go, the new order is saved (and shown till the saved one comes back). let go
+// without moving, it's a plain long press (still)
 
 import { tick } from 'svelte'
 import { on } from 'svelte/events'
@@ -7,11 +8,21 @@ import { on } from 'svelte/events'
 const HOLD = 450 // ms: a long press
 const SLACK = 8 // px a finger may wander while pressing, before it counts as a scroll
 const GLIDE = 180 // ms: the others making room
+const EDGE = 48 // px from a scrolling list's end (or the page's, holding it) where a moved item scrolls it on
+const SPEED = 8 // px it scrolls a frame, at the very end
 
 // the item being moved, if any: other gestures (a row's swipes) stand aside meanwhile; and where it would be
-// thrown, if the finger is over one of the drop targets ([data-drop]: the trash, the archive)
+// thrown, if the finger is over one of the drop targets ([data-drop]: the trash, the archive; shown only for
+// items that can be thrown: toss)
 export type Drop = 'trash' | 'archive'
-export const lifting = $state({ id: null as string | null, over: null as Drop | null })
+export const lifting = $state({ id: null as string | null, over: null as Drop | null, toss: false })
+
+type Options<T> = {
+  enabled?: () => boolean
+  together?: (a: T, b: T) => boolean // two items that may swap places
+  toss?: (row: T, where: Drop) => void // dropped on the trash or the archive
+  still?: (row: T) => void // let go where it was lifted: a plain long press
+}
 
 export class Reorder<T extends { id: string }> {
   // the order while moving, and just after (till the saved order shows)
@@ -20,9 +31,7 @@ export class Reorder<T extends { id: string }> {
   constructor(
     private source: () => readonly T[],
     private save: (rows: T[]) => void,
-    private enabled: () => boolean = () => true,
-    private together: (a: T, b: T) => boolean = () => true, // two items that may swap places
-    private toss?: (row: T, where: Drop) => void // dropped on the trash or the archive
+    private options: Options<T> = {}
   ) {
     // the saved order arrived: the draft can go (or after a while, whatever came)
     $effect(() => {
@@ -46,8 +55,28 @@ export class Reorder<T extends { id: string }> {
   attach = (list: HTMLElement) => {
     let holding: ReturnType<typeof setTimeout> | undefined
     let pressed: { x: number; y: number; pointer: number; item: HTMLElement } | null = null
-    let lifted: { item: HTMLElement; x: number; y: number; left: number; top: number; dx: number; dy: number } | null =
-      null
+    let lifted: {
+      item: HTMLElement
+      x: number
+      y: number
+      left: number
+      top: number
+      scroll: { left: number; top: number }
+      dx: number
+      dy: number
+      moved: boolean
+    } | null = null
+    let scrolling = 0 // the frame scrolling the list on, near its ends
+    // what scrolls under the moved item: the list itself, across (a bar), or what holds it, down (the page)
+    let scroller: { element: HTMLElement; across: boolean } = { element: list, across: false }
+    const find = () => {
+      if (list.scrollWidth > list.clientWidth) return { element: list, across: true }
+      for (let at: HTMLElement | null = list; at; at = at.parentElement) {
+        const { overflowY } = getComputedStyle(at)
+        if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(overflowY)) return { element: at, across: false }
+      }
+      return { element: document.scrollingElement as HTMLElement, across: false }
+    }
     let order: string[] = []
     let finger = { x: 0, y: 0 }
     // what's drawn under the finger: a copy of the item over everything (the item itself is clipped by the
@@ -58,9 +87,11 @@ export class Reorder<T extends { id: string }> {
     // the lifted one stays under the finger, wherever its place now is
     const follow = () => {
       if (!lifted) return
-      const { item, x, y, left, top } = lifted
-      lifted.dx = finger.x - x - (item.offsetLeft - left)
-      lifted.dy = finger.y - y - (item.offsetTop - top)
+      // (the list, or the page, may have scrolled on under the finger)
+      const { item, x, y, left, top, scroll } = lifted
+      const { element } = scroller
+      lifted.dx = finger.x - x + (element.scrollLeft - scroll.left) - (item.offsetLeft - left)
+      lifted.dy = finger.y - y + (element.scrollTop - scroll.top) - (item.offsetTop - top)
       if (ghost) ghost.copy.style.translate = `${finger.x - x}px ${finger.y - y}px`
     }
 
@@ -96,10 +127,13 @@ export class Reorder<T extends { id: string }> {
     const lift = () => {
       if (!pressed) return
       const { item, x, y, pointer } = pressed
-      lifted = { item, x, y, left: item.offsetLeft, top: item.offsetTop, dx: 0, dy: 0 }
+      scroller = find()
+      const scroll = { left: scroller.element.scrollLeft, top: scroller.element.scrollTop }
+      lifted = { item, x, y, left: item.offsetLeft, top: item.offsetTop, scroll, dx: 0, dy: 0, moved: false }
       order = this.source().map((row) => row.id)
       this.draft = order
       lifting.id = item.dataset.id ?? null
+      lifting.toss = !!this.options.toss
       ghost = copy(item)
       item.style.visibility = 'hidden'
       list.setPointerCapture(pointer)
@@ -119,6 +153,23 @@ export class Reorder<T extends { id: string }> {
         again = false
         void move()
       }
+    }
+
+    // near the end of a list that scrolls (its own way: across or down), it scrolls on, faster nearer the end
+    const roll = () => {
+      cancelAnimationFrame(scrolling)
+      if (!lifted || lifting.over) return // (over the trash or the archive, it stays)
+      const { element, across } = scroller
+      // (inside what's in sight: a page's box may run under the bars or past the screen)
+      const box = element.getBoundingClientRect()
+      const [at, start, end] = across
+        ? [finger.x, Math.max(box.left, 0), Math.min(box.right, innerWidth)]
+        : [finger.y, Math.max(box.top, 0), Math.min(box.bottom, innerHeight)]
+      const near = Math.max(0, EDGE - (at - start)) - Math.max(0, EDGE - (end - at))
+      if (!near) return
+      element.scrollBy({ [across ? 'left' : 'top']: -(Math.min(near, EDGE) / EDGE) * SPEED })
+      void move()
+      scrolling = requestAnimationFrame(roll)
     }
 
     const place = async () => {
@@ -145,7 +196,7 @@ export class Reorder<T extends { id: string }> {
       const over = items().find((other) => {
         if (other === lifted!.item) return false
         const theirs = byId.get(other.dataset.id!)
-        if (mine && theirs && !this.together(mine, theirs)) return false
+        if (mine && theirs && this.options.together && !this.options.together(mine, theirs)) return false
         const r = rest(other)
         if (middle.x < r.left || middle.x > r.right || middle.y < r.top || middle.y > r.bottom) return false
         const sameRow = Math.abs(r.y - home.y) < (r.bottom - r.top) / 2
@@ -179,9 +230,10 @@ export class Reorder<T extends { id: string }> {
       clearTimeout(holding)
       pressed = null
       if (!lifted) return
-      const { item } = lifted
+      const { item, moved } = lifted
       lifted = null
       lifting.id = null
+      cancelAnimationFrame(scrolling)
       const byId = new Map(this.source().map((row) => [row.id, row]))
       const where = lifting.over
       lifting.over = null
@@ -199,9 +251,12 @@ export class Reorder<T extends { id: string }> {
           layer.remove()
           item.style.visibility = ''
         })
-      if (where && row && this.toss) {
+      if (where && row && this.options.toss) {
         this.draft = null
-        this.toss(row, where)
+        this.options.toss(row, where)
+      } else if (!moved && row && this.options.still) {
+        this.draft = null
+        this.options.still(row)
       } else this.save(order.flatMap((id) => byId.get(id) ?? []))
       setTimeout(() => (this.draft = null), 1500) // (the saved order, by then)
       // the click this press ends in opens nothing
@@ -214,7 +269,13 @@ export class Reorder<T extends { id: string }> {
     const offs = [
       on(list, 'pointerdown', (event) => {
         const item = (event.target as Element).closest<HTMLElement>('[data-id]')
-        if (!this.enabled() || !item || !list.contains(item) || (event.target as Element).closest('.actions')) return
+        if (
+          !(this.options.enabled?.() ?? true) ||
+          !item ||
+          !list.contains(item) ||
+          (event.target as Element).closest('.actions')
+        )
+          return
         pressed = { x: event.clientX, y: event.clientY, pointer: event.pointerId, item }
         finger = { x: event.clientX, y: event.clientY }
         holding = setTimeout(lift, HOLD)
@@ -227,7 +288,9 @@ export class Reorder<T extends { id: string }> {
             .elementsFromPoint(event.clientX, event.clientY)
             .map((element) => element.closest<HTMLElement>('[data-drop]'))
             .find(Boolean)
-          lifting.over = this.toss ? ((target?.dataset.drop as Drop | undefined) ?? null) : null
+          lifting.over = this.options.toss ? ((target?.dataset.drop as Drop | undefined) ?? null) : null
+          if (Math.hypot(finger.x - lifted.x, finger.y - lifted.y) > SLACK) lifted.moved = true
+          roll()
           return void move()
         }
         if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > SLACK) {

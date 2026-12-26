@@ -69,10 +69,17 @@
   const moving = new Reorder(
     () => sorted,
     (rows) => (sort === 'time' ? reorderByTime(rows) : view.list ? reorderList(rows) : reorderDay(rows)),
-    () =>
-      shift === 0 && !searching && !showOverdue && view.list !== 'trash' && view.list !== 'archive' && sort !== 'title',
-    (a, b) => sort !== 'time' || sameTime(a, b),
-    (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
+    {
+      enabled: () =>
+        shift === 0 &&
+        !searching &&
+        !showOverdue &&
+        view.list !== 'trash' &&
+        view.list !== 'archive' &&
+        sort !== 'title',
+      together: (a, b) => sort !== 'time' || sameTime(a, b),
+      toss: (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
+    }
   )
   const entries = $derived(searching ? found.rows.slice(0, limit) : showOverdue ? overdue.rows : moving.rows)
 

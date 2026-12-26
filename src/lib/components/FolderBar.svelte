@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Archive, FolderPlus, Inbox, Trash2 } from '@lucide/svelte'
-  import { hold } from '#lib/hold.ts'
   import FolderPopup from './FolderPopup.svelte'
-  import { count, folders, type List } from '#lib/data.svelte.ts'
+  import { count, folders, reorderFolders, type List } from '#lib/data.svelte.ts'
+  import { Reorder } from '#lib/reorder.svelte.ts'
   import { paint } from '#lib/colors.ts'
   import { view } from '#lib/ui.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
@@ -39,6 +39,13 @@
   })
   const glide = new Glide()
 
+  // the folders, moved by hand along the bar (a long press, let go where it was: edit it)
+  const moving = new Reorder(
+    () => all.rows,
+    (rows) => reorderFolders(rows),
+    { still: (folder) => popup.edit(folder) }
+  )
+
   function pick(event: MouseEvent & { currentTarget: HTMLButtonElement }, list: List) {
     droplet(event.currentTarget.querySelector('.pill')!)
     view.list = list
@@ -51,10 +58,11 @@
   </button>
 {/snippet}
 
-{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, onhold?: () => void)}
+{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, movable = false)}
   <button
     type="button"
     role="tab"
+    data-id={movable ? list : undefined}
     class="tab"
     class:colored={color}
     style:--tab-color={color}
@@ -62,7 +70,6 @@
     aria-selected={view.list === list}
     aria-label={icon ? label : undefined}
     onclick={(event) => pick(event, list)}
-    {@attach onhold && hold(onhold)}
   >
     <span class="pill">
       {#if icon}
@@ -83,14 +90,15 @@
   style:--indicator={COLORS[view.list as string]}
   {@attach glide.follow('[aria-selected="true"] .pill', () => [view.list, all.rows.length])}
   {@attach showSelected}
+  {@attach moving.attach}
 >
   <GlideIndicator {glide} />
   {@render tab('inbox', 'inbox', Inbox, 'var(--blue)')}
   {#if all.rows.length}
     <!-- inbox | the folders, then a new one | archive, trash -->
     <span class="divider" aria-hidden="true"></span>
-    {#each all.rows as folder (folder.id)}
-      {@render tab(folder.id, folder.name ?? '', undefined, paint(folder.color), () => popup.edit(folder))}
+    {#each moving.rows as folder (folder.id)}
+      {@render tab(folder.id, folder.name ?? '', undefined, paint(folder.color), true)}
     {/each}
     {@render create()}
     <span class="divider" aria-hidden="true"></span>

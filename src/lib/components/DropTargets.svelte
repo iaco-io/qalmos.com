@@ -6,7 +6,7 @@
   // while an item is moved by hand: two circles at the top, pulsing, to drop it on: the trash, the archive
 </script>
 
-{#if lifting.id}
+{#if lifting.id && lifting.toss}
   <div class="drops" transition:fade={{ duration: 150 }}>
     <span class="drop trash" class:over={lifting.over === 'trash'} data-drop="trash" aria-label="trash">
       <Trash2 size={24} strokeWidth={1.75} />

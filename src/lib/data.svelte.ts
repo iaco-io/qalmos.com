@@ -221,7 +221,7 @@ const foldersQuery = (type: FolderType) =>
   query((db) =>
     db
       .selectFrom('folder')
-      .select(['id', 'name', 'color', 'sort'])
+      .select(['id', 'name', 'color', 'sort', 'order'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('type', '=', type)
       .orderBy('order')
@@ -613,6 +613,12 @@ export async function addFolder(name: string, color: Color | null = null, type: 
 
 // a folder's (or notebook's) new name and color
 // how a folder's entries (or a notebook's notes) are sorted: kept with it
+// folders (or notebooks) moved by hand: their order
+export async function reorderFolders(rows: { id: FolderId; order: number | null }[]) {
+  const db = await evolu
+  rows.forEach((row, index) => row.order !== index && db.update('folder', { id: row.id, order: Int.orThrow(index) }))
+}
+
 export async function sortFolder(id: FolderId, sort: 'custom' | 'time' | 'title') {
   const db = await evolu
   db.update('folder', { id, sort })

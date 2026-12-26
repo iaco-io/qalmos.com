@@ -18,6 +18,7 @@
     reorderList,
     searchEntries,
     sortFolder,
+    reorderFolders,
     toggleArchived,
     trash,
     type Folder,
@@ -26,7 +27,6 @@
   import { noteSearch, SEARCH_FROM, shownNotebook } from '#lib/ui.svelte.ts'
   import SearchBar from '#lib/components/SearchBar.svelte'
   import { mark, paint } from '#lib/colors.ts'
-  import { hold } from '#lib/hold.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
   import FolderPopup from '#lib/components/FolderPopup.svelte'
   import Loading from '#lib/components/Loading.svelte'
@@ -60,9 +60,17 @@
   const moving = new Reorder(
     () => sortList(list.rows, sort),
     (rows) => (sort === 'time' ? reorderByTime(rows) : reorderList(rows)),
-    () => !finding && sort !== 'title',
-    (a, b) => sort !== 'time' || sameTime(a, b),
-    (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
+    {
+      enabled: () => !finding && sort !== 'title',
+      together: (a, b) => sort !== 'time' || sameTime(a, b),
+      toss: (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row))
+    }
+  )
+  // the notebooks, moved by hand too (a long press, let go where it was: edit it)
+  const shelving = new Reorder(
+    () => books.rows,
+    (rows) => reorderFolders(rows),
+    { still: (book) => popup.edit(book) }
   )
   const shownNotes = $derived(finding ? found.rows : moving.rows)
 
@@ -208,16 +216,15 @@
             </li>{/if}
         </ul>
         <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
-        {#if !finding}<ul class="notebooks" aria-label="notebooks">
-            {#each books.rows as book (book.id)}
-              <li>
+        {#if !finding}<ul class="notebooks" aria-label="notebooks" {@attach shelving.attach}>
+            {#each shelving.rows as book (book.id)}
+              <li data-id={book.id}>
                 <button
                   type="button"
                   style:--book={tint(book)}
                   aria-label={book.name}
                   aria-pressed={book.id === shown?.id}
                   onclick={(event) => choose(event, book)}
-                  {@attach hold(() => popup.edit(book))}
                 >
                   {mark(book.name ?? '')}
                 </button>
