@@ -33,30 +33,26 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 4rem;
-    height: 4rem;
+    width: 3.5rem;
+    height: 3.5rem;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--color) 12%, transparent);
+    background: color-mix(in srgb, var(--color) 18%, var(--bg));
     color: var(--color);
     transition:
-      scale 0.15s,
-      background 0.15s;
+      scale 0.2s,
+      background 0.2s,
+      box-shadow 0.2s;
   }
 
-  /* a droplet's ripples: two rings spreading out and fading, one after the other */
-  .drop::before,
-  .drop::after {
+  /* a droplet's ripple: one thin ring, spreading out and fading, now and then */
+  .drop::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    border: 2px solid var(--color);
-    animation: ripple 1.6s ease-out infinite;
+    border: 1px solid var(--color);
+    animation: ripple 2.4s ease-out infinite;
     pointer-events: none;
-  }
-
-  .drop::after {
-    animation-delay: 0.8s;
   }
 
   .trash {
@@ -67,26 +63,31 @@
     --color: var(--purple);
   }
 
-  /* the finger over it: it grows, to say "let go here" */
+  /* the finger over it: it grows and glows, still, to say "let go here" */
   .drop.over {
-    scale: 1.5;
-    background: color-mix(in srgb, var(--color) 45%, transparent);
+    scale: 1.6;
+    background: color-mix(in srgb, var(--color) 45%, var(--bg));
+    box-shadow: 0 0 1.5rem color-mix(in srgb, var(--color) 50%, transparent);
+  }
+
+  .drop.over::before {
+    animation: none;
+    opacity: 0;
   }
 
   @keyframes ripple {
     from {
       scale: 1;
-      opacity: 0.7;
+      opacity: 0.35;
     }
     to {
-      scale: 1.8;
+      scale: 1.9;
       opacity: 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .drop::before,
-    .drop::after {
+    .drop::before {
       animation: none;
       opacity: 0;
     }
