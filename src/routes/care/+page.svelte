@@ -68,6 +68,10 @@
     more: Math.min(Math.max(minutes / goal - 1, 0), 1)
   })
   const sleep = $derived(ring(SLEPT[slept], 8 * 60, [7 * 60, 9 * 60], 'var(--purple)', true))
+  // the mind (minutes of calm, sample values too): its ring full at 20 minutes; 20 or more, a check; less, an x
+  const CALMED = [16, 63, 160]
+  let calmed = $state(pick(CALMED))
+  const mind = $derived(ring(CALMED[calmed], 20, [20, Infinity], '#e879b0', true))
   const exercise = $derived(ring(MOVED[moved], 60, [45, 120], 'var(--green)'))
   // water (ℓ; sample values too, a tap shows the next): right within 1.5 to 2.5, the goal 2
   const DRUNK = [0, 1.6, 2.6]
@@ -92,8 +96,7 @@
       tint: 'light-dark(#e3ac00, color-mix(in srgb, var(--yellow) 60%, var(--text-muted)))' // deeper in light, softer in dark
     },
     { label: 'weight', icon: Minimize, tint: 'var(--red)' },
-    { label: 'measures', icon: Ruler, tint: 'var(--text-muted)' },
-    { label: 'mind', icon: Brain, tint: '#e879b0' }
+    { label: 'measures', icon: Ruler, tint: 'var(--text-muted)' }
   ]
   const ROUTINES = [
     {
@@ -239,7 +242,7 @@
       </div>
     </section>
 
-    <!-- sleep, exercise, water -->
+    <!-- sleep, exercise, water, mind -->
     <section class="tracks">
       {#snippet big(
         label: string,
@@ -269,9 +272,11 @@
       {#snippet bed()}<Sleep size={22} strokeWidth={1.75} />{/snippet}
       {#snippet muscle()}<Muscle size={22} strokeWidth={1.75} />{/snippet}
       {#snippet glass()}<GlassWater size={22} strokeWidth={1.75} />{/snippet}
+      {#snippet brain()}<Brain size={22} strokeWidth={1.75} />{/snippet}
       {@render big('sleep', sleep, bed, () => (slept = (slept + 1) % SLEPT.length))}
       {@render big('exercise', exercise, muscle, () => (moved = (moved + 1) % MOVED.length))}
       {@render big('water', water, glass, () => (drunk = (drunk + 1) % DRUNK.length))}
+      {@render big('mind', mind, brain, () => (calmed = (calmed + 1) % CALMED.length))}
     </section>
 
     <!-- the rest of the body, smaller -->
@@ -526,13 +531,13 @@
 
   .tracks {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--space-3) var(--space-2);
     padding-inline: var(--space-3);
   }
 
   .rest {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
 
   /* the rest: round buttons in their colour */

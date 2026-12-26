@@ -14,6 +14,7 @@
     firstNotebook,
     notebooks,
     notes,
+    reorderByTime,
     reorderList,
     searchEntries,
     type Folder,
@@ -31,7 +32,7 @@
   import { droplet } from '#lib/droplet.ts'
   import SortButton from '#lib/components/SortButton.svelte'
   import { Reorder } from '#lib/reorder.svelte.ts'
-  import { sortList, sorts } from '#lib/sorting.svelte.ts'
+  import { sameTime, sortList, sorts } from '#lib/sorting.svelte.ts'
   import { listen } from '#lib/gestures.ts'
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
@@ -53,8 +54,9 @@
   // the notes, sorted as picked; in their own order (custom), moved by hand with a long press
   const moving = new Reorder(
     () => sortList(list.rows, sorts.notes),
-    (rows) => reorderList(rows),
-    () => !finding && sorts.notes === 'custom'
+    (rows) => (sorts.notes === 'time' ? reorderByTime(rows) : reorderList(rows)),
+    () => !finding && sorts.notes !== 'title',
+    (a, b) => sorts.notes !== 'time' || sameTime(a, b)
   )
   const shownNotes = $derived(finding ? found.rows : moving.rows)
 
@@ -194,8 +196,6 @@
           {#if finding && !cards.pending && cards.rows.length === 0}
             <li class="nothing"><SearchX size={22} strokeWidth={1.5} aria-label="nothing found" /></li>
           {/if}
-          <!-- how they're sorted -->
-          {#if !finding && list.rows.length > 1}<li class="sort-row"><SortButton what="notes" /></li>{/if}
         </ul>
         <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
         {#if !finding}<ul class="notebooks" aria-label="notebooks">
@@ -229,6 +229,8 @@
             </li>
           </ul>{/if}
       </div>
+      <!-- how they're sorted: in the middle, under the grid and the notebooks -->
+      {#if !finding && list.rows.length > 1}<div class="sort-row"><SortButton what="notes" /></div>{/if}
     </section>
   </div>
 </div>

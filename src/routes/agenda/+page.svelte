@@ -8,7 +8,7 @@
   import SearchBar from '#lib/components/SearchBar.svelte'
   import SortButton from '#lib/components/SortButton.svelte'
   import { Reorder } from '#lib/reorder.svelte.ts'
-  import { sortDay, sortList, sorts } from '#lib/sorting.svelte.ts'
+  import { sameTime, sortDay, sortList, sorts } from '#lib/sorting.svelte.ts'
   import {
     count,
     dayEntries,
@@ -16,6 +16,7 @@
     listOrder,
     overdueEntries,
     problem,
+    reorderByTime,
     reorderDay,
     reorderList,
     searchEntries,
@@ -50,19 +51,17 @@
   })
   const found = searchEntries(() => (searching ? { text: term, limit: limit + 1 } : null))
   const more = $derived(searching && found.rows.length > limit)
-  // a day, or a list, sorted as picked for its kind; in their own order (custom), moved by hand with a long press
-  // (not in the trash or the archive, nor while the days or lists slide)
+  // a day, or a list, sorted as picked for its kind; moved by hand with a long press: anywhere in their own
+  // order (custom), among the same time by time (not by title; not in the trash or the archive, nor while the
+  // days or lists slide)
+  const sort = $derived(sorts[view.list ? 'list' : 'day'])
   const sorted = $derived(view.list ? sortList(forList.rows, sorts.list) : sortDay(forDay.rows, sorts.day))
   const moving = new Reorder(
     () => sorted,
-    (rows) => (view.list ? reorderList(rows) : reorderDay(rows)),
+    (rows) => (sort === 'time' ? reorderByTime(rows) : view.list ? reorderList(rows) : reorderDay(rows)),
     () =>
-      shift === 0 &&
-      !searching &&
-      !showOverdue &&
-      view.list !== 'trash' &&
-      view.list !== 'archive' &&
-      sorts[view.list ? 'list' : 'day'] === 'custom'
+      shift === 0 && !searching && !showOverdue && view.list !== 'trash' && view.list !== 'archive' && sort !== 'title',
+    (a, b) => sort !== 'time' || sameTime(a, b)
   )
   const entries = $derived(searching ? found.rows.slice(0, limit) : showOverdue ? overdue.rows : moving.rows)
 

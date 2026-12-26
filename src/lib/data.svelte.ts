@@ -440,6 +440,19 @@ export async function reorderList(rows: Entry[]) {
     (row, index) => row.order !== index + 1 && db.update('agenda', { id: row.id, order: Int.orThrow(index + 1) })
   )
 }
+// by time, moved among the same time: their start's position (PPPP), each time on its own; with no day,
+// their order
+export async function reorderByTime(rows: Entry[]) {
+  const db = await evolu
+  const counts = new Map<number | null, number>()
+  for (const row of rows) {
+    const time = row.start === null ? null : Math.floor(row.start / 10_000)
+    const place = (counts.get(time) ?? 0) + 1
+    counts.set(time, place)
+    if (time === null) db.update('agenda', { id: row.id, order: Int.orThrow(place) })
+    else db.update('agenda', { id: row.id, start: NonNegativeInt.orThrow(time * 10_000 + place) })
+  }
+}
 export async function reorderFocus(rows: Entry[]) {
   const db = await evolu
   rows.forEach((row, index) => db.update('agenda', { id: row.id, focus: NonNegativeInt.orThrow(index + 1) }))

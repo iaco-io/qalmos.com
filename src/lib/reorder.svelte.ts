@@ -18,7 +18,8 @@ export class Reorder<T extends { id: string }> {
   constructor(
     private source: () => readonly T[],
     private save: (rows: T[]) => void,
-    private enabled: () => boolean = () => true
+    private enabled: () => boolean = () => true,
+    private together: (a: T, b: T) => boolean = () => true // two items that may swap places
   ) {
     // the saved order arrived: the draft can go (or after a while, whatever came)
     $effect(() => {
@@ -94,8 +95,12 @@ export class Reorder<T extends { id: string }> {
       const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
       const home = { x: middle.x - lifted.dx, y: middle.y - lifted.dy }
       const position = order.indexOf(lifted.item.dataset.id!)
+      const byId = new Map(this.source().map((row) => [row.id, row]))
+      const mine = byId.get(lifted.item.dataset.id!)
       const over = items().find((other) => {
         if (other === lifted!.item) return false
+        const theirs = byId.get(other.dataset.id!)
+        if (mine && theirs && !this.together(mine, theirs)) return false
         const r = other.getBoundingClientRect()
         if (middle.x < r.left || middle.x > r.right || middle.y < r.top || middle.y > r.bottom) return false
         const its = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
