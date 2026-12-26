@@ -526,6 +526,11 @@
   }
 
   /* every card is 4 lines tall: its title (3 at most), and its text in the lines left */
+  /* moved, it's glass (the copy's background, app.css's .lifted) */
+  :global(.lifted) .note {
+    background: transparent;
+  }
+
   .note {
     --line: 1.2rem;
     --chip-color: var(--book); /* its droplet takes the notebook's color */

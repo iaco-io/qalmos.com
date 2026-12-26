@@ -23,7 +23,7 @@
     top: calc(env(safe-area-inset-top) + var(--space-4));
     left: 0;
     right: 0;
-    z-index: 20;
+    z-index: 40; /* over the moved item's copy too */
     display: flex;
     justify-content: center;
     gap: 4rem;
@@ -33,8 +33,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 4rem;
+    height: 4rem;
     border-radius: 50%;
     background: color-mix(in srgb, var(--color) 18%, var(--bg));
     color: var(--color);
@@ -65,7 +65,7 @@
 
   /* the finger over it: it grows and glows, still, to say "let go here" */
   .drop.over {
-    scale: 1.6;
+    scale: 1.5;
     background: color-mix(in srgb, var(--color) 45%, var(--bg));
     box-shadow: 0 0 1.5rem color-mix(in srgb, var(--color) 50%, transparent);
   }
