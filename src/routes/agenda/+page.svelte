@@ -8,10 +8,11 @@
   import SearchBar from '#lib/components/SearchBar.svelte'
   import SortButton from '#lib/components/SortButton.svelte'
   import { Reorder } from '#lib/reorder.svelte.ts'
-  import { sameTime, sortDay, sortList, sorts } from '#lib/sorting.svelte.ts'
+  import { sameTime, sortBy, sortDay, sortList, sorts, type Sort } from '#lib/sorting.svelte.ts'
   import {
     count,
     dayEntries,
+    folders,
     listEntries,
     listOrder,
     overdueEntries,
@@ -20,7 +21,9 @@
     reorderDay,
     reorderList,
     searchEntries,
-    type Entry
+    sortFolder,
+    type Entry,
+    type FolderId
   } from '#lib/data.svelte.ts'
   import { day, search, SEARCH_FROM, view } from '#lib/ui.svelte.ts'
   import { addDays, sameDay } from '#lib/dates.ts'
@@ -54,8 +57,13 @@
   // a day, or a list, sorted as picked for its kind; moved by hand with a long press: anywhere in their own
   // order (custom), among the same time by time (not by title; not in the trash or the archive, nor while the
   // days or lists slide)
-  const sort = $derived(sorts[view.list ? 'list' : 'day'])
-  const sorted = $derived(view.list ? sortList(forList.rows, sorts.list) : sortDay(forDay.rows, sorts.day))
+  // (a folder keeps its own, in the database; a day, or the inbox, trash or archive, one each on this device)
+  const taskFolders = folders()
+  const folder = $derived(taskFolders.rows.find((one) => one.id === view.list))
+  const sort: Sort = $derived(folder ? (folder.sort ?? 'custom') : view.list ? sorts.list : sorts.day)
+  const pickSort = (picked: Sort) =>
+    folder ? sortFolder(folder.id as FolderId, picked) : sortBy(view.list ? 'list' : 'day', picked)
+  const sorted = $derived(view.list ? sortList(forList.rows, sort) : sortDay(forDay.rows, sort))
   const moving = new Reorder(
     () => sorted,
     (rows) => (sort === 'time' ? reorderByTime(rows) : view.list ? reorderList(rows) : reorderDay(rows)),
@@ -143,7 +151,7 @@
   {/each}
   <!-- how it's sorted (a day, or a list: not a search, nor the overdue ones) -->
   {#if !searching && !showOverdue && entries.length > 1}
-    <li class="sort-row"><SortButton what={view.list ? 'list' : 'day'} /></li>
+    <li class="sort-row"><SortButton {sort} onpick={pickSort} /></li>
   {/if}
   {#if more}
     <li class="more-row">

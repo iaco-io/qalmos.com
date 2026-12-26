@@ -72,6 +72,7 @@ const Schema = {
     type: union('folder', 'notebook'),
     color: nullOr(Color),
     order: nullOr(Int), // position in the folder list
+    sort: nullOr(union('custom', 'time', 'title')), // how its entries (or notes) are sorted; empty: custom
     creation: nullOr(DateIso) // as an entry's
   }
 }
@@ -220,7 +221,7 @@ const foldersQuery = (type: FolderType) =>
   query((db) =>
     db
       .selectFrom('folder')
-      .select(['id', 'name', 'color'])
+      .select(['id', 'name', 'color', 'sort'])
       .where('isDeleted', 'is not', sqliteTrue)
       .where('type', '=', type)
       .orderBy('order')
@@ -610,6 +611,12 @@ export async function addFolder(name: string, color: Color | null = null, type: 
 }
 
 // a folder's (or notebook's) new name and color
+// how a folder's entries (or a notebook's notes) are sorted: kept with it
+export async function sortFolder(id: FolderId, sort: 'custom' | 'time' | 'title') {
+  const db = await evolu
+  db.update('folder', { id, sort })
+}
+
 export async function editFolder(id: FolderId, name: string, color: Color | null) {
   const valid = NonEmptyTrimmedString100.fromUnknown(name.trim())
   if (valid.ok) (await evolu).update('folder', { id, name: valid.value, color })

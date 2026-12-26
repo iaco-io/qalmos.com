@@ -17,6 +17,7 @@
     reorderByTime,
     reorderList,
     searchEntries,
+    sortFolder,
     type Folder,
     type FolderId
   } from '#lib/data.svelte.ts'
@@ -32,7 +33,7 @@
   import { droplet } from '#lib/droplet.ts'
   import SortButton from '#lib/components/SortButton.svelte'
   import { Reorder } from '#lib/reorder.svelte.ts'
-  import { sameTime, sortList, sorts } from '#lib/sorting.svelte.ts'
+  import { sameTime, sortList, type Sort } from '#lib/sorting.svelte.ts'
   import { listen } from '#lib/gestures.ts'
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
@@ -52,11 +53,13 @@
   const found = searchEntries(() => (finding ? { text: term, limit: 200, notes: true } : null))
   const cards = $derived(finding ? found : list)
   // the notes, sorted as picked; in their own order (custom), moved by hand with a long press
+  // (each notebook keeps its own sort)
+  const sort: Sort = $derived(shown?.sort ?? 'custom')
   const moving = new Reorder(
-    () => sortList(list.rows, sorts.notes),
-    (rows) => (sorts.notes === 'time' ? reorderByTime(rows) : reorderList(rows)),
-    () => !finding && sorts.notes !== 'title',
-    (a, b) => sorts.notes !== 'time' || sameTime(a, b)
+    () => sortList(list.rows, sort),
+    (rows) => (sort === 'time' ? reorderByTime(rows) : reorderList(rows)),
+    () => !finding && sort !== 'title',
+    (a, b) => sort !== 'time' || sameTime(a, b)
   )
   const shownNotes = $derived(finding ? found.rows : moving.rows)
 
@@ -230,7 +233,9 @@
           </ul>{/if}
       </div>
       <!-- how they're sorted: in the middle, under the grid and the notebooks -->
-      {#if !finding && list.rows.length > 1}<div class="sort-row"><SortButton what="notes" /></div>{/if}
+      {#if !finding && list.rows.length > 1}<div class="sort-row">
+          <SortButton {sort} onpick={(picked) => shown && sortFolder(shown.id, picked)} />
+        </div>{/if}
     </section>
   </div>
 </div>

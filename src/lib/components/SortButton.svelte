@@ -1,11 +1,11 @@
 <script lang="ts">
   import { ArrowDownAZ, Clock, ListFilter, UserPen } from '@lucide/svelte'
   import Popup from './Popup.svelte'
-  import { sortBy, sorts, type Sort, type Sorted } from '#lib/sorting.svelte.ts'
+  import type { Sort } from '#lib/sorting.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
 
   // under a list or grid: how it's sorted, picked in a popup (custom: as moved by hand, with a long press)
-  let { what }: { what: Sorted } = $props()
+  let { sort: current, onpick }: { sort: Sort; onpick: (sort: Sort) => void } = $props()
 
   let open = $state(false)
   const SORTS: { sort: Sort; icon: typeof Clock; label: string }[] = [
@@ -33,10 +33,10 @@
     {#each SORTS as { sort, icon: Icon, label } (sort)}
       <button
         type="button"
-        class:current={sorts[what] === sort}
-        aria-pressed={sorts[what] === sort}
+        class:current={current === sort}
+        aria-pressed={current === sort}
         onclick={() => {
-          sortBy(what, sort)
+          onpick(sort)
           open = false
         }}
       >

@@ -1,12 +1,13 @@
-// how a list is sorted: in its own order (custom, the one moved by hand), by time, or by title; a choice for
-// each kind of list (a day's, the other lists', the notes'), kept on this device
+// how a list is sorted: in its own order (custom, the one moved by hand), by time, or by title. a folder or
+// notebook keeps its own (in the database); the days, and the other lists (the inbox, the trash, the
+// archive), one each, kept on this device
 
 import { keep, read } from './stored.ts'
 
 export type Sort = 'custom' | 'time' | 'title'
-export type Sorted = 'day' | 'list' | 'notes'
+export type Sorted = 'day' | 'list'
 
-const DEFAULTS: Record<Sorted, Sort> = { day: 'time', list: 'custom', notes: 'custom' }
+const DEFAULTS: Record<Sorted, Sort> = { day: 'time', list: 'custom' }
 const KEY = (what: Sorted) => `sort-${what}`
 
 export const sorts = $state(
