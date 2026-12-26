@@ -1,0 +1,175 @@
+// moving items by hand: a long press on one ([data-id]) lifts it; dragged, it follows the finger and the others
+// glide aside to make room; let go, the new order is saved (and shown till the saved one comes back)
+
+import { tick } from 'svelte'
+import { on } from 'svelte/events'
+
+const HOLD = 450 // ms: a long press
+const SLACK = 8 // px a finger may wander while pressing, before it counts as a scroll
+const GLIDE = 180 // ms: the others making room
+
+// the item being moved, if any: other gestures (a row's swipes) stand aside meanwhile
+export const lifting = $state({ id: null as string | null })
+
+export class Reorder<T extends { id: string }> {
+  // the order while moving, and just after (till the saved order shows)
+  draft = $state<string[] | null>(null)
+
+  constructor(
+    private source: () => readonly T[],
+    private save: (rows: T[]) => void,
+    private enabled: () => boolean = () => true
+  ) {
+    // the saved order arrived: the draft can go (or after a while, whatever came)
+    $effect(() => {
+      const ids = this.source()
+        .map((row) => row.id)
+        .join()
+      if (this.draft && !lifting.id && ids === this.draft.join()) this.draft = null
+    })
+  }
+
+  // the rows, in the draft's order while there's one
+  get rows(): readonly T[] {
+    const rows = this.source()
+    if (!this.draft) return rows
+    const byId = new Map(rows.map((row) => [row.id, row]))
+    const drafted = this.draft.flatMap((id) => byId.get(id) ?? [])
+    return drafted.length === rows.length ? drafted : rows
+  }
+
+  // on the list (or grid) holding the items
+  attach = (list: HTMLElement) => {
+    let holding: ReturnType<typeof setTimeout> | undefined
+    let pressed: { x: number; y: number; pointer: number; item: HTMLElement } | null = null
+    let lifted: { item: HTMLElement; x: number; y: number; left: number; top: number; dx: number; dy: number } | null =
+      null
+    let order: string[] = []
+    let finger = { x: 0, y: 0 }
+
+    const items = () => [...list.querySelectorAll<HTMLElement>('[data-id]')]
+    // the lifted one stays under the finger, wherever its place now is
+    const follow = () => {
+      if (!lifted) return
+      const { item, x, y, left, top } = lifted
+      lifted.dx = finger.x - x - (item.offsetLeft - left)
+      lifted.dy = finger.y - y - (item.offsetTop - top)
+      item.style.translate = `${lifted.dx}px ${lifted.dy}px`
+    }
+
+    const lift = () => {
+      if (!pressed) return
+      const { item, x, y, pointer } = pressed
+      lifted = { item, x, y, left: item.offsetLeft, top: item.offsetTop, dx: 0, dy: 0 }
+      order = this.source().map((row) => row.id)
+      this.draft = order
+      lifting.id = item.dataset.id ?? null
+      item.classList.add('lifted')
+      list.setPointerCapture(pointer)
+      navigator.vibrate?.(10)
+    }
+
+    // (one at a time: a move waits for the page to redraw; the finger may move on meanwhile, so one more after)
+    let busy = false
+    let again = false
+    const move = async () => {
+      if (!lifted) return
+      if (busy) return void (again = true)
+      busy = true
+      await place()
+      busy = false
+      if (again) {
+        again = false
+        void move()
+      }
+    }
+
+    const place = async () => {
+      if (!lifted) return
+      follow()
+      // the other item the lifted one's middle is over, once past that one's middle in the way it moves (up or
+      // down; in a grid's row, left or right): it takes that one's place, and doesn't swap back as the other
+      // glides into its old place
+      const box = lifted.item.getBoundingClientRect()
+      const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+      const home = { x: middle.x - lifted.dx, y: middle.y - lifted.dy }
+      const position = order.indexOf(lifted.item.dataset.id!)
+      const over = items().find((other) => {
+        if (other === lifted!.item) return false
+        const r = other.getBoundingClientRect()
+        if (middle.x < r.left || middle.x > r.right || middle.y < r.top || middle.y > r.bottom) return false
+        const its = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+        const sameRow = Math.abs(its.y - home.y) < r.height / 2
+        const earlier = order.indexOf(other.dataset.id!) < position
+        if (sameRow) return earlier ? middle.x < its.x : middle.x > its.x
+        return earlier ? middle.y < its.y : middle.y > its.y
+      })
+      if (!over) return
+      const [id, to] = [lifted.item.dataset.id!, order.indexOf(over.dataset.id!)]
+      const from = order.indexOf(id)
+      if (to < 0 || from === to) return
+      // the others glide from where they were (first, last, invert, play)
+      const before = new Map(items().map((item) => [item, item.getBoundingClientRect()]))
+      order = order.toSpliced(from, 1).toSpliced(to, 0, id)
+      this.draft = order
+      await tick()
+      for (const [item, was] of before) {
+        if (item === lifted?.item || !item.isConnected) continue
+        const now = item.getBoundingClientRect()
+        const [dx, dy] = [was.left - now.left, was.top - now.top]
+        if (dx || dy)
+          item.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], {
+            duration: GLIDE,
+            easing: 'ease-out'
+          })
+      }
+      follow()
+    }
+
+    const drop = () => {
+      clearTimeout(holding)
+      pressed = null
+      if (!lifted) return
+      const { item } = lifted
+      lifted = null
+      item.classList.remove('lifted')
+      item.style.translate = ''
+      lifting.id = null
+      const byId = new Map(this.source().map((row) => [row.id, row]))
+      this.save(order.flatMap((id) => byId.get(id) ?? []))
+      setTimeout(() => (this.draft = null), 1500) // (the saved order, by then)
+      // the click this press ends in opens nothing
+      list.addEventListener('click', (event) => (event.stopPropagation(), event.preventDefault()), {
+        capture: true,
+        once: true
+      })
+    }
+
+    const offs = [
+      on(list, 'pointerdown', (event) => {
+        const item = (event.target as Element).closest<HTMLElement>('[data-id]')
+        if (!this.enabled() || !item || !list.contains(item) || (event.target as Element).closest('.actions')) return
+        pressed = { x: event.clientX, y: event.clientY, pointer: event.pointerId, item }
+        finger = { x: event.clientX, y: event.clientY }
+        holding = setTimeout(lift, HOLD)
+      }),
+      on(list, 'pointermove', (event) => {
+        finger = { x: event.clientX, y: event.clientY }
+        if (lifted) return void move()
+        if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > SLACK) {
+          clearTimeout(holding)
+          pressed = null
+        }
+      }),
+      on(list, 'pointerup', drop),
+      on(list, 'pointercancel', drop),
+      // while lifted, the finger moves the item, not the page; no menu for the long press
+      on(list, 'touchmove', (event) => lifted && event.preventDefault(), { passive: false }),
+      on(list, 'contextmenu', (event) => (pressed || lifted) && event.preventDefault())
+    ]
+    return () => {
+      clearTimeout(holding)
+      offs.forEach((off) => off())
+    }
+  }
+}

@@ -98,11 +98,17 @@
 <script lang="ts">
   import { Wind } from '@lucide/svelte'
   import { on } from 'svelte/events'
-  import { focusEntries, leaveFocus, notebooks, type Entry } from '#lib/data.svelte.ts'
+  import { focusEntries, leaveFocus, notebooks, reorderFocus, type Entry } from '#lib/data.svelte.ts'
+  import { lifting, Reorder } from '#lib/reorder.svelte.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
 
   // the entries in focus: the first, "now", in the middle of the screen; the rest under it
   const focused = focusEntries()
+  // a long press lifts one, to move it up or down (its place in focus)
+  const moving = new Reorder(
+    () => focused.rows,
+    (rows) => reorderFocus(rows)
+  )
   const books = notebooks()
   const isNote = (entry: Entry) => books.rows.some((book) => book.id === entry.folder)
 
@@ -120,6 +126,7 @@
         }),
         on(row, 'pointermove', (event) => {
           if (!from || event.pointerId !== from.id) return
+          if (lifting.id) return void ((from = null), (sliding = null)) // being moved, not slid
           const dx = event.clientX - from.x
           if (!moved && Math.abs(dx) < 8) return
           if (!moved) row.setPointerCapture(event.pointerId)
@@ -127,7 +134,7 @@
           sliding = { id: entry.id, dx }
         }),
         on(row, 'pointerup', () => {
-          if (!from) return
+          if (!from || lifting.id) return void (from = null)
           from = null
           const dx = sliding?.dx ?? 0
           sliding = null
@@ -258,9 +265,10 @@
   {#if focused.loaded && focused.rows.length === 0}
     <p class="empty" aria-label="nothing in focus"><Wind size={32} strokeWidth={1.25} /></p>
   {:else}
-    <ul class="now">
-      {#each focused.rows as entry, index (entry.id)}
+    <ul class="now" class:moving={moving.draft !== null} {@attach moving.attach}>
+      {#each moving.rows as entry, index (entry.id)}
         <li
+          data-id={entry.id}
           class:first={index === 0}
           style:--order={index}
           class:going={sliding?.id === entry.id && Math.abs(sliding.dx) >= AWAY}
@@ -584,16 +592,21 @@
   .glow,
   .hills,
   .empty {
-    animation: appear 1.2s ease-out both;
+    animation: appear 1.2s ease-out backwards;
   }
 
   li {
-    animation: appear 0.8s ease-out both;
+    animation: appear 0.8s ease-out backwards;
     animation-delay: calc(0.25s + var(--order) * 0.12s);
   }
 
   .pet {
-    animation: appear 0.8s ease-out 0.9s both;
+    animation: appear 0.8s ease-out 0.9s backwards;
+  }
+
+  /* moved in the page, an entry would come in again: not while moving them */
+  .now.moving li {
+    animation: none;
   }
 
   @keyframes appear {

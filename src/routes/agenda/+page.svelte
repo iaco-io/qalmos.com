@@ -6,6 +6,9 @@
   import EntryRow, { type Question } from '#lib/components/EntryRow.svelte'
   import EntryPopups from '#lib/components/EntryPopups.svelte'
   import SearchBar from '#lib/components/SearchBar.svelte'
+  import SortButton from '#lib/components/SortButton.svelte'
+  import { Reorder } from '#lib/reorder.svelte.ts'
+  import { sortDay, sortList, sorts } from '#lib/sorting.svelte.ts'
   import {
     count,
     dayEntries,
@@ -13,6 +16,8 @@
     listOrder,
     overdueEntries,
     problem,
+    reorderDay,
+    reorderList,
     searchEntries,
     type Entry
   } from '#lib/data.svelte.ts'
@@ -45,9 +50,21 @@
   })
   const found = searchEntries(() => (searching ? { text: term, limit: limit + 1 } : null))
   const more = $derived(searching && found.rows.length > limit)
-  const entries = $derived(
-    searching ? found.rows.slice(0, limit) : view.list ? forList.rows : showOverdue ? overdue.rows : forDay.rows
+  // a day, or a list, sorted as picked for its kind; in their own order (custom), moved by hand with a long press
+  // (not in the trash or the archive, nor while the days or lists slide)
+  const sorted = $derived(view.list ? sortList(forList.rows, sorts.list) : sortDay(forDay.rows, sorts.day))
+  const moving = new Reorder(
+    () => sorted,
+    (rows) => (view.list ? reorderList(rows) : reorderDay(rows)),
+    () =>
+      shift === 0 &&
+      !searching &&
+      !showOverdue &&
+      view.list !== 'trash' &&
+      view.list !== 'archive' &&
+      sorts[view.list ? 'list' : 'day'] === 'custom'
   )
+  const entries = $derived(searching ? found.rows.slice(0, limit) : showOverdue ? overdue.rows : moving.rows)
 
   // the empty state waits for the data (or a second, if the database is slow), so it doesn't flash by
   let waited = $state(false)
@@ -86,7 +103,7 @@
   <p class="problem" role="alert">{problem.message}</p>
 {/if}
 
-<ul class="entries" data-empty-space>
+<ul class="entries" data-empty-space {@attach moving.attach}>
   {#if shift === 0}<SearchBar />{/if}
   {#if !searching && !view.list && sameDay(shown, day.today) && (overdue.rows.length || view.overdue)}
     <li class="overdue-row">
@@ -125,6 +142,10 @@
       {/if}
     </li>
   {/each}
+  <!-- how it's sorted (a day, or a list: not a search, nor the overdue ones) -->
+  {#if !searching && !showOverdue && entries.length > 1}
+    <li class="sort-row"><SortButton what={view.list ? 'list' : 'day'} /></li>
+  {/if}
   {#if more}
     <li class="more-row">
       <button type="button" class="pill more" onclick={() => (limit += PAGE)}>
@@ -213,6 +234,10 @@
   }
 
   /* a search found more than shown: the next ones */
+  .sort-row {
+    justify-self: center;
+  }
+
   .more-row {
     justify-self: center;
     padding-top: var(--space-2);

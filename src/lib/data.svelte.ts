@@ -82,7 +82,7 @@ const query = createQueryBuilder(Schema)
 const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'order', 'status', 'archived', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
@@ -422,6 +422,29 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
 }
 
 // open → done; done or canceled → open
+// a new order, moved by hand: a day's entries number their start's position (PPPP), whatever their time;
+// a list's entries and notes, their order; the ones in focus, their place in it
+export async function reorderDay(rows: Entry[]) {
+  const db = await evolu
+  rows.forEach((row, index) => {
+    if (row.start !== null)
+      db.update('agenda', {
+        id: row.id,
+        start: NonNegativeInt.orThrow(Math.floor(row.start / 10_000) * 10_000 + index + 1)
+      })
+  })
+}
+export async function reorderList(rows: Entry[]) {
+  const db = await evolu
+  rows.forEach(
+    (row, index) => row.order !== index + 1 && db.update('agenda', { id: row.id, order: Int.orThrow(index + 1) })
+  )
+}
+export async function reorderFocus(rows: Entry[]) {
+  const db = await evolu
+  rows.forEach((row, index) => db.update('agenda', { id: row.id, focus: NonNegativeInt.orThrow(index + 1) }))
+}
+
 // focus holds up to 5 entries, in places 1 to 5
 export const FOCUS = 5
 

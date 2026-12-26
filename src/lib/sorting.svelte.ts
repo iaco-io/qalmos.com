@@ -1,0 +1,45 @@
+// how a list is sorted: in its own order (custom, the one moved by hand), by time, or by title; a choice for
+// each kind of list (a day's, the other lists', the notes'), kept on this device
+
+import { keep, read } from './stored.ts'
+
+export type Sort = 'custom' | 'time' | 'title'
+export type Sorted = 'day' | 'list' | 'notes'
+
+const DEFAULTS: Record<Sorted, Sort> = { day: 'time', list: 'custom', notes: 'custom' }
+const KEY = (what: Sorted) => `sort-${what}`
+
+export const sorts = $state(
+  Object.fromEntries(
+    (Object.keys(DEFAULTS) as Sorted[]).map((what) => [what, (read(KEY(what)) as Sort | null) ?? DEFAULTS[what]])
+  ) as Record<Sorted, Sort>
+)
+
+export function sortBy(what: Sorted, sort: Sort) {
+  sorts[what] = sort
+  keep(KEY(what), sort)
+}
+
+// sorted copies: by a number (empty last), or by title
+const byNumber = <T>(rows: readonly T[], value: (row: T) => number | null) =>
+  rows.toSorted((a, b) => (value(a) ?? Infinity) - (value(b) ?? Infinity))
+const byTitle = <T extends { title: string | null }>(rows: readonly T[]) =>
+  rows.toSorted((a, b) =>
+    (a.title ?? '').localeCompare(b.title ?? '', undefined, { sensitivity: 'base', numeric: true })
+  )
+
+type Row = { title: string | null; start: number | null; order: number | null }
+
+// a day's entries: their own order is their start's position (PPPP), whatever their time
+export function sortDay<T extends Row>(rows: readonly T[], sort: Sort) {
+  if (sort === 'title') return byTitle(rows)
+  if (sort === 'custom') return byNumber(rows, (row) => (row.start === null ? null : row.start % 10_000))
+  return rows // (by time: as they come)
+}
+
+// a list's entries, or notes: their own order is their order; by time, by their day and time (none last)
+export function sortList<T extends Row>(rows: readonly T[], sort: Sort) {
+  if (sort === 'title') return byTitle(rows)
+  if (sort === 'time') return byNumber(rows, (row) => row.start)
+  return byNumber(rows, (row) => row.order)
+}

@@ -10,7 +10,15 @@
     Star
   } from '@lucide/svelte'
   import { BIODATA, USER } from '#lib/placeholders.ts'
-  import { firstNotebook, notebooks, notes, searchEntries, type Folder, type FolderId } from '#lib/data.svelte.ts'
+  import {
+    firstNotebook,
+    notebooks,
+    notes,
+    reorderList,
+    searchEntries,
+    type Folder,
+    type FolderId
+  } from '#lib/data.svelte.ts'
   import { noteSearch, SEARCH_FROM, shownNotebook } from '#lib/ui.svelte.ts'
   import SearchBar from '#lib/components/SearchBar.svelte'
   import { mark, paint } from '#lib/colors.ts'
@@ -21,6 +29,9 @@
   import { settings } from '#lib/components/Settings.svelte'
   import { on } from 'svelte/events'
   import { droplet } from '#lib/droplet.ts'
+  import SortButton from '#lib/components/SortButton.svelte'
+  import { Reorder } from '#lib/reorder.svelte.ts'
+  import { sortList, sorts } from '#lib/sorting.svelte.ts'
   import { listen } from '#lib/gestures.ts'
 
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
@@ -39,6 +50,13 @@
   const finding = $derived(noteSearch.open && term.length >= SEARCH_FROM)
   const found = searchEntries(() => (finding ? { text: term, limit: 200, notes: true } : null))
   const cards = $derived(finding ? found : list)
+  // the notes, sorted as picked; in their own order (custom), moved by hand with a long press
+  const moving = new Reorder(
+    () => sortList(list.rows, sorts.notes),
+    (rows) => reorderList(rows),
+    () => !finding && sorts.notes === 'custom'
+  )
+  const shownNotes = $derived(finding ? found.rows : moving.rows)
 
   let popup: FolderPopup
   const opened = (id: FolderId) => (shownNotebook.id = id)
@@ -155,10 +173,10 @@
       <!-- pulled down: a search over the notes -->
       <SearchBar search={noteSearch} tag="div" />
       <div class="shelf" style:--book={tint(shown)}>
-        <ul class="grid">
+        <ul class="grid" {@attach moving.attach}>
           {#if cards.pending}<li class="wait"><Loading /></li>{/if}
-          {#each cards.rows as note (note.id)}
-            <li>
+          {#each shownNotes as note (note.id)}
+            <li data-id={note.id}>
               <button
                 type="button"
                 class="note"
@@ -176,6 +194,8 @@
           {#if finding && !cards.pending && cards.rows.length === 0}
             <li class="nothing"><SearchX size={22} strokeWidth={1.5} aria-label="nothing found" /></li>
           {/if}
+          <!-- how they're sorted -->
+          {#if !finding && list.rows.length > 1}<li class="sort-row"><SortButton what="notes" /></li>{/if}
         </ul>
         <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
         {#if !finding}<ul class="notebooks" aria-label="notebooks">
@@ -471,6 +491,11 @@
   /* the search bar: 10px of room under it (its own 8, and 2 more) */
   .notes :global(.search) {
     margin-bottom: 2px;
+  }
+
+  .sort-row {
+    display: flex;
+    justify-content: center;
   }
 
   .shelf {

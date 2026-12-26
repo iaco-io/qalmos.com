@@ -37,6 +37,7 @@
   } from '@lucide/svelte'
   import Tomorrow from '#lib/icons/Tomorrow.svelte'
   import { openEntry } from './Editor.svelte'
+  import { lifting } from '#lib/reorder.svelte.ts'
   import { moveTo, timeOf, toggleArchived, toggleCanceled, toggleDone, toggleFocus, untrash } from '#lib/data.svelte.ts'
 
   // one entry of a list: swiped right it's done (or open again); swiped left, its buttons show
@@ -132,6 +133,7 @@
         }),
         on(element, 'pointermove', (event) => {
           if (!start) return
+          if (lifting.id) return void (start = null) // being moved by hand, not swiped
           const moved = event.clientX - start.x
           if (!swipe) {
             if (Math.abs(event.clientY - start.y) > SLOP) return void (start = null) // a scroll
