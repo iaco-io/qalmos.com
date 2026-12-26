@@ -55,6 +55,14 @@
     pointer-events: none;
   }
 
+  /* an unseen ring around it, as big as it grows (1.5×): the finger counts as over it there too */
+  .drop::after {
+    content: '';
+    position: absolute;
+    inset: -1rem;
+    border-radius: 50%;
+  }
+
   .trash {
     --color: var(--red);
   }
