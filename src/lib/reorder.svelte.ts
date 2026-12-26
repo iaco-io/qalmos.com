@@ -50,6 +50,9 @@ export class Reorder<T extends { id: string }> {
       null
     let order: string[] = []
     let finger = { x: 0, y: 0 }
+    // what's drawn under the finger: a copy of the item over everything (the item itself is clipped by the
+    // scrolling list, and hidden under the bars around it), the item stays in its place, unseen, meanwhile
+    let ghost: { layer: HTMLElement; copy: HTMLElement; from: DOMRect } | null = null
 
     const items = () => [...list.querySelectorAll<HTMLElement>('[data-id]')]
     // the lifted one stays under the finger, wherever its place now is
@@ -58,7 +61,36 @@ export class Reorder<T extends { id: string }> {
       const { item, x, y, left, top } = lifted
       lifted.dx = finger.x - x - (item.offsetLeft - left)
       lifted.dy = finger.y - y - (item.offsetTop - top)
-      item.style.translate = `${lifted.dx}px ${lifted.dy}px`
+      if (ghost) ghost.copy.style.translate = `${finger.x - x}px ${finger.y - y}px`
+    }
+
+    // the copy keeps its styles: inside copies of the item's ancestors (which take no room: display contents)
+    const copy = (item: HTMLElement) => {
+      const layer = document.createElement('div')
+      layer.style.cssText = 'position: fixed; inset: 0; z-index: 30; pointer-events: none'
+      let into: HTMLElement = layer
+      const chain: HTMLElement[] = []
+      for (let at = item.parentElement; at && at !== document.body; at = at.parentElement) chain.unshift(at)
+      for (const ancestor of chain) {
+        const shell = ancestor.cloneNode(false) as HTMLElement
+        shell.removeAttribute('id')
+        shell.style.cssText = 'display: contents'
+        into = into.appendChild(shell)
+      }
+      const from = item.getBoundingClientRect()
+      const copy = into.appendChild(item.cloneNode(true) as HTMLElement)
+      copy.removeAttribute('data-id')
+      Object.assign(copy.style, {
+        position: 'fixed',
+        left: `${from.left}px`,
+        top: `${from.top}px`,
+        width: `${from.width}px`,
+        height: `${from.height}px`,
+        margin: '0'
+      })
+      copy.classList.add('lifted')
+      document.body.append(layer)
+      return { layer, copy, from }
     }
 
     const lift = () => {
@@ -68,7 +100,8 @@ export class Reorder<T extends { id: string }> {
       order = this.source().map((row) => row.id)
       this.draft = order
       lifting.id = item.dataset.id ?? null
-      item.classList.add('lifted')
+      ghost = copy(item)
+      item.style.visibility = 'hidden'
       list.setPointerCapture(pointer)
       navigator.vibrate?.(10)
     }
@@ -148,13 +181,24 @@ export class Reorder<T extends { id: string }> {
       if (!lifted) return
       const { item } = lifted
       lifted = null
-      item.classList.remove('lifted')
-      item.style.translate = ''
       lifting.id = null
       const byId = new Map(this.source().map((row) => [row.id, row]))
       const where = lifting.over
       lifting.over = null
       const row = byId.get(item.dataset.id ?? '')
+      // the copy glides into the item's place (or, thrown away, shrinks into the trash or the archive)
+      const { layer, copy: shown, from } = ghost!
+      ghost = null
+      const to = item.getBoundingClientRect()
+      const end = where
+        ? { scale: '0.3', opacity: 0 }
+        : { translate: `${to.left - from.left}px ${to.top - from.top}px`, scale: '1' }
+      shown
+        .animate([{}, end], { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' })
+        .finished.finally(() => {
+          layer.remove()
+          item.style.visibility = ''
+        })
       if (where && row && this.toss) {
         this.draft = null
         this.toss(row, where)

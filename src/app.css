@@ -226,13 +226,14 @@ textarea,
   }
 }
 
-/* an item lifted by a long press, to be moved: raised a little over the others, as a card */
+/* an item lifted by a long press, to be moved (a copy of it, over everything): raised a little, as a card */
 .lifted {
-  position: relative;
-  z-index: 5;
   scale: 1.03;
   border-radius: 0.875rem;
-  background: var(--surface);
+  /* glass: what it's over shows through, blurred (over the item's own, lighter background) */
+  background: color-mix(in srgb, var(--surface) 70%, transparent) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
   transition: scale 0.15s;
   -webkit-user-select: none;

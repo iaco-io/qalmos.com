@@ -36,9 +36,11 @@
     width: 4rem;
     height: 4rem;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--color) 22%, var(--surface));
+    background: color-mix(in srgb, var(--color) 12%, transparent);
     color: var(--color);
-    transition: scale 0.15s;
+    transition:
+      scale 0.15s,
+      background 0.15s;
   }
 
   /* a droplet's ripples: two rings spreading out and fading, one after the other */
@@ -67,8 +69,8 @@
 
   /* the finger over it: it grows, to say "let go here" */
   .drop.over {
-    scale: 1.25;
-    background: color-mix(in srgb, var(--color) 40%, var(--surface));
+    scale: 1.5;
+    background: color-mix(in srgb, var(--color) 45%, transparent);
   }
 
   @keyframes ripple {
