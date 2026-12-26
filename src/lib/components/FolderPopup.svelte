@@ -25,7 +25,7 @@
     onremove?: (id: FolderId) => void
   } = $props()
 
-  const NAME = 16 // characters in a name: it stays a small pill
+  const NAME = 20 // characters in a name: it stays a small pill
 
   let open = $state(false)
   let editing = $state<FolderId | null>(null)

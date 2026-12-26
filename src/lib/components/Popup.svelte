@@ -60,8 +60,9 @@
     dialog.style.top = `${fit(top, height, view.top + edge.top, view.top + view.height - edge.bottom)}px`
   }
 
-  // the keyboard, coming or going, changes the room: for a field inside it, it lifts just enough to keep
-  // that field in sight; otherwise it's placed again (by what opened it, inside what's left of the screen)
+  // the keyboard, coming or going, changes the room: with a field inside it, it lifts above the keyboard,
+  // whole if it fits (its top kept in sight), and at least enough to keep that field in sight; otherwise it's
+  // placed again (by what opened it, inside what's left of the screen)
   $effect(() => {
     void keyboard.height
     untrack(() => {
@@ -69,13 +70,16 @@
       const field = document.activeElement
       if (!keyboard.height || !field || field === dialog || !dialog.contains(field)) return place()
       const view = visualViewport
-      const over = field.getBoundingClientRect().bottom + EDGE - (view ? view.offsetTop + view.height : innerHeight)
-      if (over <= 0) return
+      const sight = { top: view?.offsetTop ?? 0, bottom: view ? view.offsetTop + view.height : innerHeight }
       const box = dialog.getBoundingClientRect()
+      let top = Math.max(box.top - Math.max(0, box.bottom + EDGE - sight.bottom), sight.top + EDGE)
+      const fieldBottom = field.getBoundingClientRect().bottom + (top - box.top)
+      if (fieldBottom + EDGE > sight.bottom) top -= fieldBottom + EDGE - sight.bottom
+      if (Math.abs(top - box.top) < 1) return
       dialog.style.inset = 'auto'
       dialog.style.margin = '0'
       dialog.style.left = `${box.left}px`
-      dialog.style.top = `${box.top - over}px`
+      dialog.style.top = `${top}px`
     })
   })
 
@@ -107,7 +111,7 @@
       opener = untrack(() => keyboard.height) ? null : touched
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       dialog.showModal()
-      place()
+      untrack(place) // (placing reads the keyboard: its coming must not open it again, taking a field's focus)
       // the popup itself takes the focus, not its first button (which would show a focus ring)
       dialog.focus()
       if (!calm()) grow()

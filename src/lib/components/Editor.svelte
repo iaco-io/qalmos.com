@@ -36,8 +36,10 @@
     Notebook,
     Maximize2,
     Minimize2,
+    Plus,
     Square,
     Trash2,
+    Wind,
     X
   } from '@lucide/svelte'
   import {
@@ -50,6 +52,7 @@
     rename,
     setStatus,
     TITLE_MAX,
+    toggleFocus,
     type Status
   } from '#lib/data.svelte.ts'
 
@@ -59,6 +62,15 @@
 
   const details = entryDetails(() => entry.id)
   const saved = $derived(details.rows[0])
+
+  // into focus, or out of it
+  let full = $state(false)
+  async function focus() {
+    if (saved && (await toggleFocus(saved)) === false) {
+      full = true
+      setTimeout(() => (full = false), 400)
+    }
+  }
 
   // what's typed is the truth while the screen is open (saving trims; the field doesn't)
   let title = $state(untrack(() => entry.title ?? ''))
@@ -208,6 +220,21 @@
         {#if place.icon}<place.icon size={16} />{/if}<span class="name">{place.name}</span>
       </span>
     {/if}
+    <!-- into focus (wind and a plus), or out of it (in focus: the wind alone, lit blue); the same width either way;
+         focus full: a small shake -->
+    {#if saved && !saved.isDeleted}
+      <button
+        type="button"
+        class="focus"
+        class:focused={saved.focus !== null}
+        class:full
+        aria-label={saved.focus === null ? 'into focus' : 'out of focus'}
+        aria-pressed={saved.focus !== null}
+        onclick={focus}
+      >
+        <Wind size={18} strokeWidth={1.5} />{#if saved.focus === null}<Plus size={12} strokeWidth={2} />{/if}
+      </button>
+    {/if}
     <!-- on a wide screen: fill it, or go back to the right side -->
     <button
       type="button"
@@ -288,6 +315,41 @@
   }
 
   /* a plain round icon button */
+  /* focus: always as wide, lit blue while the entry is in focus */
+  .focus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 2.25rem;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .focus.focused {
+    background: color-mix(in srgb, var(--blue) 22%, transparent);
+    color: var(--blue);
+  }
+
+  .focus.full {
+    animation: shake 0.4s;
+  }
+
+  @keyframes shake {
+    25%,
+    75% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+  }
+
   .icon {
     display: grid;
     place-items: center;

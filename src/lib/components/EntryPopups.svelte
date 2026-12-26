@@ -130,7 +130,7 @@
               aria-pressed={folder.id === picked}
               onclick={() => (picked = folder.id)}
             >
-              {folder.name}
+              <span class="name">{folder.name}</span>
             </button>
           </li>
         {/each}
@@ -304,6 +304,7 @@
   /* the folders to move into: one line each */
   .folders {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* as wide as the list, whatever the names */
     gap: var(--space-1);
     width: 14rem;
     max-height: 50vh;
@@ -322,21 +323,26 @@
 
   /* the reminders: two to a row */
   .reminders {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .folders button {
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    overflow: hidden;
     border: none;
     border-radius: 999px;
     background: color-mix(in srgb, var(--text-muted) 10%, transparent);
     color: var(--text);
     font: inherit;
+    cursor: pointer;
+  }
+
+  /* a name too long for its button ends in … (on a span: safari won't do it on a button itself) */
+  .folders .name {
+    display: block;
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    cursor: pointer;
   }
 
   .folders button.current {
