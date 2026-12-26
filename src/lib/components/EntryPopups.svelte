@@ -34,6 +34,7 @@
     unschedule,
     reminders,
     addReminder,
+    REMINDERS,
     removeReminder,
     type Entry,
     type FolderId
@@ -69,6 +70,10 @@
   // its reminders (a tap on one takes it away), and the one on the wheels, added with + (15 min, to start)
   const reminding = reminders(() => (asking?.what === 'remind' ? asking.entry?.id : null))
   let remind = $state(104)
+  // (none twice, and no more than REMINDERS)
+  const had = $derived(
+    reminding.rows.length >= REMINDERS || reminding.rows.some((reminder) => reminder.before === remind)
+  )
 
   function answer(action?: (entry: Entry) => unknown) {
     if (asking?.entry && action) action(asking.entry)
@@ -190,6 +195,7 @@
         type="button"
         class="ok"
         aria-label="add the reminder"
+        disabled={had}
         onclick={() => asking?.entry && addReminder(asking.entry.id, remind, reminding.rows)}
       >
         <Plus size={20} />

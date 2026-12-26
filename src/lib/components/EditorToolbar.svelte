@@ -50,10 +50,24 @@
     onremind: () => void // the reminder button: its popup to pick how long before
   } = $props()
 
-  // its reminders: the one nearest its start shows, with how many more
+  // its reminders: when the first to ring rings, and the next (or, with more, how many more)
   const reminding = reminders(() => entry.id)
-  const first = $derived(reminding.rows[0]?.before ?? null)
-  const more = $derived(reminding.rows.length - 1)
+  const befores = $derived(reminding.rows.map((reminder) => reminder.before ?? 0))
+  // when a reminder rings: its day (only if not the entry's own), its time and its share of that day; without
+  // a day to count back from, how long before
+  function ring(before: number) {
+    const on = dayOf(entry)
+    if (!on) return { day: '', time: reminderLabel(before), share: null }
+    let fraction = (timeOf(entry) ?? 0) - reminderTime(before) / 10_000
+    let days = reminderDays(before)
+    if (fraction < 0) [fraction, days] = [fraction + 1, days + 1]
+    const day = new Date(on.getFullYear(), on.getMonth(), on.getDate() - days)
+    return {
+      day: days ? monthDay(day, day.getFullYear() !== on.getFullYear()) : '',
+      time: hhmm(Math.min(Math.round(fraction * 1440), 1439)),
+      share: Math.round(fraction * 100)
+    }
+  }
 
   // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
   const when = $derived.by(() => {
@@ -125,6 +139,15 @@
   }
 </script>
 
+<!-- when a reminder rings: dec-20 16:45 (70%), its day only when not the entry's own -->
+{#snippet rings(before: number)}
+  {@const at = ring(before)}
+  <span>
+    {#if at.day}{at.day}{/if}
+    {at.time}{#if at.share !== null}<small>({at.share}<span class="unit">%</span>)</small>{/if}
+  </span>
+{/snippet}
+
 <!-- tapping them leaves the focus and cursor where they are -->
 <div class="corner" role="toolbar" aria-label="entry" tabindex="-1" onmousedown={(event) => event.preventDefault()}>
   <button
@@ -143,7 +166,7 @@
   <button
     type="button"
     class="pill"
-    class:bare={first === null}
+    class:bare={!befores.length}
     aria-label="reminder"
     onclick={(event) => {
       droplet(event.currentTarget)
@@ -151,15 +174,11 @@
     }}
   >
     <BellRing size={20} strokeWidth={1.5} aria-hidden="true" />
-    {#if first !== null}
+    {#if befores.length}
       <span class="when">
-        <span>
-          {reminderLabel(first)}{#if more > 0}<span class="more">+{more}</span>{/if}
-        </span>
-        <span>
-          {#if reminderDays(first)}{reminderDays(first)} d{/if}
-          {Math.round(reminderTime(first) / 100)}<span class="unit">%</span>
-        </span>
+        {@render rings(befores[0])}
+        {#if befores.length === 2}{@render rings(befores[1])}
+        {:else if befores.length > 2}<span class="more">+{befores.length - 1}</span>{/if}
       </span>
     {/if}
   </button>
@@ -246,7 +265,6 @@
 <style>
   /* how many reminders more than the one shown */
   .more {
-    margin-left: 0.25em;
     color: var(--text-muted);
   }
 

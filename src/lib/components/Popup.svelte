@@ -250,6 +250,12 @@
     filter: brightness(0.9);
   }
 
+  /* an answer that can't be given now (as adding a reminder that's there already) */
+  dialog :global(.answers button:disabled) {
+    opacity: 0.35;
+    cursor: default;
+  }
+
   dialog:focus {
     outline: none;
   }

@@ -543,7 +543,7 @@ export async function toggleArchived(entry: Entry) {
 }
 
 // into a folder, or out of any (keeping its day, if it has one)
-// an entry's reminders, soonest to its start first
+// an entry's reminders, the one ringing first (furthest before its start) first
 const remindersQuery = (entry: AgendaId) =>
   query((db) =>
     db
@@ -551,7 +551,7 @@ const remindersQuery = (entry: AgendaId) =>
       .select(['id', 'before'])
       .where('entry', '=', entry)
       .where('isDeleted', 'is not', sqliteTrue)
-      .orderBy('before')
+      .orderBy('before', 'desc')
   )
 export type Reminder = typeof remindersQuery extends (entry: AgendaId) => infer Q
   ? Q extends { Row: infer R }
@@ -564,9 +564,11 @@ export const reminders = (entry: () => AgendaId | null | undefined) =>
     return id ? remindersQuery(id) : null
   })
 
-// a reminder more, so long before its start (DDDTTTT); one already there isn't made twice
+// a reminder more, so long before its start (DDDTTTT); one already there isn't made twice, and there are
+// REMINDERS at most
+export const REMINDERS = 10
 export async function addReminder(entry: AgendaId, before: number, have: readonly Reminder[]) {
-  if (have.some((reminder) => reminder.before === before)) return
+  if (have.length >= REMINDERS || have.some((reminder) => reminder.before === before)) return
   const db = await evolu
   db.insert('reminder', { entry, before: NonNegativeInt.orThrow(before) })
 }
