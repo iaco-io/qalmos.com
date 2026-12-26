@@ -89,3 +89,14 @@ export function touchDrag(
     })
   )
 }
+
+// a second tap on the same thing soon after the first (dblclick isn't sent for taps everywhere)
+export function doubleTap(gap = 350) {
+  let last = { id: '', at: 0 }
+  return (id: string) => {
+    const now = performance.now()
+    const twice = last.id === id && now - last.at < gap
+    last = twice ? { id: '', at: 0 } : { id, at: now }
+    return twice
+  }
+}

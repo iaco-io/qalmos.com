@@ -3,6 +3,7 @@
   import FolderPopup from './FolderPopup.svelte'
   import { count, folders, reorderFolders, type List } from '#lib/data.svelte.ts'
   import { Reorder } from '#lib/reorder.svelte.ts'
+  import { doubleTap } from '#lib/gestures.ts'
   import { paint } from '#lib/colors.ts'
   import { view } from '#lib/ui.svelte.ts'
   import { droplet } from '#lib/droplet.ts'
@@ -46,9 +47,13 @@
     { still: (folder) => popup.edit(folder) }
   )
 
+  // a tap shows the list; a folder's second tap, soon after, edits it
+  const twice = doubleTap()
   function pick(event: MouseEvent & { currentTarget: HTMLButtonElement }, list: List) {
     droplet(event.currentTarget.querySelector('.pill')!)
     view.list = list
+    const folder = all.rows.find((row) => row.id === list)
+    if (folder && twice(folder.id)) popup.edit(folder)
   }
 </script>
 

@@ -29,6 +29,7 @@
   import { mark, paint } from '#lib/colors.ts'
   import { openEntry } from '#lib/components/Editor.svelte'
   import FolderPopup from '#lib/components/FolderPopup.svelte'
+  import { doubleTap } from '#lib/gestures.ts'
   import Loading from '#lib/components/Loading.svelte'
   import { settings } from '#lib/components/Settings.svelte'
   import { on } from 'svelte/events'
@@ -78,9 +79,12 @@
   const opened = (id: FolderId) => (shownNotebook.id = id)
   const removed = (id: FolderId) => shownNotebook.id === id && (shownNotebook.id = null)
 
+  // a tap shows a notebook; a second tap, soon after, edits it
+  const twice = doubleTap()
   function choose(event: MouseEvent & { currentTarget: HTMLElement }, book: Folder) {
     droplet(event.currentTarget)
     shownNotebook.id = book.id
+    if (twice(book.id)) popup.edit(book)
   }
 
   // a notebook's color, or a quiet grey without one
@@ -215,7 +219,7 @@
               <SortButton {sort} onpick={(picked) => shown && sortFolder(shown.id, picked)} />
             </li>{/if}
         </ul>
-        <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
+        <!-- a tap shows a notebook, a double tap (or a long press) edits it, a long press moves it; the last one makes a new one (gone while searching) -->
         {#if !finding}<ul class="notebooks" aria-label="notebooks" {@attach shelving.attach}>
             {#each shelving.rows as book (book.id)}
               <li data-id={book.id}>
