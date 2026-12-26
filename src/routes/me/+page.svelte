@@ -199,6 +199,10 @@
           {#if finding && !cards.pending && cards.rows.length === 0}
             <li class="nothing"><SearchX size={22} strokeWidth={1.5} aria-label="nothing found" /></li>
           {/if}
+          <!-- how they're sorted: in the middle of the grid's width, under its cards -->
+          {#if !finding && list.rows.length > 1}<li class="sort-row">
+              <SortButton {sort} onpick={(picked) => shown && sortFolder(shown.id, picked)} />
+            </li>{/if}
         </ul>
         <!-- a tap shows a notebook, a long press edits it; the last one makes a new one (gone while searching) -->
         {#if !finding}<ul class="notebooks" aria-label="notebooks">
@@ -232,10 +236,6 @@
             </li>
           </ul>{/if}
       </div>
-      <!-- how they're sorted: in the middle, under the grid and the notebooks -->
-      {#if !finding && list.rows.length > 1}<div class="sort-row">
-          <SortButton {sort} onpick={(picked) => shown && sortFolder(shown.id, picked)} />
-        </div>{/if}
     </section>
   </div>
 </div>
@@ -501,6 +501,7 @@
   }
 
   .sort-row {
+    grid-column: 1 / -1; /* the grid's whole width */
     display: flex;
     justify-content: center;
   }
