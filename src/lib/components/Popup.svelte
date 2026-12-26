@@ -47,7 +47,8 @@
     dialog.style.cssText = ''
     const from = openerBox()
     if (!from) return
-    const { width, height } = dialog.getBoundingClientRect()
+    // (its own size, not as drawn: it may be growing still, scaled down)
+    const [width, height] = [dialog.offsetWidth, dialog.offsetHeight]
     // what's in sight: the screen less the keyboard (and wherever the browser has scrolled that to)
     const view = { top: visualViewport?.offsetTop ?? 0, height: visualViewport?.height ?? innerHeight }
     const edge = edges()
@@ -73,7 +74,12 @@
     if (!field || field === dialog || !dialog.contains(field)) return place()
     const view = visualViewport
     const sight = { top: view?.offsetTop ?? 0, bottom: view ? view.offsetTop + view.height : innerHeight }
-    const box = dialog.getBoundingClientRect()
+    // (where it is laid out, not as drawn: it may be growing still, scaled down)
+    const box = {
+      left: dialog.offsetLeft,
+      top: dialog.offsetTop,
+      bottom: dialog.offsetTop + dialog.offsetHeight
+    }
     let top = Math.max(box.top - Math.max(0, box.bottom + EDGE - sight.bottom), sight.top + EDGE)
     const fieldBottom = field.getBoundingClientRect().bottom + (top - box.top)
     if (fieldBottom + EDGE > sight.bottom) top -= fieldBottom + EDGE - sight.bottom
@@ -118,8 +124,10 @@
   $effect(() => {
     if (open) {
       shown = true
-      // opened while typing: the field lets go, so the keyboard goes; meanwhile, it's in the middle
-      opener = untrack(() => keyboard.height) ? null : touched
+      // opened while typing: the field lets go, so the keyboard goes; meanwhile, it's in the middle (a field
+      // focused tells, not the keyboard's height: in the app, the keyboard shrinks the page, that stays 0)
+      const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]')
+      opener = typing || untrack(() => keyboard.height) ? null : touched
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       dialog.showModal()
       untrack(place) // (placing reads the keyboard: its coming must not open it again, taking a field's focus)
