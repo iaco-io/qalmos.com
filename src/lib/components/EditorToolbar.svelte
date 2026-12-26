@@ -27,7 +27,7 @@
     EyeOff,
     TextQuote
   } from '@lucide/svelte'
-  import { dayOf, timeOf, type Entry } from '#lib/data.svelte.ts'
+  import { dayOf, reminders, timeOf, type Entry } from '#lib/data.svelte.ts'
   import { dayOfYear, hhmm, monthDay, pad } from '#lib/dates.ts'
   import { reminderDays, reminderLabel, reminderTime } from '#lib/entries.ts'
   import { droplet } from '#lib/droplet.ts'
@@ -49,6 +49,11 @@
     onday: () => void // the day button: its popup to pick a day
     onremind: () => void // the reminder button: its popup to pick how long before
   } = $props()
+
+  // its reminders: the one nearest its start shows, with how many more
+  const reminding = reminders(() => entry.id)
+  const first = $derived(reminding.rows[0]?.before ?? null)
+  const more = $derived(reminding.rows.length - 1)
 
   // its day and time: jan-30 (2027-030), its year and day of the year, and 16:48 (70.0%), the share of the day
   const when = $derived.by(() => {
@@ -133,11 +138,12 @@
   >
     <CheckCheck size={20} strokeWidth={2} aria-hidden="true" />
   </button>
-  <!-- its reminder, so long before its start: in words, and as days and a share of the day (none: the icon alone) -->
+  <!-- its reminder nearest its start: in words (and how many more), and as days and a share of the day
+       (none: the icon alone) -->
   <button
     type="button"
     class="pill"
-    class:bare={entry.remind === null}
+    class:bare={first === null}
     aria-label="reminder"
     onclick={(event) => {
       droplet(event.currentTarget)
@@ -145,12 +151,14 @@
     }}
   >
     <BellRing size={20} strokeWidth={1.5} aria-hidden="true" />
-    {#if entry.remind !== null}
+    {#if first !== null}
       <span class="when">
-        <span>{reminderLabel(entry.remind)}</span>
         <span>
-          {#if reminderDays(entry.remind)}{reminderDays(entry.remind)} d{/if}
-          {Math.round(reminderTime(entry.remind) / 100)}<span class="unit">%</span>
+          {reminderLabel(first)}{#if more > 0}<span class="more">+{more}</span>{/if}
+        </span>
+        <span>
+          {#if reminderDays(first)}{reminderDays(first)} d{/if}
+          {Math.round(reminderTime(first) / 100)}<span class="unit">%</span>
         </span>
       </span>
     {/if}
@@ -236,6 +244,12 @@
 </div>
 
 <style>
+  /* how many reminders more than the one shown */
+  .more {
+    margin-left: 0.25em;
+    color: var(--text-muted);
+  }
+
   /* in the corner, a column: done on top, the reminder, then the day at the very bottom */
   .corner {
     position: absolute;

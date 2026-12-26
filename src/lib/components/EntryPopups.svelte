@@ -1,7 +1,8 @@
 <script lang="ts">
   import {
-    BellOff,
     BellRing,
+    Plus,
+    X,
     Check,
     Folder,
     FolderInput,
@@ -19,7 +20,8 @@
   import TimePicker from './TimePicker.svelte'
   import { type Question } from './EntryRow.svelte'
   import { day } from '#lib/ui.svelte.ts'
-  import { REMINDERS, reminderLabel } from '#lib/entries.ts'
+  import RemindPicker from './RemindPicker.svelte'
+  import { reminderLabel } from '#lib/entries.ts'
   import {
     dayOf,
     timeOf,
@@ -30,7 +32,9 @@
     trash,
     shred,
     unschedule,
-    remindBefore,
+    reminders,
+    addReminder,
+    removeReminder,
     type Entry,
     type FolderId
   } from '#lib/data.svelte.ts'
@@ -62,8 +66,9 @@
   // and its time, in minutes (0: the whole day)
   let clock = $derived(asking?.entry ? Math.round((timeOf(asking.entry) ?? 0) * 1440) : 0)
 
-  // the reminder picked, confirmed with ✓ (it starts on the entry's own; 15 min without one)
-  let remind = $derived(asking?.entry?.remind ?? 104)
+  // its reminders (a tap on one takes it away), and the one on the wheels, added with + (15 min, to start)
+  const reminding = reminders(() => (asking?.what === 'remind' ? asking.entry?.id : null))
+  let remind = $state(104)
 
   function answer(action?: (entry: Entry) => unknown) {
     if (asking?.entry && action) action(asking.entry)
@@ -162,39 +167,32 @@
   {:else if asking?.what === 'remind'}
     <p class="icon" aria-label="reminder, before its start"><BellRing size={24} strokeWidth={1.5} /></p>
     {#if asking.entry}<p class="named">{asking.entry.title}</p>{/if}
-    <ul class="folders reminders">
-      {#each REMINDERS as before (before)}
-        <li>
-          <button
-            type="button"
-            class:current={before === remind}
-            aria-pressed={before === remind}
-            onclick={() => (remind = before)}
-          >
-            {reminderLabel(before)}
-          </button>
-        </li>
-      {/each}
-    </ul>
+    {#if reminding.rows.length}
+      <ul class="reminders" aria-label="reminders">
+        {#each reminding.rows as reminder (reminder.id)}
+          <li>
+            <button
+              type="button"
+              aria-label="remove the reminder {reminderLabel(reminder.before ?? 0)} before"
+              onclick={() => removeReminder(reminder.id)}
+            >
+              {reminderLabel(reminder.before ?? 0)}
+              <X size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="pick-remind"><RemindPicker bind:remind /></div>
     <div class="answers">
       <button type="button" class="no" aria-label="back" onclick={() => answer()}><Undo2 size={20} /></button>
-      {#if asking.entry?.remind !== null}
-        <button
-          type="button"
-          class="no"
-          aria-label="no reminder"
-          onclick={() => answer((entry) => remindBefore(entry, null))}
-        >
-          <BellOff size={20} />
-        </button>
-      {/if}
       <button
         type="button"
         class="ok"
-        aria-label="remind so long before"
-        onclick={() => answer((entry) => remindBefore(entry, remind))}
+        aria-label="add the reminder"
+        onclick={() => asking?.entry && addReminder(asking.entry.id, remind, reminding.rows)}
       >
-        <Check size={20} />
+        <Plus size={20} />
       </button>
     </div>
   {:else if asking?.what === 'date'}
@@ -321,9 +319,38 @@
     mask-image: linear-gradient(to bottom, transparent, black 2rem, black calc(100% - 2rem), transparent);
   }
 
-  /* the reminders: two to a row */
+  /* the reminders it has: small pills, a tap takes one away */
   .reminders {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+    max-width: 16rem;
+    margin: 0 auto var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .reminders button {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .reminders button :global(svg) {
+    color: var(--text-muted);
+  }
+
+  .pick-remind {
+    margin-bottom: var(--space-3); /* room before the answers */
   }
 
   .folders button {

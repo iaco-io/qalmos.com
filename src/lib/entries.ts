@@ -18,18 +18,22 @@ export const startOn = (on: Date, start: number | null) => ordinal(on) * DAY + (
 export const reminderDays = (remind: number) => Math.floor(remind / 10_000)
 export const reminderTime = (remind: number) => remind % 10_000
 
-// the reminders to pick from, in steps of 15 minutes (each just over 1% of a day, so a whole % tells them
-// apart): on time, 15 min, 30 min, 1 h, 2 h, 1 day (001-0000)
+// reminders go in steps of 15 minutes (each just over 1% of a day, so a whole % tells them apart)
 export const STEP = 10_000 / 96 // TTTT: 15 minutes
-export const REMINDERS = [0, 1, 2, 4, 8].map((steps) => Math.round(steps * STEP)).concat(1_0000)
 
-// a reminder, short: "on time", "15 min", "2 h", "1 d"
+// a reminder as days, hours and minutes, and back
+export function reminderParts(remind: number) {
+  const quarters = Math.round(reminderTime(remind) / STEP)
+  return { days: reminderDays(remind), hours: Math.floor(quarters / 4), minutes: (quarters % 4) * 15 }
+}
+export const reminderOf = (days: number, hours: number, minutes: number) =>
+  days * 10_000 + Math.round((hours * 4 + minutes / 15) * STEP)
+
+// a reminder, short: "0 min", "15 min", "2 h", "1 d 2 h 30 min"
 export function reminderLabel(remind: number) {
-  const minutes = reminderDays(remind) * 1440 + Math.round((reminderTime(remind) * 1440) / 10_000)
-  if (minutes === 0) return 'on time'
-  if (minutes < 60) return `${minutes} min`
-  if (minutes < 1440) return `${Math.round(minutes / 60)} h`
-  return `${Math.round(minutes / 1440)} d`
+  const { days, hours, minutes } = reminderParts(remind)
+  const parts = [days && `${days} d`, hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean)
+  return parts.join(' ') || '0 min'
 }
 
 // its day, or null without one

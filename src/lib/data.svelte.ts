@@ -31,6 +31,8 @@ export const DESCRIPTION_MAX = 20000 // characters in an entry's description
 const Description = maxLength(DESCRIPTION_MAX)(Text)
 const FolderId = id('Folder')
 export type FolderId = typeof FolderId.Output
+const ReminderId = id('Reminder')
+export type ReminderId = typeof ReminderId.Output
 // a folder's or notebook's color (none: plain)
 export const COLORS = [
   'pink',
@@ -58,7 +60,6 @@ const Schema = {
     start: nullOr(NonNegativeInt), // YYYYDDDTTTTPPPP; empty: in the inbox
     end: nullOr(NonNegativeInt), // YYYYDDDTTTT; empty: 15 minutes after start (TTTT + 104)
     focus: nullOr(NonNegativeInt), // its place in focus, 1 to 5; empty: not in focus
-    remind: nullOr(NonNegativeInt), // DDDTTTT before its start (days, and 1/10000s of a day); empty: no reminder
     status: union('open', 'done', 'canceled'),
     folderOrder: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
@@ -74,6 +75,12 @@ const Schema = {
     order: nullOr(Int), // position in the folder list
     sort: nullOr(union('custom', 'time', 'title')), // how its entries (or notes) are sorted; empty: custom
     creation: nullOr(DateIso) // as an entry's
+  },
+  // an entry's reminders, any number of them
+  reminder: {
+    id: ReminderId,
+    entry: AgendaId,
+    before: NonNegativeInt // DDDTTTT before the entry's start (days, and 1/10000s of a day)
   }
 }
 
@@ -83,7 +90,7 @@ const query = createQueryBuilder(Schema)
 const now = () => DateIsoFromDate.orThrow(new Date())
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'remind', 'focus', 'folderOrder', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archived', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
@@ -536,10 +543,36 @@ export async function toggleArchived(entry: Entry) {
 }
 
 // into a folder, or out of any (keeping its day, if it has one)
-// its reminder: so long before its start (DDDTTTT), or none
-export async function remindBefore(entry: Entry, remind: number | null) {
+// an entry's reminders, soonest to its start first
+const remindersQuery = (entry: AgendaId) =>
+  query((db) =>
+    db
+      .selectFrom('reminder')
+      .select(['id', 'before'])
+      .where('entry', '=', entry)
+      .where('isDeleted', 'is not', sqliteTrue)
+      .orderBy('before')
+  )
+export type Reminder = typeof remindersQuery extends (entry: AgendaId) => infer Q
+  ? Q extends { Row: infer R }
+    ? R
+    : never
+  : never
+export const reminders = (entry: () => AgendaId | null | undefined) =>
+  live<Reminder>(() => {
+    const id = entry()
+    return id ? remindersQuery(id) : null
+  })
+
+// a reminder more, so long before its start (DDDTTTT); one already there isn't made twice
+export async function addReminder(entry: AgendaId, before: number, have: readonly Reminder[]) {
+  if (have.some((reminder) => reminder.before === before)) return
   const db = await evolu
-  db.update('agenda', { id: entry.id, remind: remind === null ? null : NonNegativeInt.orThrow(remind) })
+  db.insert('reminder', { entry, before: NonNegativeInt.orThrow(before) })
+}
+export async function removeReminder(id: ReminderId) {
+  const db = await evolu
+  db.update('reminder', { id, isDeleted: sqliteTrue })
 }
 
 // into a folder, or out of one; into a notebook, it becomes a note: never done or canceled, so open again
@@ -599,6 +632,8 @@ export async function shred(entries: readonly Entry[]) {
       shredded,
       isDeleted: sqliteTrue
     })
+    for (const reminder of await db.loadQuery(remindersQuery(id), { cache: false }))
+      db.update('reminder', { id: reminder.id, isDeleted: sqliteTrue })
   }
 }
 
@@ -682,12 +717,14 @@ const backupQuery = {
       .selectAll()
       .where('shredded', 'is', null)
       .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
-  )
+  ),
+  reminder: query((db) => db.selectFrom('reminder').selectAll().where('isDeleted', 'is not', sqliteTrue))
 }
 // what's deleted here (trashed, deleted forever): a backup doesn't bring it back
 const deletedQuery = {
   folder: query((db) => db.selectFrom('folder').select('id').where('isDeleted', 'is', sqliteTrue)),
-  agenda: query((db) => db.selectFrom('agenda').select('id').where('isDeleted', 'is', sqliteTrue))
+  agenda: query((db) => db.selectFrom('agenda').select('id').where('isDeleted', 'is', sqliteTrue)),
+  reminder: query((db) => db.selectFrom('reminder').select('id').where('isDeleted', 'is', sqliteTrue))
 }
 type Table = keyof typeof Schema
 
@@ -702,7 +739,7 @@ export async function exportData() {
     )
     data[table] = rows.map((row) => ({
       ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
-      creation: row.creation ?? row.createdAt,
+      ...('creation' in Schema[table] && { creation: row.creation ?? row.createdAt }),
       ...(row.isDeleted === sqliteTrue && { trashed: true })
     }))
   }

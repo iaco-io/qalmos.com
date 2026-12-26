@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { sqliteTrue } from '@evolu/common'
 import type { FolderId } from './data.svelte.ts'
-import { dayOf, listOf, pattern, startAt, startOn, timeOf, reminderLabel } from './entries.ts'
+import {
+  dayOf,
+  listOf,
+  pattern,
+  startAt,
+  startOn,
+  timeOf,
+  reminderLabel,
+  reminderOf,
+  reminderParts
+} from './entries.ts'
 
 const day = new Date(2026, 11, 16)
 const folder = 'folder-1' as FolderId
@@ -74,12 +84,19 @@ describe('search patterns', () => {
 describe('reminderLabel', () => {
   test('says how long before, shortly', () => {
     expect([0, 104, 208, 417, 833, 10_000].map(reminderLabel)).toEqual([
-      'on time',
+      '0 min',
       '15 min',
       '30 min',
       '1 h',
       '2 h',
       '1 d'
     ])
+  })
+
+  test('days, hours and minutes, and back', () => {
+    const remind = reminderOf(1, 2, 45)
+    expect(reminderLabel(remind)).toBe('1 d 2 h 45 min')
+    expect(reminderParts(remind)).toEqual({ days: 1, hours: 2, minutes: 45 })
+    expect(reminderOf(0, 23, 45)).toBeLessThan(10_000)
   })
 })
