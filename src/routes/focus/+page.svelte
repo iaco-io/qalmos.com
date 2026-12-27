@@ -465,8 +465,10 @@
     background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
   }
 
+  /* in front of the entries (they go behind it), the pet in front of it */
   .hills {
     position: absolute;
+    z-index: 1;
     inset: auto 0 0;
     width: 100%;
     height: auto;
@@ -490,17 +492,32 @@
   }
 
   /* the entries: "now" with its middle near the screen's, the rest under it */
+  /* the first starts near the middle; too many to fit, they scroll: up into the sky (fading out), and down
+     behind the grass (they come out from behind it, and the last one can rise above it); across the whole width
+     (an entry slid away goes out of sight at the edge) */
   .now {
     position: absolute;
-    top: 46%;
-    left: var(--space-5, 1.75rem);
-    right: var(--space-5, 1.75rem);
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
     display: grid;
+    align-content: start;
     gap: 0.375rem;
     margin: 0;
-    padding: 0;
+    padding: calc(46cqh - 2.5rem) var(--space-5, 1.75rem) calc((60 - 12) * var(--pixel) + 1rem)
+      /* (the back hill's highest) */;
     list-style: none;
-    translate: 0 -2.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    --fade: linear-gradient(transparent calc(env(safe-area-inset-top) + 2rem), black 30%);
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+
+  .now::-webkit-scrollbar {
+    display: none;
   }
 
   li {
@@ -550,6 +567,7 @@
   /* the pet, on the right, standing on the front hill, above the menu bar */
   .pet {
     position: absolute;
+    z-index: 2;
     right: 1.75rem;
     bottom: calc(var(--menu-height, 4.5rem) + env(safe-area-inset-bottom));
     width: 5rem;
