@@ -77,13 +77,23 @@ const bullet = Decoration.replace({ widget: new Bullet() })
 const quote = Decoration.line({ class: 'cm-quote' })
 const spoiler = Decoration.mark({ class: 'cm-spoiler' })
 
-// spoilers tapped open: their starts, kept through edits (a tap opens one; the next tap is a tap on its text)
+// spoilers tapped open: their starts, kept through edits (a tap opens one; the next tap is a tap on its text).
+// they hide again once the cursor goes to another line, or the notes are left
 const reveal = StateEffect.define<number>()
+const conceal = StateEffect.define<null>()
 const revealed = StateField.define<readonly number[]>({
   create: () => [],
   update(open, transaction) {
     let next = transaction.docChanged ? open.map((at) => transaction.changes.mapPos(at)) : open
-    for (const effect of transaction.effects) if (effect.is(reveal)) next = [...next, effect.value]
+    const doc = transaction.newDoc
+    if (transaction.selection) {
+      const line = doc.lineAt(transaction.newSelection.main.head)
+      next = next.filter((at) => at >= line.from && at <= line.to)
+    }
+    for (const effect of transaction.effects) {
+      if (effect.is(reveal)) next = [...next, effect.value]
+      if (effect.is(conceal)) next = []
+    }
     return next
   }
 })
@@ -242,6 +252,7 @@ const links = EditorView.domEventHandlers({
 
 export const livePreview = [
   revealed,
+  EditorView.focusChangeEffect.of((_, focusing) => (focusing ? null : conceal.of(null))),
   // a tap on a hidden spoiler opens it (and goes no further: no cursor yet)
   EditorView.domEventHandlers({
     mousedown(event, view) {
