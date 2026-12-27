@@ -175,7 +175,8 @@
   }
 
   // a slide down, from the middle to the bottom (near the keyboard), puts the keyboard away
-  // (not while selecting text, in the title or in the notes: the system then takes the touch over)
+  // (not while selecting text, in the title or in the notes: the system then takes the touch over; nor for the
+  // find bar, whose pull down opens it, focused)
   const DOWN = 80 // px, at least
   const keyboardAway = (element: HTMLElement) =>
     touchDrag(
@@ -188,7 +189,15 @@
             typing instanceof HTMLTextAreaElement
               ? typing.selectionStart !== typing.selectionEnd
               : getSelection()?.isCollapsed === false
-          if (typing instanceof HTMLElement && element.contains(typing) && !selecting && dy > DOWN && y > bottom * 0.75)
+          const finding = typing instanceof Element && typing.closest('.search')
+          if (
+            typing instanceof HTMLElement &&
+            element.contains(typing) &&
+            !finding &&
+            !selecting &&
+            dy > DOWN &&
+            y > bottom * 0.75
+          )
             typing.blur()
         }
       },
