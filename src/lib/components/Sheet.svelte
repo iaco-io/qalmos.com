@@ -13,6 +13,7 @@
     side = false,
     heading,
     end,
+    top,
     footer,
     children,
     onleave,
@@ -23,6 +24,7 @@
     side?: boolean
     heading?: Snippet // the page's name, right after back
     end?: Snippet
+    top?: Snippet // above even the bar, at the very top (as a search bar pulled down)
     footer?: Snippet
     children: Snippet
     onleave?: () => void // as it starts to leave (to save what's typed)
@@ -89,6 +91,7 @@
   {@attach edgeSwipe}
 >
   <div class="page" data-scroll>
+    {#if top}<div class="top">{@render top()}</div>{/if}
     <div class="bar">
       <button type="button" class="back" aria-label="back" onclick={leave}>
         <!-- beside the agenda it closes (x); filling the screen it goes back (chevron) -->
@@ -149,6 +152,25 @@
       animation: none;
       transition: none;
     }
+  }
+
+  /* what's above the bar takes no room (nor the page's gap) until it opens; open, it stays where the bar rests
+     as the page scrolls under it (over the page's own top room: the page fades out above it) */
+  .top {
+    position: sticky;
+    top: calc(-1 * var(--space-3));
+    z-index: 2;
+    margin-bottom: calc(-1 * var(--space-3));
+    background: var(--bg);
+  }
+
+  .top:has(:global(.open)) {
+    margin-top: calc(-1 * var(--space-3));
+    padding-top: var(--space-3);
+  }
+
+  .top :global(.search) {
+    margin-bottom: 0;
   }
 
   .page {

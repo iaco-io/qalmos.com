@@ -25,11 +25,14 @@
   import Sheet from './Sheet.svelte'
   import EditorToolbar, { ROOM } from './EditorToolbar.svelte'
   import BrowserPicker from './BrowserPicker.svelte'
+  import SearchBar from './SearchBar.svelte'
   import type { Question } from './EntryRow.svelte'
   import {
     Archive,
     CircleFadingPlay,
     Check,
+    ChevronDown,
+    ChevronUp,
     Folder,
     FolderInput,
     Inbox,
@@ -80,7 +83,21 @@
   })
   // the description's editor (CodeMirror, loaded only when an editor opens: it's large)
   const loading = import('./DescriptionEditor.svelte')
-  let notes = $state<{ focusEnd: () => void; format: (run: (view: EditorView) => void) => void }>()
+  type Found = { count: number; current: number }
+  let notes = $state<{
+    focusEnd: () => void
+    format: (run: (view: EditorView) => void) => void
+    find: (change: { text: string } | { step: number }) => Found
+  }>()
+
+  // finding words in the notes: a bar pulled down at the very top; how many places, and which one is shown
+  const finding = $state({ open: false, text: '' })
+  let found = $state<Found>({ count: 0, current: 0 })
+  $effect(() => {
+    const text = finding.text
+    if (notes) found = untrack(() => notes!.find({ text }))
+  })
+  const step = (by: number) => notes && found.count && (found = notes.find({ step: by }))
   let sheet = $state<{ leave: () => void }>()
 
   // to the end of the notes; asked for before their editor has loaded (it's large), once it has
@@ -189,6 +206,33 @@
   onmousedown={(event) => onPage(event) && event.preventDefault()}
   {@attach keyboardAway}
 >
+  {#snippet top()}
+    <SearchBar search={finding} tag="div" onenter={() => step(1)}>
+      {#snippet before()}<span class="found">{found.current}/{found.count}</span>{/snippet}
+      {#snippet after()}
+        <!-- (pressing them keeps the field focused: the keyboard stays) -->
+        <button
+          type="button"
+          class="icon"
+          aria-label="the one before"
+          onmousedown={(event) => event.preventDefault()}
+          onclick={() => step(-1)}
+        >
+          <ChevronUp size={20} strokeWidth={1.5} />
+        </button>
+        <button
+          type="button"
+          class="icon"
+          aria-label="the next one"
+          onmousedown={(event) => event.preventDefault()}
+          onclick={() => step(1)}
+        >
+          <ChevronDown size={20} strokeWidth={1.5} />
+        </button>
+      {/snippet}
+    </SearchBar>
+  {/snippet}
+
   {#snippet end()}
     <!-- a timer for this entry (nothing behind it yet) -->
     <button type="button" class="icon timer" aria-label="timer, 00:00">
@@ -309,6 +353,13 @@
 <BrowserPicker />
 
 <style>
+  /* how many places the words are found, and which one is shown: 3/12 */
+  .found {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
   /* only on a wide screen, where the editor sits beside the agenda */
   .icon.size {
     display: none;

@@ -118,6 +118,13 @@
     (rows) => reorderFocus(rows),
     { toss: (row, where) => (where === 'trash' ? trash(row) : toggleArchived(row)) }
   )
+  // the entries come in once, as the page opens; after that (moved by hand, say) they just are there
+  const ENTERED = 2000 // ms: the last one has come in
+  let entered = $state(false)
+  $effect(() => {
+    const timer = setTimeout(() => (entered = true), ENTERED)
+    return () => clearTimeout(timer)
+  })
   const books = notebooks()
   const isNote = (entry: Entry) => books.rows.some((book) => book.id === entry.folder)
 
@@ -274,7 +281,7 @@
   {#if focused.loaded && focused.rows.length === 0}
     <p class="empty" aria-label="nothing in focus"><Wind size={32} strokeWidth={1.25} /></p>
   {:else}
-    <ul class="now" class:moving={moving.draft !== null} {@attach moving.attach}>
+    <ul class="now" class:moving={moving.draft !== null} class:entered {@attach moving.attach}>
       {#each moving.rows as entry, index (entry.id)}
         <li
           data-id={entry.id}
@@ -619,8 +626,9 @@
     animation: appear 0.8s ease-out 0.9s backwards;
   }
 
-  /* moved in the page, an entry would come in again: not while moving them */
-  .now.moving li {
+  /* moved in the page, an entry would come in again: not while moving them, nor once they all came in */
+  .now.moving li,
+  .now.entered li {
     animation: none;
   }
 

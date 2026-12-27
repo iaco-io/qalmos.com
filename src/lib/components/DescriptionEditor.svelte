@@ -9,6 +9,7 @@
   import { tags } from '@lezer/highlight'
   import { livePreview } from '#lib/livePreview.ts'
   import { Highlight, Spoiler, Underline, underlined } from '#lib/highlight.ts'
+  import { find as findIn, finding } from '#lib/find.ts'
 
   // an entry's notes, as markdown styled while typing (headings bigger, bold bold), its marks shown only on
   // the line being edited (and faint there); the text stays plain markdown
@@ -77,6 +78,7 @@
           }), // with checklists, strikethrough, tables, ==highlights==, ++underlines++; headings only with #, code only fenced
           syntaxHighlighting(look),
           livePreview,
+          finding,
           EditorView.lineWrapping,
           hint(placeholder),
           theme,
@@ -117,6 +119,10 @@
     view.focus()
     view.dispatch({ scrollIntoView: true })
   }
+
+  // words found in the notes (or the next place, or the one before): how many, and which one is shown
+  export const find = (change: { text: string } | { step: number }) =>
+    view ? findIn(view, change) : { count: 0, current: 0 }
 
   // the cursor at the end of the notes, scrolled into view
   export function focusEnd() {
