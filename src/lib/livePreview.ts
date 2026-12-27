@@ -105,25 +105,43 @@ const link = (address: string, named = false) =>
     attributes: { 'data-href': /^[a-z][\w+.-]*:/i.test(address) ? address : `https://${address}` }
   })
 
-// two sets of pixel stars (square dots), as masks: they show in the page's colour over a spoiler's band
-const stars = (dots: [number, number][]) =>
-  `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='14' shape-rendering='crispEdges'>${dots
-      .map(([x, y]) => `<rect x='${x}' y='${y}' width='2' height='2'/>`)
-      .join('')}</svg>`
-  )}")`
+// pixel stars (square dots) in the page's colour, twinkling over a spoiler's band: drawn as the band's own
+// background (not over it), so they follow it onto every line it wraps to. two sets, twinkling in turn
+const LIGHT = '#fafafa' // the page's colour (as --bg)
+const DARK = '#0a0a0a'
+const stars =
+  (dots: [number, number][], delay: number) =>
+  (color: string, still = false) =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='14' shape-rendering='crispEdges'><g fill='${color}' opacity='0.5'>${
+        still
+          ? ''
+          : `<animate attributeName='opacity' values='0.15;0.9;0.15' dur='4.8s' begin='${delay}s' repeatCount='indefinite'/>`
+      }${dots.map(([x, y]) => `<rect x='${x}' y='${y}' width='2' height='2'/>`).join('')}</g></svg>`
+    )}")`
 const STARS = [
-  stars([
-    [2, 3],
-    [13, 8],
-    [19, 2]
-  ]),
-  stars([
-    [7, 10],
-    [16, 4],
-    [0, 11]
-  ])
+  stars(
+    [
+      [2, 3],
+      [13, 8],
+      [19, 2]
+    ],
+    0
+  ),
+  stars(
+    [
+      [7, 10],
+      [16, 4],
+      [0, 11]
+    ],
+    -2.4
+  )
 ]
+const band = 'color-mix(in srgb, var(--text) 82%, var(--bg))'
+const spoilerLook = (color: string, still = false) => ({
+  background: `${STARS.map((set) => set(color, still)).join(', ')}, ${band}`,
+  backgroundSize: '22px 14px, 22px 14px, auto'
+})
 
 function decorate(view: EditorView): DecorationSet {
   const { state } = view
@@ -331,29 +349,17 @@ export const livePreview = [
     // a spoiler: its words hidden in a dark (light, in dark mode) band, where pixel stars fade in and out
     // (two sets, in turn)
     '.cm-spoiler': {
-      position: 'relative',
       borderRadius: '0.25em',
-      background: 'color-mix(in srgb, var(--text) 82%, var(--bg))',
-      cursor: 'pointer'
+      boxDecorationBreak: 'clone',
+      WebkitBoxDecorationBreak: 'clone',
+      cursor: 'pointer',
+      ...spoilerLook(LIGHT)
     },
     '.cm-spoiler, .cm-spoiler *': { color: 'transparent !important' },
-    '.cm-spoiler::before, .cm-spoiler::after': {
-      content: '""',
-      position: 'absolute',
-      inset: '0',
-      background: 'var(--bg)',
-      maskRepeat: 'repeat',
-      maskSize: '22px 14px',
-      WebkitMaskRepeat: 'repeat',
-      WebkitMaskSize: '22px 14px',
-      animation: 'cm-twinkle 2.4s ease-in-out infinite alternate',
-      pointerEvents: 'none'
-    },
-    '.cm-spoiler::before': { maskImage: STARS[0], WebkitMaskImage: STARS[0] },
-    '.cm-spoiler::after': { maskImage: STARS[1], WebkitMaskImage: STARS[1], animationDelay: '-1.2s' },
-    '@keyframes cm-twinkle': { from: { opacity: '0.15' }, to: { opacity: '0.9' } },
-    '@media (prefers-reduced-motion: reduce)': {
-      '.cm-spoiler::before, .cm-spoiler::after': { animation: 'none', opacity: '0.5' }
+    '@media (prefers-color-scheme: dark)': { '.cm-spoiler': spoilerLook(DARK) },
+    '@media (prefers-reduced-motion: reduce)': { '.cm-spoiler': spoilerLook(LIGHT, true) },
+    '@media (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)': {
+      '.cm-spoiler': spoilerLook(DARK, true)
     },
     // the bar a little left of the text around it, the quote's words where they were
     '.cm-quote': {
