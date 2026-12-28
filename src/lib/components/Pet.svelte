@@ -1,7 +1,7 @@
 <script lang="ts">
   import forest from '#lib/pet/forest.png'
   import strawberry from '#lib/pet/strawberry.png'
-  import { BITES, FOOD, foodAt, pet, showPet, SIZE, walkTo } from '#lib/pet.svelte.ts'
+  import { BITES, FOOD, foodAt, pet, petFrames, showPet, SIZE, walkTo } from '#lib/pet.svelte.ts'
 
   let { snow = false }: { snow?: boolean } = $props()
 
@@ -24,12 +24,9 @@
   )
   const lying = DRIFT.map((depth, x) => `M${x} ${4 - depth}h1v${depth}h-1z`).join('')
 
-  const images = import.meta.glob<string>('../pet/*.png', { eager: true, import: 'default' })
-  const sprite = (name: string) => images[`../pet/${name}.png`]
-
-  // animation frames; the idle ones play forth and back
-  const walk = [1, 2, 3, 4, 5].map((n) => sprite(`walk-${n}`))
-  const idle = [1, 4, 2, 3, 2, 4].map((n) => sprite(`idle-${n}`))
+  // the chosen pet's frames
+  const walk = $derived(petFrames().walk)
+  const idle = $derived(petFrames().idle)
 
   // the one pet (shared by the pages that show it): this draws it
   const IDLE_PACE = 2 // ticks per idle frame: standing still breathes slower than walking

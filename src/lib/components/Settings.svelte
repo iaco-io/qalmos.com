@@ -12,6 +12,7 @@
     FileUp,
     Info,
     KeyRound,
+    PawPrint,
     SlidersHorizontal,
     Sunrise,
     Undo2,
@@ -30,6 +31,10 @@
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
   import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
+  import { choosePet, KINDS, pets } from '#lib/pet.svelte.ts'
+  import turtle from '#lib/pet/turtle-idle-1.png'
+  import capybara from '#lib/pet/idle-1.png'
+  const LOOKS = { turtle, capybara }
 
   // the settings: a sheet, as the editor's, with a list of what can be done (about opens one more)
   let said = $state<{ import?: string; export?: string }>({}) // how the last one went
@@ -162,6 +167,25 @@
           <FileUp size={20} strokeWidth={1.75} aria-hidden="true" />export
           {#if said.export}<span class="said">{said.export}</span>{/if}
         </button>
+      </li>
+      <li>
+        <!-- the pet: tap the one to keep -->
+        <div class="pet">
+          <PawPrint size={20} strokeWidth={1.75} aria-hidden="true" />pet
+          <span class="pets" role="radiogroup" aria-label="pet">
+            {#each KINDS as kind (kind)}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={pets.kind === kind}
+                aria-label={kind}
+                onclick={() => choosePet(kind)}
+              >
+                <img src={LOOKS[kind]} alt="" draggable="false" />
+              </button>
+            {/each}
+          </span>
+        </div>
       </li>
       <li>
         <button type="button" onclick={() => (about = true)}>
@@ -390,6 +414,41 @@
 
   li + li {
     border-top: 1px solid var(--border);
+  }
+
+  /* the pet's row: its two looks to choose from, the one kept lit */
+  .pet {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .pets {
+    display: flex;
+    gap: var(--space-1);
+    margin-left: auto;
+  }
+
+  .pets button {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: none;
+    border-radius: 0.75rem;
+    background: none;
+    cursor: pointer;
+  }
+
+  .pets button[aria-checked='true'] {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .pets img {
+    width: 2.5rem;
+    image-rendering: pixelated;
   }
 
   li > button {

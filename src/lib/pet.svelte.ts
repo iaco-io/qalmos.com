@@ -1,5 +1,31 @@
-// the pet: one capybara, wherever it shows (the agenda, care): its place and what it does are shared,
+// the pet: one, wherever it shows (the agenda, care, focus): its place and what it does are shared,
 // and it lives (ticks) only while some page shows it
+import { keep, read } from './stored.ts'
+
+// which pet: a turtle (the first one) or a capybara, chosen in the settings, kept on this device
+export const KINDS = ['turtle', 'capybara'] as const
+export type Kind = (typeof KINDS)[number]
+const chosen = read('pet')
+export const pets = $state({ kind: (KINDS.find((kind) => kind === chosen) ?? 'turtle') as Kind })
+export function choosePet(kind: Kind) {
+  pets.kind = kind
+  keep('pet', kind)
+}
+
+// its drawings (each 32 × 32, facing left): walking, and standing (played forth and back)
+const images = import.meta.glob<string>('./pet/*.png', { eager: true, import: 'default' })
+const sprite = (name: string) => images[`./pet/${name}.png`]
+const FRAMES: Record<Kind, { walk: string[]; idle: string[] }> = {
+  capybara: {
+    walk: [1, 2, 3, 4, 5].map((n) => sprite(`walk-${n}`)),
+    idle: [1, 4, 2, 3, 2, 4].map((n) => sprite(`idle-${n}`))
+  },
+  turtle: {
+    walk: [1, 2, 3, 4].map((n) => sprite(`turtle-walk-${n}`)),
+    idle: [1, 2, 3, 4, 3, 2].map((n) => sprite(`turtle-idle-${n}`))
+  }
+}
+export const petFrames = () => FRAMES[pets.kind]
 
 // the scene is 100 units wide and the capybara 32; it moves 1 unit per tick
 export const WORLD = 100

@@ -96,6 +96,7 @@
 </script>
 
 <script lang="ts">
+  import { petFrames } from '#lib/pet.svelte.ts'
   import { Wind } from '@lucide/svelte'
   import { on } from 'svelte/events'
   import {
@@ -165,7 +166,7 @@
 
   // the pet: still; a tap sends up a heart and it bobs once; held, hearts stream up and it bobs fast
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  const frames = Object.values(import.meta.glob<string>('../../lib/pet/idle-*.png', { eager: true, import: 'default' }))
+  const frames = $derived(petFrames().idle)
   let frame = $state(0)
   let bobbing = $state<'once' | 'fast' | null>(null)
   let hearts = $state<{ id: number; drift: number }[]>([])
