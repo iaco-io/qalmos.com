@@ -92,7 +92,7 @@
   class="folderbar"
   data-scroll
   role="tablist"
-  class:moving={moving.draft !== null}
+  class:moving={all.rows.some((folder) => folder.id === lifting.id)}
   style:--indicator={COLORS[view.list as string]}
   {@attach glide.follow('[aria-selected="true"] .pill', () => [
     view.list,

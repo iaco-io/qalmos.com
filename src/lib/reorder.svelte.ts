@@ -105,7 +105,7 @@ export class Reorder<T extends { id: string }> {
       for (const ancestor of chain) {
         const shell = ancestor.cloneNode(false) as HTMLElement
         shell.removeAttribute('id')
-        shell.style.cssText = 'display: contents'
+        shell.style.display = 'contents' // (keeping its own style: the colours it gives, say)
         into = into.appendChild(shell)
       }
       const from = item.getBoundingClientRect()
@@ -258,7 +258,9 @@ export class Reorder<T extends { id: string }> {
         this.draft = null
         this.options.still(row)
       } else this.save(order.flatMap((id) => byId.get(id) ?? []))
-      setTimeout(() => (this.draft = null), 1500) // (the saved order, by then)
+      // (the saved order, by then; unless another move started meanwhile: its own order stays)
+      const dropped = this.draft
+      setTimeout(() => this.draft === dropped && (this.draft = null), 1500)
       // the click this press ends in opens nothing
       list.addEventListener('click', (event) => (event.stopPropagation(), event.preventDefault()), {
         capture: true,
