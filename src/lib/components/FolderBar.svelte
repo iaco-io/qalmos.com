@@ -2,7 +2,7 @@
   import { Archive, FolderPlus, Inbox, Trash2 } from '@lucide/svelte'
   import FolderPopup from './FolderPopup.svelte'
   import { count, folders, reorderFolders, type List } from '#lib/data.svelte.ts'
-  import { Reorder } from '#lib/reorder.svelte.ts'
+  import { Reorder, lifting } from '#lib/reorder.svelte.ts'
   import { doubleTap } from '#lib/gestures.ts'
   import { paint } from '#lib/colors.ts'
   import { view } from '#lib/ui.svelte.ts'
@@ -92,8 +92,13 @@
   class="folderbar"
   data-scroll
   role="tablist"
+  class:moving={moving.draft !== null}
   style:--indicator={COLORS[view.list as string]}
-  {@attach glide.follow('[aria-selected="true"] .pill', () => [view.list, all.rows.length])}
+  {@attach glide.follow('[aria-selected="true"] .pill', () => [
+    view.list,
+    moving.rows.map((folder) => folder.id).join(),
+    lifting.id
+  ])}
   {@attach showSelected}
   {@attach moving.attach}
 >
@@ -205,6 +210,28 @@
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  /* a folder moved by hand: the selected one's highlight goes along with it (on its copy, a pill of glass or of
+     the highlight's colour), and comes back to it once it's let go */
+  .folderbar.moving > :global(.indicator) {
+    opacity: 0;
+    transition: none;
+  }
+
+  :global(.lifted).tab {
+    background: none !important;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :global(.lifted).tab .pill {
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+  }
+
+  :global(.lifted).tab[aria-selected='true'] .pill {
+    background: var(--indicator, var(--forest));
   }
 
   .colored {
