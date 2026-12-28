@@ -82,7 +82,8 @@
     }
   })
 
-  // highlight: a tap, a plain highlight; two taps, or a long press, the colours to choose from
+  // highlight: a tap, a plain highlight; two taps, or a long press, the colours to choose from (or, shown, puts
+  // them away)
   // (the red one with its "emoji look" mark, or it shows as a plain outline)
   const HEARTS = Object.keys(COLORS)
     .slice(0, 12)
@@ -95,12 +96,12 @@
     longPressed = false
     held = setTimeout(() => {
       longPressed = true
-      hearts = true
+      hearts = !hearts
     }, 450)
   }
   const unpress = () => clearTimeout(held)
   function highlight() {
-    if (longPressed) return void (longPressed = false) // (the long press already opened them)
+    if (longPressed) return void (longPressed = false) // (the long press already did)
     if (waiting) {
       clearTimeout(waiting)
       waiting = undefined
