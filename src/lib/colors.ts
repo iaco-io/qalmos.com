@@ -10,9 +10,11 @@ const PAINT: Record<Color, string> = {
   cyan: '#5cc4d8',
   blue: 'var(--blue)',
   purple: 'var(--purple)',
-  black: '#1c1c1c',
-  gray: '#8e8e8e',
-  white: '#f2f2f2',
+  // (black, grey and white as greys that stay readable on both themes: black a little lighter in dark mode,
+  // white a little darker in light mode)
+  black: 'light-dark(#262626, #767676)',
+  gray: 'light-dark(#8e8e8e, #a8a8a8)',
+  white: 'light-dark(#adadad, #e8e8e8)',
   brown: '#a2714c'
 }
 

@@ -188,7 +188,7 @@
     <section class="notes" bind:clientWidth={sheet}>
       <h2 bind:this={title} class:under>
         <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
-        {#if shown}<span class="shown" style:--book={tint(shown)} data-color={shown.color}>{shown.name}</span>{/if}
+        {#if shown}<span class="shown" style:--book={tint(shown)}>{shown.name}</span>{/if}
       </h2>
       <!-- pulled down: a search over the notes -->
       <SearchBar search={noteSearch} tag="div" />
@@ -226,7 +226,6 @@
                 <button
                   type="button"
                   style:--book={tint(book)}
-                  data-color={book.color}
                   aria-label={book.name}
                   aria-pressed={book.id === shown?.id}
                   onclick={(event) => choose(event, book)}
@@ -656,28 +655,6 @@
 
   .notebooks button[aria-pressed='true'] {
     background: color-mix(in srgb, var(--book) 34%, transparent);
-  }
-
-  /* black on the dark theme and white on the light one would vanish: there, the text takes the page's own
-     colour, and the tab (or pill) a thin ring in (a lifted shade of) the notebook's colour */
-  .notebooks button[data-color='black'] {
-    color: light-dark(color-mix(in srgb, var(--book) var(--ink), black), var(--text));
-    box-shadow: inset 0 0 0 1px light-dark(transparent, #4a4a4a);
-  }
-
-  .notebooks button[data-color='white'] {
-    color: light-dark(var(--text), color-mix(in srgb, var(--book) var(--ink), black));
-    box-shadow: inset 0 0 0 1px light-dark(#cfcfcf, transparent);
-  }
-
-  .shown[data-color='black'] {
-    color: light-dark(color-mix(in srgb, var(--book) var(--ink), var(--text)), var(--text));
-    box-shadow: inset 0 0 0 1px light-dark(transparent, #4a4a4a);
-  }
-
-  .shown[data-color='white'] {
-    color: light-dark(var(--text), color-mix(in srgb, var(--book) var(--ink), var(--text)));
-    box-shadow: inset 0 0 0 1px light-dark(#cfcfcf, transparent);
   }
 
   .notebooks button:focus-visible {

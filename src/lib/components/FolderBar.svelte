@@ -64,14 +64,13 @@
   </button>
 {/snippet}
 
-{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, movable = false, named?: string)}
+{#snippet tab(list: List, label: string, icon?: typeof Inbox, color?: string, movable = false)}
   <button
     type="button"
     role="tab"
     data-id={movable ? list : undefined}
     class="tab"
     class:colored={color}
-    data-color={named}
     style:--tab-color={color}
     style:--chip-color={color}
     aria-selected={view.list === list}
@@ -110,7 +109,7 @@
     <!-- inbox | the folders, then a new one | archive, trash -->
     <span class="divider" aria-hidden="true"></span>
     {#each moving.rows as folder (folder.id)}
-      {@render tab(folder.id, folder.name ?? '', undefined, paint(folder.color), true, folder.color ?? undefined)}
+      {@render tab(folder.id, folder.name ?? '', undefined, paint(folder.color), true)}
     {/each}
     {@render create()}
     <span class="divider" aria-hidden="true"></span>
@@ -242,32 +241,6 @@
 
   .colored[aria-selected='true'] .pill {
     color: var(--bg);
-  }
-
-  /* black on the dark theme and white on the light one would vanish: there, the text takes the page's own
-     colour, and the pill a thin ring in (a lifted shade of) the folder's colour */
-  .colored[data-color='black'] {
-    color: light-dark(color-mix(in srgb, var(--tab-color) var(--ink), black), var(--text));
-  }
-
-  .colored[data-color='white'] {
-    color: light-dark(var(--text), color-mix(in srgb, var(--tab-color) var(--ink), black));
-  }
-
-  .colored[data-color='black'] .pill {
-    box-shadow: inset 0 0 0 1px light-dark(transparent, #4a4a4a);
-  }
-
-  .colored[data-color='white'] .pill {
-    box-shadow: inset 0 0 0 1px light-dark(#cfcfcf, transparent);
-  }
-
-  .colored[data-color='black'][aria-selected='true'] .pill {
-    color: light-dark(var(--bg), var(--text));
-  }
-
-  .colored[data-color='white'][aria-selected='true'] .pill {
-    color: light-dark(var(--text), var(--bg));
   }
 
   @media (hover: hover) and (pointer: fine) {
