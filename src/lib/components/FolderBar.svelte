@@ -40,11 +40,12 @@
   })
   const glide = new Glide()
 
-  // the folders, moved by hand along the bar (a long press, let go where it was: edit it)
+  // the folders, moved by hand along the bar (a long press, let go where it was: edit it); the one lifted is
+  // shown (so no other tab keeps the highlight meanwhile)
   const moving = new Reorder(
     () => all.rows,
     (rows) => reorderFolders(rows),
-    { still: (folder) => popup.edit(folder) }
+    { still: (folder) => popup.edit(folder), lift: (folder) => (view.list = folder.id) }
   )
 
   // a tap shows the list; a folder's second tap, soon after, edits it

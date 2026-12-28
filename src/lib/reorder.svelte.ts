@@ -2,7 +2,7 @@
 // glide aside to make room; let go, the new order is saved (and shown till the saved one comes back). let go
 // without moving, it's a plain long press (still)
 
-import { tick } from 'svelte'
+import { flushSync, tick } from 'svelte'
 import { on } from 'svelte/events'
 
 const HOLD = 450 // ms: a long press
@@ -22,6 +22,7 @@ type Options<T> = {
   together?: (a: T, b: T) => boolean // two items that may swap places
   toss?: (row: T, where: Drop) => void // dropped on the trash or the archive
   still?: (row: T) => void // let go where it was lifted: a plain long press
+  lift?: (row: T) => void // lifted (its copy is made after, as this leaves it: selected, say)
 }
 
 export class Reorder<T extends { id: string }> {
@@ -134,6 +135,8 @@ export class Reorder<T extends { id: string }> {
       this.draft = order
       lifting.id = item.dataset.id ?? null
       lifting.toss = !!this.options.toss
+      const row = this.source().find((row) => row.id === item.dataset.id)
+      if (row && this.options.lift) flushSync(() => this.options.lift!(row))
       ghost = copy(item)
       item.style.visibility = 'hidden'
       list.setPointerCapture(pointer)
