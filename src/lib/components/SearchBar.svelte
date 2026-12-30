@@ -38,50 +38,72 @@
   let bar = $state<HTMLElement>()
   let growing = $state(false) // opened out of something tapped: the bar itself grows, not its room
   const shown = $derived(search.open ? HEIGHT : Math.min(pulled, HEIGHT))
-  const GROW = 260 // ms
+  const GROW = 340 // ms
+  const SHRINK = 300 // ms
 
-  // the bar drawn as from (where it is, its size), or as itself; and its insides shown or not
+  // growing out of the small field tapped (origin), and shrinking back into it: a stand-in pill (the bar's look,
+  // its icon at its left) moves and stretches from the one to the other, while the room for the bar opens or
+  // closes along; the bar itself shows only once it's in place (its field, and its X, fading in)
   let origin: Element | undefined
-  function morph(from: Element, growth: 'grow' | 'shrink') {
-    const [a, b] = [from.getBoundingClientRect(), bar!.getBoundingClientRect()]
-    const small = {
-      translate: `0 ${a.top + a.height / 2 - (b.top + b.height / 2)}px`,
-      clipPath: `inset(${(b.height - a.height) / 2}px ${b.right - a.right}px ${(b.height - a.height) / 2}px ${
-        a.left - b.left
-      }px round 999px)`
+  let root = $state<HTMLElement>()
+  const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+  function morph(from: Element, to: Element, room: [number, number], time: number) {
+    const look = getComputedStyle(bar!)
+    const box = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      return {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+        paddingLeft: getComputedStyle(element).paddingLeft
+      }
     }
-    const full = { translate: '0 0', clipPath: 'inset(0 round 999px)' }
-    const options = { duration: GROW, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' as const }
-    const shown = [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }]
-    for (const inside of bar!.children)
-      inside.animate(growth === 'grow' ? shown : [...shown].reverse(), { ...options, easing: 'linear' })
-    return bar!.animate(growth === 'grow' ? [small, full] : [full, small], options).finished
+    const pill = document.createElement('div')
+    pill.style.cssText = `position: fixed; z-index: 30; display: flex; align-items: center; box-sizing: border-box;
+      pointer-events: none; border: ${look.border}; border-radius: 999px; background: ${look.backgroundColor};
+      color: ${look.color}`
+    pill.append(bar!.firstElementChild!.cloneNode(true)) // the icon
+    document.body.append(pill)
+    const fast = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : time
+    const options = { duration: fast, easing: EASE, fill: 'forwards' as const }
+    const frames = [box(from), box(to)] // (measured first: the room's own change then starts)
+    root!.animate([{ height: `${room[0]}px` }, { height: `${room[1]}px` }], options)
+    return pill.animate(frames, options).finished.finally(() => pill.remove())
   }
+  const settled = () =>
+    [root!, bar!, ...bar!.children].forEach((element) => element.getAnimations().forEach((a) => a.cancel()))
 
-  // open; out of from (the small field tapped, say): the bar starts as it, where it is, and grows into place
+  // open; out of from (the small field tapped, say): it grows from it into place
   export function open(from?: Element) {
     origin = from
-    if (from && bar) {
+    if (from && bar && root) {
       growing = true
       flushSync(() => (search.open = true))
-      morph(from, 'grow').finally(() => {
+      bar.style.opacity = '0'
+      morph(from, bar, [0, HEIGHT], GROW).finally(() => {
+        settled()
+        bar!.style.opacity = ''
+        for (const inside of [...bar!.children].slice(1))
+          inside.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' })
         growing = false
-        for (const element of [bar!, ...bar!.children]) element.getAnimations().forEach((done) => done.cancel())
       })
     } else search.open = true
-    input?.focus({ preventScroll: true })
+    input?.focus({ preventScroll: true }) // (now, in the tap: so the keyboard comes)
   }
 
-  // close; opened out of something, it shrinks back into it first
+  // close; opened out of something, it shrinks back into it
   function close() {
     if (growing) return // (already on its way)
     input?.blur()
     search.text = ''
-    if (!origin || !bar) return void (search.open = false)
+    if (!origin || !bar || !root) return void (search.open = false)
     growing = true
-    morph(origin, 'shrink').finally(() => {
+    bar.style.opacity = '0'
+    morph(bar, origin, [HEIGHT, 0], SHRINK).finally(() => {
       flushSync(() => (search.open = false))
-      for (const element of [bar!, ...bar!.children]) element.getAnimations().forEach((done) => done.cancel())
+      settled()
+      bar!.style.opacity = ''
       growing = false
     })
   }
@@ -154,6 +176,7 @@
 
 <svelte:element
   this={tag}
+  bind:this={root}
   class="search"
   class:open={search.open}
   class:following={(!search.open && pulled > 0) || growing}

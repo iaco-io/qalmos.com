@@ -199,7 +199,7 @@
           aria-label="search the notes"
           onclick={(event) => searchBar?.open(event.currentTarget)}
         >
-          <Search size={14} strokeWidth={1.75} />
+          <Search size={16} strokeWidth={1.75} />
         </button>
       </h2>
       <SearchBar bind:this={searchBar} search={noteSearch} tag="div" pull={false} />
