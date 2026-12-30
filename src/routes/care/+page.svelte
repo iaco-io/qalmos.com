@@ -225,12 +225,20 @@
     <!-- food: its nutrients, each a ring, and the apple to add a meal; under them, each amount over its goal -->
     <section class="food" style:--tint="var(--orange)">
       <div class="card">
-        {#each NUTRIENTS as n, i (i)}
-          <span class="ring small">
-            {@render arcs(Math.min(n.value / n.goal, 1))}
-            <n.icon size={12} strokeWidth={2} /><span class="amount">{n.value}</span>
-          </span>
-        {/each}
+        <!-- the five rings, one button -->
+        <button
+          type="button"
+          class="nutrients"
+          aria-label="nutrients"
+          onclick={(event) => droplet(event.currentTarget)}
+        >
+          {#each NUTRIENTS as n, i (i)}
+            <span class="ring small">
+              {@render arcs(Math.min(n.value / n.goal, 1))}
+              <n.icon size={12} strokeWidth={2} /><span class="amount">{n.value}</span>
+            </span>
+          {/each}
+        </button>
         <button type="button" class="add apple" aria-label="food" onclick={tap}>
           <Carrot size={20} strokeWidth={2} /><span class="plus"><Plus size={10} strokeWidth={3} /></span>
         </button>
@@ -395,6 +403,20 @@
     border-radius: 999px; /* a pill: its ends round as the apple */
     padding-block: 0.3rem;
     background: color-mix(in srgb, var(--tint) 6%, var(--surface));
+  }
+
+  /* the five rings' button: in the card's own five first columns */
+  .nutrients {
+    grid-column: span 5;
+    display: grid;
+    grid-template-columns: subgrid;
+    justify-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
   }
 
   /* the number and its unit centred together under the ring; a one-letter unit (g) trails after the
