@@ -405,13 +405,13 @@
     background: color-mix(in srgb, var(--tint) 6%, var(--surface));
   }
 
-  /* every button lightens while the finger is on it */
-  .care button {
-    transition: filter 0.15s;
-  }
-
-  .care button:active {
-    filter: brightness(1.3);
+  /* while pressed, a button (or the circle in it) lights up in its colour, as the chips do, over its own background */
+  .care button:active:not(:has(> :is(.ring, .add, .box))),
+  .care button:active > :is(.ring, .add, .box) {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--tint, var(--accent)) 14%, transparent),
+      color-mix(in srgb, var(--tint, var(--accent)) 14%, transparent)
+    );
   }
 
   /* the five rings' button: in the card's own five first columns */
