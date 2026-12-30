@@ -5,12 +5,12 @@
   import { hasData } from '#lib/data.svelte.ts'
   import { welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
+  import Turtle from '#lib/icons/Turtle.svelte'
   import {
     CalendarCheck,
     HandHeart,
     HeartHandshake,
     HeartPulse,
-    PiggyBank,
     Pointer,
     ShieldCheck,
     Sprout,
@@ -37,7 +37,7 @@
         { icon: CalendarCheck, text: 'plan: tasks, notes, calendar' },
         { icon: HeartPulse, text: 'health: sleep, nutrition, exercise' },
         { icon: Timer, text: 'track: timers, health records' },
-        { icon: PiggyBank, text: 'cozy: your companion' }
+        { icon: Turtle, text: 'cozy: your companion' }
       ]
     },
     {

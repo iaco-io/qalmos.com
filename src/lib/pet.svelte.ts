@@ -22,7 +22,7 @@ export function toggleSnow() {
 // its drawings (each 32 × 32, facing left): walking, and standing (played forth and back)
 const images = import.meta.glob<string>('./pet/*.png', { eager: true, import: 'default' })
 const sprite = (name: string) => images[`./pet/${name}.png`]
-const FRAMES: Record<Kind, { walk: string[]; idle: string[] }> = {
+export const FRAMES: Record<Kind, { walk: string[]; idle: string[] }> = {
   capybara: {
     walk: [1, 2, 3, 4, 5].map((n) => sprite(`walk-${n}`)),
     idle: [1, 4, 2, 3, 2, 4].map((n) => sprite(`idle-${n}`))
