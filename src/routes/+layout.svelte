@@ -15,6 +15,7 @@
   import { Carousel } from '#lib/carousel.svelte.ts'
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
+  import { keep } from '#lib/stored.ts'
   import Editor, { editor } from '#lib/components/Editor.svelte'
   import Settings, { settings } from '#lib/components/Settings.svelte'
   import DropTargets from '#lib/components/DropTargets.svelte'
@@ -124,6 +125,11 @@
 
   // on every start: a waiting new version takes over, or the app looks for one (for the next start)
   $effect(() => void onStart())
+
+  // left in focus, the app opens in focus again (the welcome goes there instead of the agenda)
+  $effect(() => {
+    if (page.route.id && page.route.id !== '/') keep('focus', page.route.id === '/focus' ? '1' : null)
+  })
 
   $effect(() => {
     const stopPinch = (event: Event) => event.preventDefault()

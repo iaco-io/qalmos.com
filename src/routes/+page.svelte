@@ -5,6 +5,7 @@
   import { hasData } from '#lib/data.svelte.ts'
   import { welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
+  import { read } from '#lib/stored.ts'
   import Turtle from '#lib/icons/Turtle.svelte'
   import {
     CalendarCheck,
@@ -73,7 +74,7 @@
   // once gone through, it's remembered: the next openings skip it without waiting for the database
   const open = () => {
     welcomeDone() // if it can't be kept, the welcome checks the database next time
-    goto(resolve('/agenda'), { replaceState: true })
+    goto(read('focus') ? resolve('/focus') : resolve('/agenda'), { replaceState: true })
   }
 
   // asked for again (from the settings), it greets at every start until its pages are done.
