@@ -51,13 +51,7 @@
     const look = getComputedStyle(bar!)
     const box = (element: Element) => {
       const { left, top, width, height } = element.getBoundingClientRect()
-      return {
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${width}px`,
-        height: `${height}px`,
-        paddingLeft: getComputedStyle(element).paddingLeft
-      }
+      return [left, top, width, height, parseFloat(getComputedStyle(element).paddingLeft)]
     }
     const pill = document.createElement('div')
     pill.style.cssText = `position: fixed; z-index: 30; display: flex; align-items: center; box-sizing: border-box;
@@ -67,9 +61,24 @@
     document.body.append(pill)
     const fast = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : time
     const options = { duration: fast, easing: EASE, fill: 'forwards' as const }
-    const frames = [box(from), box(to)] // (measured first: the room's own change then starts)
     root!.animate([{ height: `${room[0]}px` }, { height: `${room[1]}px` }], options)
-    return pill.animate(frames, options).finished.finally(() => pill.remove())
+    // both ends measured again each frame: the keyboard coming or going moves the page under them
+    const timing = pill.animate([], options)
+    const step = () => {
+      const t = timing.effect?.getComputedTiming().progress ?? 1
+      const [a, b] = [box(from), box(to)]
+      const [left, top, width, height, padding] = a.map((value, i) => value + (b[i] - value) * t)
+      Object.assign(pill.style, {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+        paddingLeft: `${padding}px`
+      })
+      if (timing.playState === 'running') requestAnimationFrame(step)
+    }
+    step()
+    return timing.finished.finally(() => pill.remove())
   }
   const settled = () =>
     [root!, bar!, ...bar!.children].forEach((element) => element.getAnimations().forEach((a) => a.cancel()))
