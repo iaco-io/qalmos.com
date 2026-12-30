@@ -491,7 +491,8 @@
     width: 1.125rem;
     height: 1.125rem;
     border-radius: 50%;
-    background: var(--text);
+    background: #fff; /* white in both themes */
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
     transition: translate 0.2s;
   }
 

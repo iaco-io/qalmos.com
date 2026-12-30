@@ -405,6 +405,15 @@
     background: color-mix(in srgb, var(--tint) 6%, var(--surface));
   }
 
+  /* every button lightens while the finger is on it */
+  .care button {
+    transition: filter 0.15s;
+  }
+
+  .care button:active {
+    filter: brightness(1.3);
+  }
+
   /* the five rings' button: in the card's own five first columns */
   .nutrients {
     grid-column: span 5;
@@ -435,7 +444,7 @@
   /* the amount, in its ring under the icon */
   .ring.small {
     align-content: center;
-    gap: 0.1rem;
+    gap: 0.25rem;
   }
 
   .amount {
