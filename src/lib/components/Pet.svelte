@@ -1,7 +1,7 @@
 <script lang="ts">
   import forest from '#lib/pet/forest.png'
   import strawberry from '#lib/pet/strawberry.png'
-  import { BITES, FOOD, foodAt, pet, petFrames, showPet, SIZE, walkTo } from '#lib/pet.svelte.ts'
+  import { BITES, FOOD, foodAt, pet, petFrames, pets, showPet, SIZE, walkTo } from '#lib/pet.svelte.ts'
 
   let { snow = false }: { snow?: boolean } = $props()
 
@@ -48,7 +48,7 @@
 </script>
 
 <button type="button" class="scene" aria-label="pet" style:--forest="url({forest})" onclick={tapped}>
-  {#if snow}
+  {#if snow && pets.snow}
     {#each FLAKES as flake, i (i)}
       <i
         class="flake"

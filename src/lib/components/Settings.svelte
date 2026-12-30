@@ -14,6 +14,7 @@
     KeyRound,
     PawPrint,
     SlidersHorizontal,
+    Snowflake,
     Sunrise,
     Undo2,
     X
@@ -31,10 +32,14 @@
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
   import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
-  import { choosePet, KINDS, pets } from '#lib/pet.svelte.ts'
+  import { choosePet, KINDS, pets, toggleSnow } from '#lib/pet.svelte.ts'
   import turtle from '#lib/pet/turtle-idle-1.png'
   import capybara from '#lib/pet/idle-1.png'
-  const LOOKS = { turtle, capybara }
+  // each pet's picture cropped to the pet itself ([x, y, width, height] in its 32 px drawing), shown at 2×
+  const LOOKS = {
+    turtle: { src: turtle, crop: [7, 15, 23, 16] },
+    capybara: { src: capybara, crop: [4, 11, 24, 20] }
+  }
 
   // the settings: a sheet, as the editor's, with a list of what can be done (about opens one more)
   let said = $state<{ import?: string; export?: string }>({}) // how the last one went
@@ -174,6 +179,7 @@
           <PawPrint size={20} strokeWidth={1.75} aria-hidden="true" />pet
           <span class="pets" role="radiogroup" aria-label="pet">
             {#each KINDS as kind (kind)}
+              {@const { src, crop } = LOOKS[kind]}
               <button
                 type="button"
                 role="radio"
@@ -181,11 +187,18 @@
                 aria-label={kind}
                 onclick={() => choosePet(kind)}
               >
-                <img src={LOOKS[kind]} alt="" draggable="false" />
+                <span class="look" style:width="{crop[2] * 2}px" style:height="{crop[3] * 2}px">
+                  <img {src} alt="" draggable="false" style:translate="{crop[0] * -2}px {crop[1] * -2}px" />
+                </span>
               </button>
             {/each}
           </span>
         </div>
+      </li>
+      <li>
+        <button type="button" role="switch" aria-checked={pets.snow} onclick={toggleSnow}>
+          <Snowflake size={20} strokeWidth={1.75} aria-hidden="true" />snow<span class="switch"></span>
+        </button>
       </li>
       <li>
         <button type="button" onclick={() => (about = true)}>
@@ -448,9 +461,46 @@
     background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
-  .pets img {
-    width: 2.5rem;
+  .look {
+    overflow: hidden;
+  }
+
+  .look img {
+    display: block;
+    width: 64px;
+    max-width: none;
     image-rendering: pixelated;
+  }
+
+  /* a switch: a knob sliding right and lit when on */
+  .switch {
+    position: relative;
+    width: 2.75rem;
+    height: 1.5rem;
+    margin-left: auto;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+    transition: background 0.2s;
+  }
+
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: var(--text);
+    transition: translate 0.2s;
+  }
+
+  [aria-checked='true'] > .switch {
+    background: var(--accent);
+  }
+
+  [aria-checked='true'] > .switch::after {
+    translate: 1.25rem 0;
   }
 
   li > button {

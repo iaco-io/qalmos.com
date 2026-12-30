@@ -6,10 +6,17 @@ import { keep, read } from './stored.ts'
 export const KINDS = ['turtle', 'capybara'] as const
 export type Kind = (typeof KINDS)[number]
 const chosen = read('pet')
-export const pets = $state({ kind: (KINDS.find((kind) => kind === chosen) ?? 'turtle') as Kind })
+export const pets = $state({
+  kind: (KINDS.find((kind) => kind === chosen) ?? 'turtle') as Kind,
+  snow: read('snow') !== 'off' // snow falling on it, on by default
+})
 export function choosePet(kind: Kind) {
   pets.kind = kind
   keep('pet', kind)
+}
+export function toggleSnow() {
+  pets.snow = !pets.snow
+  keep('snow', pets.snow ? null : 'off')
 }
 
 // its drawings (each 32 × 32, facing left): walking, and standing (played forth and back)
