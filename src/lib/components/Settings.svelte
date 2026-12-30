@@ -421,12 +421,14 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3);
   }
 
+  /* as tall as a line, so the row is as tall as the others */
   .pets {
     display: flex;
     gap: var(--space-1);
+    margin-block: calc((1lh - 3rem) / 2);
     margin-left: auto;
   }
 
@@ -481,7 +483,8 @@
     }
   }
 
-  li > button :global(svg) {
+  li > button :global(svg),
+  .pet > :global(svg) {
     flex: none;
     color: var(--text-muted);
   }
