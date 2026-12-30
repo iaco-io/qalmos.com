@@ -666,8 +666,8 @@ export async function editFolder(id: FolderId, name: string, color: Color | null
   if (valid.ok) (await evolu).update('folder', { id, name: valid.value, color })
 }
 
-// notes always have a notebook: the first one, 📒, comes by itself (and again if all are deleted)
-export const FIRST_NOTEBOOK = '📒'
+// notes always have a notebook: the first one, 📒 notes, comes by itself (and again if all are deleted)
+export const FIRST_NOTEBOOK = '📒 notes'
 let making: Promise<FolderId | null> | null = null
 export async function firstNotebook() {
   const db = await evolu
@@ -783,11 +783,11 @@ export async function importData(backup: unknown) {
       count++
     }
   }
-  // the 📒 that came by itself, still empty, gives way to the backup's notebooks
+  // the one that came by itself (📒 notes, or 📒 as it was first named), still empty, gives way to the backup's
   const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
   if (brought)
     for (const book of books)
-      if (book.name === FIRST_NOTEBOOK && !used.has(book.id))
+      if ((book.name === FIRST_NOTEBOOK || book.name === '📒') && !used.has(book.id))
         db.update('folder', { id: book.id, isDeleted: sqliteTrue })
   return count
 }

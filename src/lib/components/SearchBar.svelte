@@ -2,7 +2,7 @@
   import { lifting } from '#lib/reorder.svelte.ts'
   import { on } from 'svelte/events'
   import { Search, X } from '@lucide/svelte'
-  import type { Snippet } from 'svelte'
+  import { flushSync, type Snippet } from 'svelte'
   import { search as agendaSearch } from '#lib/ui.svelte.ts'
   import { listen, touchDrag } from '#lib/gestures.ts'
 
@@ -10,19 +10,22 @@
   // follows along and then settles, open or closed; slid back up while empty, it goes away. it searches into
   // the given state (the agenda's by default), and pulls from the list's scroller (marked data-scroll, or main)
   // with something on its sides (before, after: as wide as each other, so the field stays in the middle), and
-  // enter doing more than putting the keyboard away (onenter)
+  // enter doing more than putting the keyboard away (onenter). with pull off, nothing pulls it out: it's opened
+  // by its open(), growing out of what was tapped (and closes shrinking back into it; slid up while empty too)
   let {
     search = agendaSearch,
     tag = 'li',
     before,
     after,
-    onenter
+    onenter,
+    pull = true
   }: {
     search?: { open: boolean; text: string }
     tag?: string
     before?: Snippet
     after?: Snippet
     onenter?: () => void
+    pull?: boolean
   } = $props()
   const HEIGHT = 52 // px: the bar, with the room under it
   const KEEP = 0.6 // of it pulled out: it stays open
@@ -32,17 +35,55 @@
 
   let pulled = $state(0)
   let input = $state<HTMLInputElement>()
+  let bar = $state<HTMLElement>()
+  let growing = $state(false) // opened out of something tapped: the bar itself grows, not its room
   const shown = $derived(search.open ? HEIGHT : Math.min(pulled, HEIGHT))
+  const GROW = 260 // ms
 
-  function open() {
-    search.open = true
+  // the bar drawn as from (where it is, its size), or as itself; and its insides shown or not
+  let origin: Element | undefined
+  function morph(from: Element, growth: 'grow' | 'shrink') {
+    const [a, b] = [from.getBoundingClientRect(), bar!.getBoundingClientRect()]
+    const small = {
+      translate: `0 ${a.top + a.height / 2 - (b.top + b.height / 2)}px`,
+      clipPath: `inset(${(b.height - a.height) / 2}px ${b.right - a.right}px ${(b.height - a.height) / 2}px ${
+        a.left - b.left
+      }px round 999px)`
+    }
+    const full = { translate: '0 0', clipPath: 'inset(0 round 999px)' }
+    const options = { duration: GROW, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' as const }
+    const shown = [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }]
+    for (const inside of bar!.children)
+      inside.animate(growth === 'grow' ? shown : [...shown].reverse(), { ...options, easing: 'linear' })
+    return bar!.animate(growth === 'grow' ? [small, full] : [full, small], options).finished
+  }
+
+  // open; out of from (the small field tapped, say): the bar starts as it, where it is, and grows into place
+  export function open(from?: Element) {
+    origin = from
+    if (from && bar) {
+      growing = true
+      flushSync(() => (search.open = true))
+      morph(from, 'grow').finally(() => {
+        growing = false
+        for (const element of [bar!, ...bar!.children]) element.getAnimations().forEach((done) => done.cancel())
+      })
+    } else search.open = true
     input?.focus({ preventScroll: true })
   }
 
+  // close; opened out of something, it shrinks back into it first
   function close() {
-    search.open = false
-    search.text = ''
+    if (growing) return // (already on its way)
     input?.blur()
+    search.text = ''
+    if (!origin || !bar) return void (search.open = false)
+    growing = true
+    morph(origin, 'shrink').finally(() => {
+      flushSync(() => (search.open = false))
+      for (const element of [bar!, ...bar!.children]) element.getAnimations().forEach((done) => done.cancel())
+      growing = false
+    })
   }
 
   function settle() {
@@ -77,6 +118,8 @@
             if (lifting.id) return void (pulled = 0) // a card or row being moved by hand: not a pull
             if (search.open) {
               if (!search.text && dy < -AWAY) close()
+            } else if (!pull) {
+              return // (it opens only when tapped open)
             } else if (!atTop()) {
               from = y
               pulled = 0
@@ -93,7 +136,7 @@
         (event) => {
           if (event.target instanceof Element && event.target.closest('dialog')) return // (a popup's own)
           if (!search.open) {
-            if (!atTop() || event.deltaY >= 0) return
+            if (!pull || !atTop() || event.deltaY >= 0) return
             pulled -= event.deltaY // a wheel or trackpad: as it scrolls
             quiet(settle)
           } else if (!search.text && event.deltaY > 0) {
@@ -113,13 +156,13 @@
   this={tag}
   class="search"
   class:open={search.open}
-  class:following={!search.open && pulled > 0}
+  class:following={(!search.open && pulled > 0) || growing}
   style:height="{shown}px"
   {@attach gestures}
 >
   <div class="row" style:opacity={shown / HEIGHT}>
     {#if before}<div class="side">{@render before()}</div>{/if}
-    <div class="bar">
+    <div class="bar" bind:this={bar}>
       <Search size={16} strokeWidth={1.75} aria-hidden="true" />
       <input
         bind:this={input}

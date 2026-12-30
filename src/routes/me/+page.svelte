@@ -3,6 +3,7 @@
     ChartNoAxesCombined,
     CloudOff,
     Notebook,
+    Search,
     Plus,
     QrCode,
     SearchX,
@@ -42,7 +43,7 @@
   // who, then a few body numbers (together, half the screen at most), standing still; over them, the notes
   // scroll on their own (bouncing as lists do), with their notebooks in a column on the right, scrolling along
   const books = notebooks()
-  // the notebook shown: the one chosen before, otherwise the first (with none, 📒 comes by itself)
+  // the notebook shown: the one chosen before, otherwise the first (with none, 📒 notes comes by itself)
   const shown = $derived(books.rows.find((book) => book.id === shownNotebook.id) ?? books.rows[0])
   $effect(() => {
     if (books.loaded && !books.rows.length) firstNotebook()
@@ -93,6 +94,7 @@
   let wide = $state(0) // the scroller's width, and the notes sheet's (for the mask that rounds its top)
   let sheet = $state(0)
   let title = $state<HTMLElement>()
+  let searchBar = $state<SearchBar>()
   let under = $state(false) // what's under the title (the search bar, or the notes) has scrolled under it: it fades it out
 
   const scrolled = () =>
@@ -187,11 +189,20 @@
     <div class="room" style:height="{above}px"></div>
     <section class="notes" bind:clientWidth={sheet}>
       <h2 bind:this={title} class:under>
-        <Notebook size={18} strokeWidth={1.75} aria-hidden="true" />notes
+        <Notebook size={18} strokeWidth={1.75} aria-label="notes" />
         {#if shown}<span class="shown" style:--book={tint(shown)}>{shown.name}</span>{/if}
+        <!-- a small field at the far right: tapped, it grows into the search bar under the title -->
+        <button
+          type="button"
+          class="find"
+          class:away={noteSearch.open}
+          aria-label="search the notes"
+          onclick={(event) => searchBar?.open(event.currentTarget)}
+        >
+          <Search size={14} strokeWidth={1.75} />
+        </button>
       </h2>
-      <!-- pulled down: a search over the notes -->
-      <SearchBar search={noteSearch} tag="div" />
+      <SearchBar bind:this={searchBar} search={noteSearch} tag="div" pull={false} />
       <div class="shelf" style:--book={tint(shown)}>
         <ul class="grid" {@attach moving.attach}>
           {#if cards.pending}<li class="wait"><Loading /></li>{/if}
@@ -390,6 +401,25 @@
     font-weight: 650;
     letter-spacing: 0.04em;
     cursor: pointer;
+  }
+
+  /* the small search field: only its icon, at the title's far right; gone while the bar is open */
+  .find {
+    display: flex;
+    align-items: center;
+    width: 5rem;
+    height: 1.75rem;
+    margin-left: auto;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: text;
+  }
+
+  .find.away {
+    visibility: hidden;
   }
 
   h2 {

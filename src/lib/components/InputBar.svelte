@@ -132,7 +132,7 @@
   }
 
   // into the notebook shown: the one chosen, if it's still there, else the first (as the me page shows it);
-  // with none yet, the first one, 📒, made for it. slid, it has a time too
+  // with none yet, the first one, 📒 notes, made for it. slid, it has a time too
   const books = notebooks()
   async function sendNote(on?: Date, time?: number) {
     const chosen = books.rows.find((book) => book.id === shownNotebook.id) ?? books.rows[0]
