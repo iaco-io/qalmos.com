@@ -15,7 +15,12 @@
   })
 </script>
 
-<span class="turtle" style:margin-inline="{(size - 23) / 2}px" aria-hidden="true">
+<!-- (whole pixels around it: a half pixel left a column of it painted on screen after it was gone) -->
+<span
+  class="turtle"
+  style:margin-inline="{Math.floor((size - 23) / 2)}px {Math.ceil((size - 23) / 2)}px"
+  aria-hidden="true"
+>
   <img src={frames[frame]} alt="" draggable="false" />
 </span>
 
