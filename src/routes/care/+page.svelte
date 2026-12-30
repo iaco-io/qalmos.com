@@ -489,7 +489,7 @@
   }
 
   .ring.small {
-    width: 2.6rem;
+    width: 2.85rem;
   }
 
   small {
