@@ -3,9 +3,8 @@
   import { goto, pushState } from '$app/navigation'
   import { page } from '$app/state'
   import { hasData } from '#lib/data.svelte.ts'
-  import { welcomed, welcomeDone } from '#lib/welcome.ts'
+  import { home, welcomed, welcomeDone } from '#lib/welcome.ts'
   import { droplet } from '#lib/droplet.ts'
-  import { read } from '#lib/stored.ts'
   import Turtle from '#lib/icons/Turtle.svelte'
   import {
     CalendarCheck,
@@ -74,7 +73,7 @@
   // once gone through, it's remembered: the next openings skip it without waiting for the database
   const open = () => {
     welcomeDone() // if it can't be kept, the welcome checks the database next time
-    goto(read('focus') ? resolve('/focus') : resolve('/agenda'), { replaceState: true })
+    goto(resolve(home()), { replaceState: true })
   }
 
   // asked for again (from the settings), it greets at every start until its pages are done.
@@ -95,8 +94,10 @@
 
   // the welcome is gone through, not swiped back from: it keeps a step of its own in the history, which the
   // browser's back (the edge swipe too) takes away, and it puts it back, so back stays here
+  // (only while it shows: left at once, the step would stay under the agenda, and back would land on it, an
+  // agenda without its bars)
   $effect(() => {
-    if (!page.state.welcome) pushState('', { welcome: true })
+    if (fresh && !page.state.welcome) pushState('', { welcome: true })
   })
 </script>
 

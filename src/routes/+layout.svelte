@@ -16,6 +16,8 @@
   import { listOrder } from '#lib/data.svelte.ts'
   import { onStart } from '#lib/update.ts'
   import { keep } from '#lib/stored.ts'
+  import { goto } from '$app/navigation'
+  import { home, welcomed } from '#lib/welcome.ts'
   import Editor, { editor } from '#lib/components/Editor.svelte'
   import Settings, { settings } from '#lib/components/Settings.svelte'
   import DropTargets from '#lib/components/DropTargets.svelte'
@@ -125,6 +127,12 @@
 
   // on every start: a waiting new version takes over, or the app looks for one (for the next start)
   $effect(() => void onStart())
+
+  // once welcomed, back can still land on the welcome's address (a step it kept in the history) with the agenda
+  // still showing, and so without its bars: it goes home again
+  $effect(() => {
+    if (isWelcome && welcomed() === 'done') goto(resolve(home()), { replaceState: true })
+  })
 
   // left in focus, the app opens in focus again (the welcome goes there instead of the agenda)
   $effect(() => {

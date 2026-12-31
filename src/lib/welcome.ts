@@ -6,3 +6,6 @@ const WELCOMED = 'qalmos-started'
 export const welcomed = () => (({ '1': 'done', '0': 'again' }) as const)[read(WELCOMED) ?? ''] ?? null
 export const welcomeDone = () => keep(WELCOMED, '1')
 export const welcomeAgain = () => keep(WELCOMED, '0')
+
+// where the app opens once welcomed: focus, if it was left there, or the agenda
+export const home = () => (read('focus') ? '/focus' : '/agenda') as '/focus' | '/agenda'
