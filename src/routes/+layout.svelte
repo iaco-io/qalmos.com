@@ -105,6 +105,48 @@
     distance: 80
   })
 
+  // anywhere, a slide down that ends near the keyboard (at least DOWN px, in the bottom quarter) puts it away.
+  // not while selecting text (the system then takes the touch over), on a wheel (it turns), nor for the find bar
+  // (its pull down opens it, focused)
+  const DOWN = 80 // px
+  $effect(() => {
+    let from: { x: number; y: number } | null = null
+    const typing = () => {
+      const focused = document.activeElement
+      return focused instanceof HTMLElement && focused.matches('input, textarea, [contenteditable="true"]')
+        ? focused
+        : null
+    }
+    return listen(
+      on(
+        document,
+        'touchstart',
+        (event) => {
+          const target = event.target instanceof Element ? event.target : null
+          from =
+            event.touches.length === 1 && typing() && !target?.closest('.wheel')
+              ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+              : null
+        },
+        { passive: true }
+      ),
+      on(document, 'touchend', (event) => {
+        const focused = typing()
+        if (!from || !focused) return
+        const { clientX, clientY } = event.changedTouches[0]
+        const [dx, dy] = [clientX - from.x, clientY - from.y]
+        from = null
+        const selecting =
+          focused instanceof HTMLTextAreaElement || focused instanceof HTMLInputElement
+            ? focused.selectionStart !== focused.selectionEnd
+            : getSelection()?.isCollapsed === false
+        const bottom = visualViewport?.height ?? innerHeight
+        if (dy > DOWN && dy > 2 * Math.abs(dx) && clientY > bottom * 0.75 && !selecting && !focused.closest('.search'))
+          focused.blur()
+      })
+    )
+  })
+
   // links to other sites open in a new tab, so the app itself stays put
   $effect(() => {
     const openOutside = (event: MouseEvent) => {

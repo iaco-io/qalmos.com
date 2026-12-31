@@ -19,7 +19,6 @@
 <script lang="ts">
   import type { EditorView } from '@codemirror/view'
   import { paint } from '#lib/colors.ts'
-  import { touchDrag } from '#lib/gestures.ts'
   import { growing } from '#lib/textarea.ts'
   import EntryPopups from './EntryPopups.svelte'
   import Sheet from './Sheet.svelte'
@@ -173,36 +172,6 @@
       if (titleField === field) titleField = undefined
     }
   }
-
-  // a slide down, from the middle to the bottom (near the keyboard), puts the keyboard away
-  // (not while selecting text, in the title or in the notes: the system then takes the touch over; nor for the
-  // find bar, whose pull down opens it, focused)
-  const DOWN = 80 // px, at least
-  const keyboardAway = (element: HTMLElement) =>
-    touchDrag(
-      element,
-      {
-        end: ({ y, dy }) => {
-          const typing = document.activeElement
-          const bottom = visualViewport?.height ?? innerHeight
-          const selecting =
-            typing instanceof HTMLTextAreaElement
-              ? typing.selectionStart !== typing.selectionEnd
-              : getSelection()?.isCollapsed === false
-          const finding = typing instanceof Element && typing.closest('.search')
-          if (
-            typing instanceof HTMLElement &&
-            element.contains(typing) &&
-            !finding &&
-            !selecting &&
-            dy > DOWN &&
-            y > bottom * 0.75
-          )
-            typing.blur()
-        }
-      },
-      { axis: 'y', steep: 2 }
-    )
 </script>
 
 <Sheet
@@ -213,7 +182,6 @@
   onclosed={() => (editor.entry = null)}
   onclick={(event) => onPage(event) && notes?.focusEnd()}
   onmousedown={(event) => onPage(event) && event.preventDefault()}
-  {@attach keyboardAway}
 >
   {#snippet top()}
     <SearchBar search={finding} tag="div" onenter={() => step(1)}>
