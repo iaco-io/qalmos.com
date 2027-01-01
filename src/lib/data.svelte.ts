@@ -19,7 +19,8 @@ import {
 import type { AppOwnerEvolu } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
 import { keep, read } from './stored.ts'
-import { fromLocalMoment, ordinal, sol3 } from './dates.ts'
+import { ordinal, sol3 } from './dates.ts'
+import { nameOf, upgrade, VERSION, type Row, type Rows } from './versions.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
 
@@ -88,80 +89,90 @@ const Schema = {
 
 const query = createQueryBuilder(Schema)
 
-// the database was once another one, named qalmos, with the moments in columns since gone (archived, shredded:
-// local YYYYDDDTTTTT; creation: an ISO date). at a start, if it's still there, all of it is copied into this one
-// (the moments into sol3), counted, and only then deleted: until then it stays as it was, and the next start
-// tries again
-const NAME = 'qalmos2'
-const OLD_NAME = 'qalmos'
-const OldSchema = {
-  agenda: {
-    ...Schema.agenda,
-    archived: nullOr(NonNegativeInt),
-    shredded: nullOr(NonNegativeInt),
-    creation: nullOr(DateIso)
-  },
-  folder: { ...Schema.folder, creation: nullOr(DateIso) },
-  reminder: Schema.reminder
+// each older version's schema (see versions.ts), as much of it as it takes to read its rows
+const SCHEMAS: Record<number, typeof Schema> = {
+  1: {
+    agenda: {
+      ...Schema.agenda,
+      archived: nullOr(NonNegativeInt),
+      shredded: nullOr(NonNegativeInt),
+      creation: nullOr(DateIso)
+    },
+    folder: { ...Schema.folder, creation: nullOr(DateIso) },
+    reminder: Schema.reminder
+  } as typeof Schema
 }
-const oldQuery = createQueryBuilder(OldSchema)
-const everything = {
-  agenda: oldQuery((db) => db.selectFrom('agenda').selectAll()),
-  folder: oldQuery((db) => db.selectFrom('folder').selectAll()),
-  reminder: oldQuery((db) => db.selectFrom('reminder').selectAll())
-}
+const TABLES = ['folder', 'agenda', 'reminder'] as const
 const counted = {
   agenda: query((db) => db.selectFrom('agenda').select('id')),
   folder: query((db) => db.selectFrom('folder').select('id')),
   reminder: query((db) => db.selectFrom('reminder').select('id'))
 }
 
+// rows (brought to the newest version) written here as they are: the trash stays trashed
+function write(db: AppOwnerEvolu<typeof Schema>, rows: Rows) {
+  let count = 0
+  for (const table of TABLES)
+    for (const row of rows[table]) {
+      const values: Record<string, unknown> = {}
+      const fits = Object.entries(Schema[table]).every(([column, type]) => {
+        const valid = type.fromUnknown(row?.[column] ?? null)
+        if (valid.ok) values[column] = valid.value
+        return valid.ok
+      })
+      if (!fits) continue
+      if (row.isDeleted === sqliteTrue || row.trashed === true) values.isDeleted = sqliteTrue
+      db.upsert(table, values as never)
+      count++
+    }
+  return count
+}
+
+// at a start: a database of an older version, still on this device, is copied into this one (through the steps
+// to the newest), counted, and only then deleted (the app then opens again); until then it stays as it was, and
+// the next start tries again. once moved, its folders in the browser's storage are removed, so nothing of it
+// stays, not even freed bytes (nothing holds them then: it's never opened again)
+const movedKey = (version: number) => (version === 1 ? 'moved' : `moved${version}`)
+async function upgradeOld(db: AppOwnerEvolu<typeof Schema>, open: (version: number) => Promise<unknown>) {
+  const root = await navigator.storage.getDirectory()
+  const names: string[] = []
+  for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name)
+  for (let version = 1; version < VERSION; version++) {
+    const folders = names.filter((name) => name.startsWith(`.${nameOf(version)}-`))
+    if (!folders.length) continue
+    if (read(movedKey(version))) {
+      for (const name of folders) await root.removeEntry(name, { recursive: true }).catch(console.error)
+      continue
+    }
+    const old = (await open(version)) as AppOwnerEvolu<typeof Schema>
+    const all = (table: (typeof TABLES)[number]) =>
+      old.loadQuery(
+        createQueryBuilder(SCHEMAS[version])((db) => db.selectFrom(table).selectAll()),
+        { cache: false }
+      )
+    const rows = {
+      folder: [...(await all('folder'))],
+      agenda: [...(await all('agenda'))],
+      reminder: [...(await all('reminder'))]
+    } as Rows
+    write(db, upgrade(rows, version))
+    const here = new Set<unknown>(
+      [
+        ...(await db.loadQuery(counted.folder, { cache: false })),
+        ...(await db.loadQuery(counted.agenda, { cache: false })),
+        ...(await db.loadQuery(counted.reminder, { cache: false }))
+      ].map((row) => row.id)
+    )
+    if (!TABLES.every((table) => rows[table].every((row) => here.has(row.id)))) return // not all there: it stays
+    keep(movedKey(version), '1')
+    await old.deleteDatabase() // (the app opens again)
+  }
+}
+
 // now, as a moment in sol3, from the finest clock there is; always later than the last one given here, so no two
 // things are ever made at the same moment
 let last = 0
 const now = () => NonNegativeInt.orThrow((last = Math.max(sol3(performance.timeOrigin + performance.now()), last + 1)))
-
-// a backup from before sol3 names its moments otherwise: archived and shredded as local YYYYDDDTTTTT, creation as
-// an ISO date; its rows are read as if in sol3
-const fromLocal = (moment: unknown) =>
-  typeof moment === 'number' ? NonNegativeInt.orThrow(sol3(fromLocalMoment(moment))) : null
-const fromIso = (iso: unknown) => (typeof iso === 'string' ? NonNegativeInt.orThrow(sol3(new Date(iso))) : null)
-const inSol3 = (row: Record<string, unknown>): Record<string, unknown> => ({
-  ...row,
-  archivedSol3: row.archivedSol3 ?? fromLocal(row.archived),
-  shreddedSol3: row.shreddedSol3 ?? fromLocal(row.shredded),
-  creationSol3: row.creationSol3 ?? fromIso(row.creation)
-})
-
-async function move(old: AppOwnerEvolu<typeof OldSchema>, db: AppOwnerEvolu<typeof Schema>) {
-  const tables = ['folder', 'agenda', 'reminder'] as const
-  const load = { cache: false }
-  const rows: Record<string, readonly Record<string, unknown>[]> = {
-    folder: await old.loadQuery(everything.folder, load),
-    agenda: await old.loadQuery(everything.agenda, load),
-    reminder: await old.loadQuery(everything.reminder, load)
-  }
-  for (const table of tables)
-    for (const row of rows[table]) {
-      const values: Record<string, unknown> = { isDeleted: row.isDeleted }
-      const moved = table === 'reminder' ? row : inSol3(row)
-      for (const [column, type] of Object.entries(Schema[table])) {
-        const valid = type.fromUnknown(moved[column] ?? null)
-        if (valid.ok) values[column] = valid.value
-      }
-      db.upsert(table, values as never)
-    }
-  const here = new Set<unknown>(
-    [
-      ...(await db.loadQuery(counted.folder, load)),
-      ...(await db.loadQuery(counted.agenda, load)),
-      ...(await db.loadQuery(counted.reminder, load))
-    ].map((row) => row.id)
-  )
-  if (!tables.every((table) => rows[table].every((row) => here.has(row.id)))) return // not all there: it stays
-  keep('moved', '1')
-  await old.deleteDatabase() // (the app opens again, with this one)
-}
 
 // what a list shows of each entry
 const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archivedSol3', 'folder'] as const
@@ -324,16 +335,7 @@ export const problem = $state({ message: '' })
 
 const CANT_SAVE = 'sorry, qalmos does not work in here, try another browser'
 
-// once moved, the old database's folders (its files, and Evolu's own for it) are removed from the browser's
-// storage, so nothing of it stays, not even freed bytes. nothing holds them then: it's never opened again
-async function removeOld() {
-  const root = await navigator.storage.getDirectory()
-  for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys())
-    if (name.startsWith(`.${OLD_NAME}-`)) await root.removeEntry(name, { recursive: true }).catch(console.error)
-}
-
 async function open() {
-  if (read('moved')) await removeOld().catch(console.error)
   try {
     const run = createRun(createEvoluDeps())
     run.deps.evoluError.subscribe(() => {
@@ -350,12 +352,14 @@ async function open() {
       createFirstAppOwner: true,
       transports: [] // only on this device for now: no sync yet
     } as const
-    const app = await run.orThrow(createEvoluApp(Schema, { ...config, appName: AppName.orThrow(NAME) }))
+    const app = await run.orThrow(createEvoluApp(Schema, { ...config, appName: AppName.orThrow(nameOf(VERSION)) }))
     const db = await app.current.get()!.evolu
-    if (!read('moved')) {
-      const old = await run.orThrow(createEvoluApp(OldSchema, { ...config, appName: AppName.orThrow(OLD_NAME) }))
-      await move(await old.current.get()!.evolu, db)
-    }
+    await upgradeOld(db, async (version) => {
+      const old = await run.orThrow(
+        createEvoluApp(SCHEMAS[version], { ...config, appName: AppName.orThrow(nameOf(version)) })
+      )
+      return old.current.get()!.evolu
+    })
     db.devicePersistence.then((persistence) => {
       if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes'
     })
@@ -778,7 +782,7 @@ if (browser) rehome() // at each start, wherever qalmos opens
 
 // a backup: every folder and entry, in the order they were made, as plain data. the trash comes along
 // (marked trashed); what's deleted forever, or a deleted folder, doesn't
-const BACKUP = { app: 'qalmos', version: 1 }
+const BACKUP = { app: 'qalmos', version: VERSION } // (a backup's version: the database's, see versions.ts)
 const backupQuery = {
   folder: query((db) =>
     db.selectFrom('folder').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('creationSol3')
@@ -806,7 +810,7 @@ export async function exportData() {
     data[table] = rows.map((row) => ({
       ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
       ...('creationSol3' in Schema[table] && {
-        creationSol3: row.creationSol3 ?? fromIso(row.createdAt)
+        creationSol3: row.creationSol3 ?? sol3(new Date(row.createdAt as string))
       }),
       ...(row.isDeleted === sqliteTrue && { trashed: true })
     }))
@@ -818,8 +822,9 @@ export async function exportData() {
 // unless it's deleted here: then it stays so); trashed ones come back to the trash; a row that doesn't fit
 // the tables is left out. gives how many came in, or null if it isn't a backup
 export async function importData(backup: unknown) {
-  const { app, data } = (backup ?? {}) as { app?: unknown; data?: Record<string, unknown> }
+  const { app, version, data } = (backup ?? {}) as { app?: unknown; version?: unknown; data?: Record<string, unknown> }
   if (app !== BACKUP.app || typeof data !== 'object' || data === null) return null
+  const from = typeof version === 'number' && version >= 1 && version <= VERSION ? version : 1
   const db = await evolu
   // all that's read first, then every change at once (no wait between: the lists never see a step halfway,
   // as no notebook while the first 📒 has gone and the backup's haven't come yet)
@@ -831,25 +836,15 @@ export async function importData(backup: unknown) {
       (await db.loadQuery(deletedQuery[table] as typeof deletedQuery.folder, { cache: false })).map((row) => row.id)
     )
 
-  let count = 0
-  for (const table of Object.keys(Schema) as Table[]) {
-    const rows = data[table]
-    if (!Array.isArray(rows)) continue
-    for (const old of rows as Record<string, unknown>[]) {
-      if (deleted[table].has(old?.id)) continue
-      const row = table === 'reminder' ? old : inSol3(old)
-      const values: Record<string, unknown> = {}
-      const fits = Object.entries(Schema[table]).every(([column, type]) => {
-        const valid = type.fromUnknown(row?.[column] ?? null)
-        if (valid.ok) values[column] = valid.value
-        return valid.ok
-      })
-      if (!fits) continue
-      if (row.trashed === true) values.isDeleted = sqliteTrue
-      db.upsert(table, values as never)
-      count++
-    }
-  }
+  // its rows, brought to the newest version; what's deleted here stays so
+  const table = (name: (typeof TABLES)[number]) =>
+    (Array.isArray(data[name]) ? (data[name] as Row[]) : []).filter(
+      (row) => typeof row === 'object' && row !== null && !deleted[name].has(row.id)
+    )
+  const count = write(
+    db,
+    upgrade({ folder: table('folder'), agenda: table('agenda'), reminder: table('reminder') }, from)
+  )
   // the one that came by itself (📒 notes, or 📒 as it was first named), still empty, gives way to the backup's
   const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
   if (brought)

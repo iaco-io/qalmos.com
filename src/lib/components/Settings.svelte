@@ -20,7 +20,6 @@
     Snowflake,
     Sparkles,
     Sunrise,
-    Trash2,
     Undo2,
     X
   } from '@lucide/svelte'
