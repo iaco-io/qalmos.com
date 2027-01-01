@@ -390,6 +390,11 @@
     text-align: center;
   }
 
+  /* what's typed, in monospace (the placeholder keeps the app's font) */
+  form input:not(:placeholder-shown) {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+
   form input:focus {
     outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
   }
