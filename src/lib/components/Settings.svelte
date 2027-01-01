@@ -294,9 +294,12 @@
       <input
         bind:this={field}
         bind:value={password}
-        type="password"
+        type="text"
         placeholder="password"
-        autocomplete={asking === 'export' ? 'new-password' : 'current-password'}
+        autocomplete="off"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
         enterkeyhint="done"
         aria-label="password"
         class:wrong
