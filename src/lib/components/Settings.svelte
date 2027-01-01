@@ -19,6 +19,7 @@
     Snowflake,
     Sparkles,
     Sunrise,
+    Trash2,
     Undo2,
     X
   } from '@lucide/svelte'
@@ -31,7 +32,7 @@
   import { goto } from '$app/navigation'
   import { welcomeAgain } from '#lib/welcome.ts'
   import { resolve } from '$app/paths'
-  import { exportData, importData } from '#lib/data.svelte.ts'
+  import { deleteEverything, exportData, importData } from '#lib/data.svelte.ts'
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
   import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
@@ -48,6 +49,13 @@
 
   // the settings: a sheet, as the editor's, with a list of what can be done (about opens one more)
   let said = $state<{ import?: string; export?: string }>({}) // how the last one went
+
+  // deleting everything: asked first; then the app opens again, empty
+  let erasing = $state(false)
+  async function erase() {
+    erasing = false
+    if (!(await deleteEverything())) said.export = 'not deleted'
+  }
   let about = $state(false)
 
   // the sources of the art and data it shows (or may), as niice lists them
@@ -251,6 +259,12 @@
           <Sunrise size={20} strokeWidth={1.75} aria-hidden="true" />welcome
         </button>
       </li>
+      <li>
+        <!-- everything on this device deleted, asked first: to start clean (export a backup before) -->
+        <button type="button" class="erase" onclick={() => (erasing = true)}>
+          <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />delete everything
+        </button>
+      </li>
     </ul>
     <input bind:this={file} type="file" accept="application/json,.json" hidden onchange={load} />
   </div>
@@ -302,6 +316,14 @@
       </button>
     </div>
   </form>
+</Popup>
+
+<Popup open={erasing} onclose={() => (erasing = false)}>
+  <p class="ask"><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />delete everything on this device?</p>
+  <div class="answers">
+    <button type="button" class="no" aria-label="back" onclick={() => (erasing = false)}><Undo2 size={20} /></button>
+    <button type="button" class="yes" aria-label="delete everything" onclick={erase}><Trash2 size={20} /></button>
+  </div>
 </Popup>
 
 <!-- about: a page of its own, over the settings -->

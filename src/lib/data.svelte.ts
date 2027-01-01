@@ -3,7 +3,6 @@ import {
   AppName,
   createEvoluApp,
   createQueryBuilder,
-  DateIso,
   id,
   maxLength,
   NonEmptyTrimmedString100,
@@ -65,12 +64,7 @@ const Schema = {
     // moments, in sol3 (UTC−12) as YYYYDDDTTTTTTTTT (9 Ts: steps of 86.4 µs)
     archivedSol3: nullOr(NonNegativeInt), // when it was archived; empty: not archived
     shreddedSol3: nullOr(NonNegativeInt), // when it was deleted forever (its content wiped); empty: not
-    creationSol3: nullOr(NonNegativeInt), // when it was made, kept through backups
-    // before sol3 (moved into the columns above once, at a start or an import; then unused): local YYYYDDDTTTTT
-    // and an ISO date
-    archived: nullOr(NonNegativeInt),
-    shredded: nullOr(NonNegativeInt),
-    creation: nullOr(DateIso)
+    creationSol3: nullOr(NonNegativeInt) // when it was made, kept through backups
   },
   folder: {
     id: FolderId,
@@ -79,8 +73,7 @@ const Schema = {
     color: nullOr(Color),
     order: nullOr(Int), // position in the folder list
     sort: nullOr(union('custom', 'time', 'title')), // how its entries (or notes) are sorted; empty: custom
-    creationSol3: nullOr(NonNegativeInt), // as an entry's
-    creation: nullOr(DateIso) // before sol3, as an entry's
+    creationSol3: nullOr(NonNegativeInt) // as an entry's
   },
   // an entry's reminders, any number of them
   reminder: {
@@ -97,40 +90,17 @@ const query = createQueryBuilder(Schema)
 let last = 0
 const now = () => NonNegativeInt.orThrow((last = Math.max(sol3(performance.timeOrigin + performance.now()), last + 1)))
 
-// the columns from before sol3: moved into theirs once, at each start (and after an import), so every row has
-// its moments in sol3; a backup leaves them out
-const OLD = new Set(['archived', 'shredded', 'creation'])
-const beforeSol3 = {
-  agenda: query((db) =>
-    db
-      .selectFrom('agenda')
-      .select(['id', 'archived', 'shredded', 'creation', 'createdAt', 'archivedSol3', 'shreddedSol3'])
-      .where((eb) =>
-        eb.or([
-          eb('creationSol3', 'is', null),
-          eb.and([eb('archived', 'is not', null), eb('archivedSol3', 'is', null)]),
-          eb.and([eb('shredded', 'is not', null), eb('shreddedSol3', 'is', null)])
-        ])
-      )
-  ),
-  folder: query((db) =>
-    db.selectFrom('folder').select(['id', 'creation', 'createdAt']).where('creationSol3', 'is', null)
-  )
-}
-const fromLocal = (moment: number | null) =>
-  moment === null ? null : NonNegativeInt.orThrow(sol3(fromLocalMoment(moment)))
-const fromIso = (iso: string) => NonNegativeInt.orThrow(sol3(new Date(iso)))
-async function toSol3(db: Awaited<typeof evolu>) {
-  for (const row of await db.loadQuery(beforeSol3.agenda, { cache: false }))
-    db.update('agenda', {
-      id: row.id,
-      creationSol3: fromIso(row.creation ?? row.createdAt),
-      archivedSol3: row.archivedSol3 ?? fromLocal(row.archived),
-      shreddedSol3: row.shreddedSol3 ?? fromLocal(row.shredded)
-    })
-  for (const row of await db.loadQuery(beforeSol3.folder, { cache: false }))
-    db.update('folder', { id: row.id, creationSol3: fromIso(row.creation ?? row.createdAt) })
-}
+// a backup from before sol3 names its moments otherwise: archived and shredded as local YYYYDDDTTTTT, creation as
+// an ISO date; its rows are read as if in sol3
+const fromLocal = (moment: unknown) =>
+  typeof moment === 'number' ? NonNegativeInt.orThrow(sol3(fromLocalMoment(moment))) : null
+const fromIso = (iso: unknown) => (typeof iso === 'string' ? NonNegativeInt.orThrow(sol3(new Date(iso))) : null)
+const inSol3 = (row: Record<string, unknown>): Record<string, unknown> => ({
+  ...row,
+  archivedSol3: row.archivedSol3 ?? fromLocal(row.archived),
+  shreddedSol3: row.shreddedSol3 ?? fromLocal(row.shredded),
+  creationSol3: row.creationSol3 ?? fromIso(row.creation)
+})
 
 // what a list shows of each entry
 const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archivedSol3', 'folder'] as const
@@ -314,7 +284,6 @@ async function open() {
       })
     )
     const db = await app.current.get()!.evolu
-    await toSol3(db)
     db.devicePersistence.then((persistence) => {
       if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes'
     })
@@ -703,6 +672,13 @@ export async function firstNotebook() {
   return making
 }
 
+// everything on this device deleted (the app then opens again, empty): to start clean, as before importing a
+// backup. gives whether it went
+export async function deleteEverything() {
+  const db = await evolu
+  return (await db.deleteDatabase()).ok
+}
+
 // a folder goes; its entries (archived and trashed too) go back to the inbox
 export async function removeFolder(id: FolderId) {
   const db = await evolu
@@ -750,7 +726,7 @@ export async function exportData() {
   const db = await evolu
   const data: Record<string, Record<string, unknown>[]> = {}
   for (const table of Object.keys(Schema) as Table[]) {
-    const columns = Object.keys(Schema[table]).filter((column) => !OLD.has(column))
+    const columns = Object.keys(Schema[table])
     const rows: readonly Record<string, unknown>[] = await db.loadQuery(
       backupQuery[table] as typeof backupQuery.folder,
       { cache: false }
@@ -758,7 +734,7 @@ export async function exportData() {
     data[table] = rows.map((row) => ({
       ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
       ...('creationSol3' in Schema[table] && {
-        creationSol3: row.creationSol3 ?? fromIso((row.creation ?? row.createdAt) as string)
+        creationSol3: row.creationSol3 ?? fromIso(row.createdAt)
       }),
       ...(row.isDeleted === sqliteTrue && { trashed: true })
     }))
@@ -787,8 +763,9 @@ export async function importData(backup: unknown) {
   for (const table of Object.keys(Schema) as Table[]) {
     const rows = data[table]
     if (!Array.isArray(rows)) continue
-    for (const row of rows as Record<string, unknown>[]) {
-      if (deleted[table].has(row?.id)) continue
+    for (const old of rows as Record<string, unknown>[]) {
+      if (deleted[table].has(old?.id)) continue
+      const row = table === 'reminder' ? old : inSol3(old)
       const values: Record<string, unknown> = {}
       const fits = Object.entries(Schema[table]).every(([column, type]) => {
         const valid = type.fromUnknown(row?.[column] ?? null)
@@ -807,6 +784,5 @@ export async function importData(backup: unknown) {
     for (const book of books)
       if ((book.name === FIRST_NOTEBOOK || book.name === '📒') && !used.has(book.id))
         db.update('folder', { id: book.id, isDeleted: sqliteTrue })
-  await toSol3(db) // (a backup from before sol3 brings the old columns)
   return count
 }
