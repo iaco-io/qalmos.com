@@ -16,6 +16,7 @@
     Minus,
     PawPrint,
     SlidersHorizontal,
+    Shredder,
     Snowflake,
     Sparkles,
     Sunrise,
@@ -262,7 +263,7 @@
       <li>
         <!-- everything on this device deleted, asked first: to start clean (export a backup before) -->
         <button type="button" class="erase" onclick={() => (erasing = true)}>
-          <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />delete all
+          <Shredder size={20} strokeWidth={1.75} aria-hidden="true" />delete all
         </button>
       </li>
     </ul>
@@ -319,10 +320,10 @@
 </Popup>
 
 <Popup open={erasing} onclose={() => (erasing = false)}>
-  <p class="ask"><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />delete all?</p>
+  <p class="ask"><Shredder size={18} strokeWidth={1.75} aria-hidden="true" />delete all?</p>
   <div class="answers">
     <button type="button" class="no" aria-label="back" onclick={() => (erasing = false)}><Undo2 size={20} /></button>
-    <button type="button" class="yes" aria-label="delete all" onclick={erase}><Trash2 size={20} /></button>
+    <button type="button" class="yes" aria-label="delete all" onclick={erase}><Shredder size={20} /></button>
   </div>
 </Popup>
 
