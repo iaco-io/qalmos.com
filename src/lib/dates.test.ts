@@ -4,7 +4,6 @@ import {
   dayFraction,
   dayOfYear,
   daysBetween,
-  fromLocalMoment,
   fromOrdinal,
   ordinal,
   sameDay,
@@ -60,8 +59,5 @@ describe('sol3', () => {
   })
   test('stays a whole number JavaScript holds exactly', () => {
     expect(Number.isSafeInteger(sol3(Date.UTC(2999, 11, 31, 23, 59, 59, 999)))).toBe(true)
-  })
-  test('reads a local moment from before sol3', () => {
-    expect(fromLocalMoment(202636475000).getTime()).toBe(new Date(2026, 11, 30, 18).getTime())
   })
 })

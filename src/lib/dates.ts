@@ -38,10 +38,6 @@ export function sol3(when: Date | number) {
   return (year * 1000 + day) * STEPS + fraction
 }
 
-// a moment kept as YYYYDDDTTTTT in local time (before sol3), as a date
-export const fromLocalMoment = (moment: number) =>
-  new Date(fromOrdinal(Math.floor(moment / 100_000)).getTime() + ((moment % 100_000) / 100_000) * 86_400_000)
-
 // how many days a date is from the start of its week
 export const weekIndex = (date: Date) => (date.getDay() - FIRST_DAY + 7) % 7
 

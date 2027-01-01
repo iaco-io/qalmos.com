@@ -13,14 +13,11 @@ import {
   sqliteTrue,
   String as Text,
   union,
-  DateIso,
   Int
 } from '@evolu/common'
 import type { AppOwnerEvolu } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
-import { keep, read } from './stored.ts'
 import { ordinal, sol3 } from './dates.ts'
-import { changed, nameOf, newest, upgrade, VERSION, type Row, type Rows } from './versions.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
 
@@ -89,36 +86,13 @@ const Schema = {
 
 const query = createQueryBuilder(Schema)
 
-// each older version's schema (see versions.ts), as much of it as it takes to read its rows
-const SCHEMAS: Record<number, typeof Schema> = {
-  1: {
-    agenda: {
-      ...Schema.agenda,
-      archived: nullOr(NonNegativeInt),
-      shredded: nullOr(NonNegativeInt),
-      creation: nullOr(DateIso)
-    },
-    folder: { ...Schema.folder, creation: nullOr(DateIso) },
-    reminder: Schema.reminder
-  } as typeof Schema
-}
+// the database's name
+const NAME = 'qalmos'
 const TABLES = ['folder', 'agenda', 'reminder'] as const
-const counted = {
-  agenda: query((db) => db.selectFrom('agenda').select(['id', 'updatedAt', 'createdAt'])),
-  folder: query((db) => db.selectFrom('folder').select(['id', 'updatedAt', 'createdAt'])),
-  reminder: query((db) => db.selectFrom('reminder').select(['id', 'updatedAt', 'createdAt']))
-}
-// each row here, by its id: when it was last edited (updatedAt is empty till a row's first change)
-const edited = async (db: AppOwnerEvolu<typeof Schema>) =>
-  new Map<unknown, string>(
-    [
-      ...(await db.loadQuery(counted.folder, { cache: false })),
-      ...(await db.loadQuery(counted.agenda, { cache: false })),
-      ...(await db.loadQuery(counted.reminder, { cache: false }))
-    ].map((row) => [row.id, changed(row)])
-  )
+type Row = Record<string, unknown>
+type Rows = Record<(typeof TABLES)[number], Row[]>
 
-// rows (brought to the newest version) written here as they are: the trash stays trashed
+// rows written here as they are (those that fit the tables): the trash stays trashed
 function write(db: AppOwnerEvolu<typeof Schema>, rows: Rows) {
   let count = 0
   for (const table of TABLES)
@@ -135,41 +109,6 @@ function write(db: AppOwnerEvolu<typeof Schema>, rows: Rows) {
       count++
     }
   return count
-}
-
-// at a start: a database of an older version, still on this device, is merged into this one (through the steps
-// to the newest; a row only if it's new here, or edited later than here), counted, and only then deleted (the app then opens again); until then it stays as it was, and
-// the next start tries again. once moved, its folders in the browser's storage are removed, so nothing of it
-// stays, not even freed bytes (nothing holds them then: it's never opened again)
-const movedKey = (version: number) => (version === 1 ? 'moved' : `moved${version}`)
-async function upgradeOld(db: AppOwnerEvolu<typeof Schema>, open: (version: number) => Promise<unknown>) {
-  const root = await navigator.storage.getDirectory()
-  const names: string[] = []
-  for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name)
-  for (let version = 1; version < VERSION; version++) {
-    const folders = names.filter((name) => name.startsWith(`.${nameOf(version)}-`))
-    if (!folders.length) continue
-    if (read(movedKey(version))) {
-      for (const name of folders) await root.removeEntry(name, { recursive: true }).catch(console.error)
-      continue
-    }
-    const old = (await open(version)) as AppOwnerEvolu<typeof Schema>
-    const all = (table: (typeof TABLES)[number]) =>
-      old.loadQuery(
-        createQueryBuilder(SCHEMAS[version])((db) => db.selectFrom(table).selectAll()),
-        { cache: false }
-      )
-    const rows = {
-      folder: [...(await all('folder'))],
-      agenda: [...(await all('agenda'))],
-      reminder: [...(await all('reminder'))]
-    } as Rows
-    write(db, newest(upgrade(rows, version), await edited(db))) // merged with what's here
-    const here = await edited(db)
-    if (!TABLES.every((table) => rows[table].every((row) => here.has(row.id)))) return // not all there: it stays
-    keep(movedKey(version), '1')
-    await old.deleteDatabase() // (the app opens again)
-  }
 }
 
 // now, as a moment in sol3, from the finest clock there is; always later than the last one given here, so no two
@@ -355,14 +294,8 @@ async function open() {
       createFirstAppOwner: true,
       transports: [] // only on this device for now: no sync yet
     } as const
-    const app = await run.orThrow(createEvoluApp(Schema, { ...config, appName: AppName.orThrow(nameOf(VERSION)) }))
+    const app = await run.orThrow(createEvoluApp(Schema, { ...config, appName: AppName.orThrow(NAME) }))
     const db = await app.current.get()!.evolu
-    await upgradeOld(db, async (version) => {
-      const old = await run.orThrow(
-        createEvoluApp(SCHEMAS[version], { ...config, appName: AppName.orThrow(nameOf(version)) })
-      )
-      return old.current.get()!.evolu
-    })
     db.devicePersistence.then((persistence) => {
       if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes'
     })
@@ -785,7 +718,7 @@ if (browser) rehome() // at each start, wherever qalmos opens
 
 // a backup: every folder and entry, in the order they were made, as plain data. the trash comes along
 // (marked trashed); what's deleted forever, or a deleted folder, doesn't
-const BACKUP = { app: 'qalmos', version: VERSION } // (a backup's version: the database's, see versions.ts)
+const BACKUP = { app: 'qalmos' }
 const backupQuery = {
   folder: query((db) =>
     db.selectFrom('folder').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('creationSol3')
@@ -825,9 +758,8 @@ export async function exportData() {
 // unless it's deleted here: then it stays so); trashed ones come back to the trash; a row that doesn't fit
 // the tables is left out. gives how many came in, or null if it isn't a backup
 export async function importData(backup: unknown) {
-  const { app, version, data } = (backup ?? {}) as { app?: unknown; version?: unknown; data?: Record<string, unknown> }
+  const { app, data } = (backup ?? {}) as { app?: unknown; data?: Record<string, unknown> }
   if (app !== BACKUP.app || typeof data !== 'object' || data === null) return null
-  const from = typeof version === 'number' && version >= 1 && version <= VERSION ? version : 1
   const db = await evolu
   // all that's read first, then every change at once (no wait between: the lists never see a step halfway,
   // as no notebook while the first 📒 has gone and the backup's haven't come yet)
@@ -839,15 +771,12 @@ export async function importData(backup: unknown) {
       (await db.loadQuery(deletedQuery[table] as typeof deletedQuery.folder, { cache: false })).map((row) => row.id)
     )
 
-  // its rows, brought to the newest version; what's deleted here stays so
+  // its rows; what's deleted here stays so
   const table = (name: (typeof TABLES)[number]) =>
     (Array.isArray(data[name]) ? (data[name] as Row[]) : []).filter(
       (row) => typeof row === 'object' && row !== null && !deleted[name].has(row.id)
     )
-  const count = write(
-    db,
-    upgrade({ folder: table('folder'), agenda: table('agenda'), reminder: table('reminder') }, from)
-  )
+  const count = write(db, { folder: table('folder'), agenda: table('agenda'), reminder: table('reminder') })
   // the one that came by itself (📒 notes, or 📒 as it was first named), still empty, gives way to the backup's
   const brought = (data.folder as { type?: unknown }[] | undefined)?.some((folder) => folder?.type === 'notebook')
   if (brought)
