@@ -43,7 +43,7 @@ describe('starts', () => {
 })
 
 describe('lists', () => {
-  const entry = { start: null, folder: null, archived: null, isDeleted: null }
+  const entry = { start: null, folder: null, archivedSol3: null, isDeleted: null }
 
   test('the inbox: no day, no folder', () => {
     expect(listOf(entry)).toBe('inbox')
@@ -59,8 +59,8 @@ describe('lists', () => {
   })
 
   test('the archive, then the trash, come first', () => {
-    expect(listOf({ ...entry, folder, archived: 1 })).toBe('archive')
-    expect(listOf({ ...entry, folder, archived: 1, isDeleted: sqliteTrue })).toBe('trash')
+    expect(listOf({ ...entry, folder, archivedSol3: 1 })).toBe('archive')
+    expect(listOf({ ...entry, folder, archivedSol3: 1, isDeleted: sqliteTrue })).toBe('trash')
   })
 })
 

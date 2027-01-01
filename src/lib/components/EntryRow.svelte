@@ -262,10 +262,10 @@
         type="button"
         class="archive"
         {@attach ask('delete')}
-        aria-label={entry.archived === null ? 'archive' : 'unarchive'}
+        aria-label={entry.archivedSol3 === null ? 'archive' : 'unarchive'}
         onclick={() => act(() => toggleArchived(entry))}
       >
-        {#if entry.archived === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
+        {#if entry.archivedSol3 === null}<Archive size={20} />{:else}<ArchiveRestore size={20} />{/if}
         <Trash2 class="hint" size={11} strokeWidth={2} aria-hidden="true" />
       </button>
     {/if}

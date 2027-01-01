@@ -50,11 +50,11 @@ export function timeOf(entry: { start: number | null }) {
 export function listOf(entry: {
   start: number | null
   folder: FolderId | null
-  archived: number | null
+  archivedSol3: number | null
   isDeleted: unknown
 }): List | null {
   if (entry.isDeleted === sqliteTrue) return 'trash'
-  if (entry.archived !== null) return 'archive'
+  if (entry.archivedSol3 !== null) return 'archive'
   return entry.folder ?? (entry.start === null ? 'inbox' : null)
 }
 

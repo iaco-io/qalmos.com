@@ -24,6 +24,24 @@ export const fromOrdinal = (oday: number) => new Date(Math.floor(oday / 1000), 0
 // how far into its day a moment is, from 0 to 1
 export const dayFraction = (date: Date) => (date.getTime() - startOfDay(date).getTime()) / 86_400_000
 
+// sol3: the earth's own time zone, UTC−12, for moments (when something happened), the same wherever it's seen.
+// a moment as YYYYDDDTTTTTTTTT in sol3 (9 Ts: the day's billionths, steps of 86.4 µs: as much as a whole number
+// holds exactly, Number.MAX_SAFE_INTEGER, till the year 9007)
+const SOL3 = -12 * 3_600_000 // ms from UTC
+const STEPS = 1_000_000_000 // a day's
+export function sol3(when: Date | number) {
+  const at = (typeof when === 'number' ? when : when.getTime()) + SOL3 // its sol3 clock, read as if UTC
+  const year = new Date(at).getUTCFullYear()
+  const into = at - Date.UTC(year, 0, 1)
+  const day = Math.floor(into / 86_400_000) + 1
+  const fraction = Math.min(Math.floor(((into % 86_400_000) / 86_400_000) * STEPS), STEPS - 1)
+  return (year * 1000 + day) * STEPS + fraction
+}
+
+// a moment kept as YYYYDDDTTTTT in local time (before sol3), as a date
+export const fromLocalMoment = (moment: number) =>
+  new Date(fromOrdinal(Math.floor(moment / 100_000)).getTime() + ((moment % 100_000) / 100_000) * 86_400_000)
+
 // how many days a date is from the start of its week
 export const weekIndex = (date: Date) => (date.getDay() - FIRST_DAY + 7) % 7
 

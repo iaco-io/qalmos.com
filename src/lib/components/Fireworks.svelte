@@ -1,8 +1,8 @@
 <script lang="ts">
-  // fireworks over the pet: every 30 s, for 5 s, rockets go up and burst into rings of pixels, colorful, big and
+  // fireworks over the pet: every 30 s, for 10 s, rockets go up and burst into rings of pixels, colorful, big and
   // small, falling a little as they fade. by the clock, as the snow: the agenda's and care's go off as one
   const EVERY = 30 // s
-  const SHOW = 5 // s
+  const SHOW = 10 // s
   const WIDE = 100 // pixels across: a scene pixel is 1% of its width, as the snow's
   const COLORS = ['#ff5a5f', '#ffb13b', '#ffe66d', '#7bd389', '#5ab0ff', '#b48cff', '#ff8fd0']
   const RISE = 0.6 // s up, then the burst
@@ -25,10 +25,10 @@
   // a show's bursts: where, when, how big, what color
   function bursts(show: number, high: number) {
     const next = random(show + 1)
-    return Array.from({ length: 6 }, (_, i) => {
+    return Array.from({ length: 12 }, (_, i) => {
       const radius = 5 + Math.floor(next() * 12) // small to big
       return {
-        at: i * 0.6 + next() * 0.4,
+        at: i * 0.6 + next() * 0.4, // (the last one done before the show ends)
         x: 12 + next() * 76,
         y: high * (0.15 + next() * 0.35),
         radius,

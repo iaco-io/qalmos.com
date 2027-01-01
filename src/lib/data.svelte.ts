@@ -4,7 +4,6 @@ import {
   createEvoluApp,
   createQueryBuilder,
   DateIso,
-  DateIsoFromDate,
   id,
   maxLength,
   NonEmptyTrimmedString100,
@@ -18,7 +17,7 @@ import {
   Int
 } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
-import { dayFraction, ordinal } from './dates.ts'
+import { fromLocalMoment, ordinal, sol3 } from './dates.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
 
@@ -63,9 +62,15 @@ const Schema = {
     status: union('open', 'done', 'canceled'),
     folderOrder: nullOr(Int), // position inside its folder
     folder: nullOr(FolderId),
-    archived: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was archived (5 Ts: to under a second); empty: not archived
-    shredded: nullOr(NonNegativeInt), // YYYYDDDTTTTT when it was deleted forever (its content wiped); empty: not
-    creation: nullOr(DateIso) // when it was made, kept through backups (empty: Evolu's own createdAt tells)
+    // moments, in sol3 (UTC−12) as YYYYDDDTTTTTTTTT (9 Ts: steps of 86.4 µs)
+    archivedSol3: nullOr(NonNegativeInt), // when it was archived; empty: not archived
+    shreddedSol3: nullOr(NonNegativeInt), // when it was deleted forever (its content wiped); empty: not
+    creationSol3: nullOr(NonNegativeInt), // when it was made, kept through backups
+    // before sol3 (moved into the columns above once, at a start or an import; then unused): local YYYYDDDTTTTT
+    // and an ISO date
+    archived: nullOr(NonNegativeInt),
+    shredded: nullOr(NonNegativeInt),
+    creation: nullOr(DateIso)
   },
   folder: {
     id: FolderId,
@@ -74,7 +79,8 @@ const Schema = {
     color: nullOr(Color),
     order: nullOr(Int), // position in the folder list
     sort: nullOr(union('custom', 'time', 'title')), // how its entries (or notes) are sorted; empty: custom
-    creation: nullOr(DateIso) // as an entry's
+    creationSol3: nullOr(NonNegativeInt), // as an entry's
+    creation: nullOr(DateIso) // before sol3, as an entry's
   },
   // an entry's reminders, any number of them
   reminder: {
@@ -86,23 +92,57 @@ const Schema = {
 
 const query = createQueryBuilder(Schema)
 
-// when something is made; the order things were made in: its creation, or (made before it) Evolu's createdAt
-const now = () => DateIsoFromDate.orThrow(new Date())
+// now, as a moment in sol3, from the finest clock there is; always later than the last one given here, so no two
+// things are ever made at the same moment
+let last = 0
+const now = () => NonNegativeInt.orThrow((last = Math.max(sol3(performance.timeOrigin + performance.now()), last + 1)))
+
+// the columns from before sol3: moved into theirs once, at each start (and after an import), so every row has
+// its moments in sol3; a backup leaves them out
+const OLD = new Set(['archived', 'shredded', 'creation'])
+const beforeSol3 = {
+  agenda: query((db) =>
+    db
+      .selectFrom('agenda')
+      .select(['id', 'archived', 'shredded', 'creation', 'createdAt', 'archivedSol3', 'shreddedSol3'])
+      .where((eb) =>
+        eb.or([
+          eb('creationSol3', 'is', null),
+          eb.and([eb('archived', 'is not', null), eb('archivedSol3', 'is', null)]),
+          eb.and([eb('shredded', 'is not', null), eb('shreddedSol3', 'is', null)])
+        ])
+      )
+  ),
+  folder: query((db) =>
+    db.selectFrom('folder').select(['id', 'creation', 'createdAt']).where('creationSol3', 'is', null)
+  )
+}
+const fromLocal = (moment: number | null) =>
+  moment === null ? null : NonNegativeInt.orThrow(sol3(fromLocalMoment(moment)))
+const fromIso = (iso: string) => NonNegativeInt.orThrow(sol3(new Date(iso)))
+async function toSol3(db: Awaited<typeof evolu>) {
+  for (const row of await db.loadQuery(beforeSol3.agenda, { cache: false }))
+    db.update('agenda', {
+      id: row.id,
+      creationSol3: fromIso(row.creation ?? row.createdAt),
+      archivedSol3: row.archivedSol3 ?? fromLocal(row.archived),
+      shreddedSol3: row.shreddedSol3 ?? fromLocal(row.shredded)
+    })
+  for (const row of await db.loadQuery(beforeSol3.folder, { cache: false }))
+    db.update('folder', { id: row.id, creationSol3: fromIso(row.creation ?? row.createdAt) })
+}
 
 // what a list shows of each entry
-const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archived', 'folder'] as const
+const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archivedSol3', 'folder'] as const
 
 // entries still in play: not in the trash, not archived (the agenda's days and lists start from these)
 type Db = Parameters<Parameters<typeof query>[0]>[0]
 const active = (db: Db) =>
-  db.selectFrom('agenda').select(ENTRY).where('isDeleted', 'is not', sqliteTrue).where('archived', 'is', null)
+  db.selectFrom('agenda').select(ENTRY).where('isDeleted', 'is not', sqliteTrue).where('archivedSol3', 'is', null)
 
 // entries with no day and no folder
 const inboxQuery = query((db) =>
-  active(db)
-    .where('start', 'is', null)
-    .where('folder', 'is', null)
-    .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+  active(db).where('start', 'is', null).where('folder', 'is', null).orderBy('creationSol3')
 )
 
 export type Entry = typeof inboxQuery.Row
@@ -115,7 +155,7 @@ const dayQuery = (oday: number) =>
       .where('start', '>=', NonNegativeInt.orThrow(oday * DAY))
       .where('start', '<', NonNegativeInt.orThrow((oday + 1) * DAY))
       .orderBy('start')
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+      .orderBy('creationSol3')
   )
 
 // entries whose title or notes hold the text (any list, any status), newest first, as many as asked: the
@@ -142,7 +182,7 @@ const searchQuery = (text: string, limit: number, notes: boolean) => {
           )
         )
       )
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'), 'desc')
+      .orderBy('creationSol3', 'desc')
       .limit(limit)
   )
 }
@@ -155,7 +195,7 @@ const overdueQuery = (today: number) =>
       .where('start', 'is not', null)
       .where('start', '<', NonNegativeInt.orThrow(today * DAY))
       .orderBy('start', 'desc')
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'), 'desc')
+      .orderBy('creationSol3', 'desc')
   )
 
 // one entry with its description, for its own screen
@@ -169,12 +209,7 @@ const entryQuery = (id: AgendaId) =>
 
 // entries in a folder, in their folder order
 const folderQuery = (folder: FolderId) =>
-  query((db) =>
-    active(db)
-      .where('folder', '=', folder)
-      .orderBy('folderOrder')
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
-  )
+  query((db) => active(db).where('folder', '=', folder).orderBy('folderOrder').orderBy('creationSol3'))
 
 // deleted entries, newest first
 const trashQuery = query((db) =>
@@ -182,7 +217,7 @@ const trashQuery = query((db) =>
     .selectFrom('agenda')
     .select(ENTRY)
     .where('isDeleted', 'is', sqliteTrue)
-    .where('shredded', 'is', null)
+    .where('shreddedSol3', 'is', null)
     .orderBy('updatedAt', 'desc')
 )
 
@@ -192,8 +227,8 @@ const archiveQuery = query((db) =>
     .selectFrom('agenda')
     .select(ENTRY)
     .where('isDeleted', 'is not', sqliteTrue)
-    .where('archived', 'is not', null)
-    .orderBy('archived', 'desc')
+    .where('archivedSol3', 'is not', null)
+    .orderBy('archivedSol3', 'desc')
     .orderBy('updatedAt', 'desc')
 )
 
@@ -201,8 +236,8 @@ const archiveQuery = query((db) =>
 const openQuery = query((db) =>
   db
     .selectFrom('agenda')
-    .select(['id', 'start', 'folder', 'archived', 'isDeleted'])
-    .where('shredded', 'is', null)
+    .select(['id', 'start', 'folder', 'archivedSol3', 'isDeleted'])
+    .where('shreddedSol3', 'is', null)
     .where('status', '=', 'open')
 )
 
@@ -212,15 +247,15 @@ const focusQuery = query((db) =>
     .selectFrom('agenda')
     .select(ENTRY)
     .where('isDeleted', 'is not', sqliteTrue)
-    .where('archived', 'is', null)
-    .where('shredded', 'is', null)
+    .where('archivedSol3', 'is', null)
+    .where('shreddedSol3', 'is', null)
     .where('status', '=', 'open')
     .where('focus', 'is not', null)
     .orderBy('focus')
 )
 
 // every entry's folder (a removed folder lets go of its entries)
-const placesQuery = query((db) => db.selectFrom('agenda').select(['id', 'folder']).where('shredded', 'is', null))
+const placesQuery = query((db) => db.selectFrom('agenda').select(['id', 'folder']).where('shreddedSol3', 'is', null))
 
 // task folders, or notebooks, in their order
 type FolderType = 'folder' | 'notebook'
@@ -232,7 +267,7 @@ const foldersQuery = (type: FolderType) =>
       .where('isDeleted', 'is not', sqliteTrue)
       .where('type', '=', type)
       .orderBy('order')
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+      .orderBy('creationSol3')
   )
 const taskFoldersQuery = foldersQuery('folder')
 const notebooksQuery = foldersQuery('notebook')
@@ -241,12 +276,7 @@ export type Folder = typeof taskFoldersQuery.Row
 
 // a notebook's notes, oldest first, with their text (for the cards)
 const notesQuery = (notebook: FolderId) =>
-  query((db) =>
-    active(db)
-      .select('description')
-      .where('folder', '=', notebook)
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
-  )
+  query((db) => active(db).select('description').where('folder', '=', notebook).orderBy('creationSol3'))
 
 // anything at all saved on this device (deleted entries included)
 const anyQuery = query((db) => db.selectFrom('agenda').select('id').limit(1))
@@ -284,6 +314,7 @@ async function open() {
       })
     )
     const db = await app.current.get()!.evolu
+    await toSol3(db)
     db.devicePersistence.then((persistence) => {
       if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes'
     })
@@ -416,14 +447,14 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
   const start = on ? startAt(on, time) : null
   // in a list: the folder, the archive or the trash shown (the inbox needs nothing)
   const folder = list && list !== 'inbox' && list !== 'archive' && list !== 'trash' ? list : null
-  const archived = list === 'archive' ? NonNegativeInt.orThrow(moment(new Date())) : null
+  const archivedSol3 = list === 'archive' ? now() : null
   const { id } = db.insert('agenda', {
-    creation: now(),
+    creationSol3: now(),
     title: valid.value,
     status: 'open',
     start: start === null ? null : NonNegativeInt.orThrow(start),
     folder,
-    archived
+    archivedSol3
   })
   if (list === 'trash') db.update('agenda', { id, isDeleted: sqliteTrue })
   return true
@@ -530,16 +561,11 @@ export async function toggleCanceled(entry: Entry) {
   })
 }
 
-// the moment as YYYYDDDTTTTT (TTTTT: the % of the day, one more digit than in start: under a second)
-function moment(date: Date) {
-  return ordinal(date) * 100_000 + Math.min(Math.floor(dayFraction(date) * 100_000), 99_999)
-}
-
 // into the archive (when it's archived), or back out of it
 export async function toggleArchived(entry: Entry) {
-  const archived = entry.archived === null ? NonNegativeInt.orThrow(moment(new Date())) : null
+  const archivedSol3 = entry.archivedSol3 === null ? now() : null
   const db = await evolu
-  db.update('agenda', { id: entry.id, archived })
+  db.update('agenda', { id: entry.id, archivedSol3 })
 }
 
 // into a folder, or out of any (keeping its day, if it has one)
@@ -620,7 +646,7 @@ export async function untrash(entry: Entry) {
 // deleted forever: Evolu never forgets a row, so its content is wiped and it leaves the trash
 export async function shred(entries: readonly Entry[]) {
   const db = await evolu
-  const shredded = NonNegativeInt.orThrow(moment(new Date()))
+  const shreddedSol3 = now()
   for (const { id } of entries) {
     db.update('agenda', {
       id,
@@ -630,8 +656,8 @@ export async function shred(entries: readonly Entry[]) {
       start: null,
       end: null,
       folder: null,
-      archived: null,
-      shredded,
+      archivedSol3: null,
+      shreddedSol3,
       isDeleted: sqliteTrue
     })
     for (const reminder of await db.loadQuery(remindersQuery(id), { cache: false }))
@@ -645,7 +671,7 @@ export async function addFolder(name: string, color: Color | null = null, type: 
   if (!valid.ok) return null
   const db = await evolu
   const order = Int.orThrow((await db.loadQuery(foldersQuery(type))).length)
-  return db.insert('folder', { name: valid.value, type, color, order, creation: now() }).id
+  return db.insert('folder', { name: valid.value, type, color, order, creationSol3: now() }).id
 }
 
 // a folder's (or notebook's) new name and color
@@ -707,19 +733,9 @@ if (browser) rehome() // at each start, wherever qalmos opens
 const BACKUP = { app: 'qalmos', version: 1 }
 const backupQuery = {
   folder: query((db) =>
-    db
-      .selectFrom('folder')
-      .selectAll()
-      .where('isDeleted', 'is not', sqliteTrue)
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
+    db.selectFrom('folder').selectAll().where('isDeleted', 'is not', sqliteTrue).orderBy('creationSol3')
   ),
-  agenda: query((db) =>
-    db
-      .selectFrom('agenda')
-      .selectAll()
-      .where('shredded', 'is', null)
-      .orderBy((eb) => eb.fn.coalesce('creation', 'createdAt'))
-  ),
+  agenda: query((db) => db.selectFrom('agenda').selectAll().where('shreddedSol3', 'is', null).orderBy('creationSol3')),
   reminder: query((db) => db.selectFrom('reminder').selectAll().where('isDeleted', 'is not', sqliteTrue))
 }
 // what's deleted here (trashed, deleted forever): a backup doesn't bring it back
@@ -734,14 +750,16 @@ export async function exportData() {
   const db = await evolu
   const data: Record<string, Record<string, unknown>[]> = {}
   for (const table of Object.keys(Schema) as Table[]) {
-    const columns = Object.keys(Schema[table])
+    const columns = Object.keys(Schema[table]).filter((column) => !OLD.has(column))
     const rows: readonly Record<string, unknown>[] = await db.loadQuery(
       backupQuery[table] as typeof backupQuery.folder,
       { cache: false }
     )
     data[table] = rows.map((row) => ({
       ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
-      ...('creation' in Schema[table] && { creation: row.creation ?? row.createdAt }),
+      ...('creationSol3' in Schema[table] && {
+        creationSol3: row.creationSol3 ?? fromIso((row.creation ?? row.createdAt) as string)
+      }),
       ...(row.isDeleted === sqliteTrue && { trashed: true })
     }))
   }
@@ -789,5 +807,6 @@ export async function importData(backup: unknown) {
     for (const book of books)
       if ((book.name === FIRST_NOTEBOOK || book.name === '📒') && !used.has(book.id))
         db.update('folder', { id: book.id, isDeleted: sqliteTrue })
+  await toSol3(db) // (a backup from before sol3 brings the old columns)
   return count
 }

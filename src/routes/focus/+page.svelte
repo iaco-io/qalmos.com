@@ -97,7 +97,6 @@
 
 <script lang="ts">
   import { petFrames } from '#lib/pet.svelte.ts'
-  import { Wind } from '@lucide/svelte'
   import { on } from 'svelte/events'
   import {
     focusEntries,
@@ -280,7 +279,7 @@
   </div>
 
   {#if focused.loaded && focused.rows.length === 0}
-    <p class="empty" aria-label="nothing in focus"><Wind size={32} strokeWidth={1.25} /></p>
+    <p class="empty">living life,<br />one breath at a time</p>
   {:else}
     <ul class="now" class:moving={moving.draft !== null} class:entered {@attach moving.attach}>
       {#each moving.rows as entry, index (entry.id)}
@@ -561,6 +560,7 @@
     right: 0;
     margin: 0;
     color: var(--text-muted);
+    font-weight: var(--weight-light);
     text-align: center;
     opacity: 0.6;
   }
