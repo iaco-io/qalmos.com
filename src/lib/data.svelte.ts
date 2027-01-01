@@ -13,9 +13,12 @@ import {
   sqliteTrue,
   String as Text,
   union,
+  DateIso,
   Int
 } from '@evolu/common'
+import type { AppOwnerEvolu } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
+import { keep, read } from './stored.ts'
 import { fromLocalMoment, ordinal, sol3 } from './dates.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
@@ -85,6 +88,34 @@ const Schema = {
 
 const query = createQueryBuilder(Schema)
 
+// the database was once another one, named qalmos, with the moments in columns since gone (archived, shredded:
+// local YYYYDDDTTTTT; creation: an ISO date). at a start, if it's still there, all of it is copied into this one
+// (the moments into sol3), counted, and only then deleted: until then it stays as it was, and the next start
+// tries again
+const NAME = 'qalmos2'
+const OLD_NAME = 'qalmos'
+const OldSchema = {
+  agenda: {
+    ...Schema.agenda,
+    archived: nullOr(NonNegativeInt),
+    shredded: nullOr(NonNegativeInt),
+    creation: nullOr(DateIso)
+  },
+  folder: { ...Schema.folder, creation: nullOr(DateIso) },
+  reminder: Schema.reminder
+}
+const oldQuery = createQueryBuilder(OldSchema)
+const everything = {
+  agenda: oldQuery((db) => db.selectFrom('agenda').selectAll()),
+  folder: oldQuery((db) => db.selectFrom('folder').selectAll()),
+  reminder: oldQuery((db) => db.selectFrom('reminder').selectAll())
+}
+const counted = {
+  agenda: query((db) => db.selectFrom('agenda').select('id')),
+  folder: query((db) => db.selectFrom('folder').select('id')),
+  reminder: query((db) => db.selectFrom('reminder').select('id'))
+}
+
 // now, as a moment in sol3, from the finest clock there is; always later than the last one given here, so no two
 // things are ever made at the same moment
 let last = 0
@@ -101,6 +132,36 @@ const inSol3 = (row: Record<string, unknown>): Record<string, unknown> => ({
   shreddedSol3: row.shreddedSol3 ?? fromLocal(row.shredded),
   creationSol3: row.creationSol3 ?? fromIso(row.creation)
 })
+
+async function move(old: AppOwnerEvolu<typeof OldSchema>, db: AppOwnerEvolu<typeof Schema>) {
+  const tables = ['folder', 'agenda', 'reminder'] as const
+  const load = { cache: false }
+  const rows: Record<string, readonly Record<string, unknown>[]> = {
+    folder: await old.loadQuery(everything.folder, load),
+    agenda: await old.loadQuery(everything.agenda, load),
+    reminder: await old.loadQuery(everything.reminder, load)
+  }
+  for (const table of tables)
+    for (const row of rows[table]) {
+      const values: Record<string, unknown> = { isDeleted: row.isDeleted }
+      const moved = table === 'reminder' ? row : inSol3(row)
+      for (const [column, type] of Object.entries(Schema[table])) {
+        const valid = type.fromUnknown(moved[column] ?? null)
+        if (valid.ok) values[column] = valid.value
+      }
+      db.upsert(table, values as never)
+    }
+  const here = new Set<unknown>(
+    [
+      ...(await db.loadQuery(counted.folder, load)),
+      ...(await db.loadQuery(counted.agenda, load)),
+      ...(await db.loadQuery(counted.reminder, load))
+    ].map((row) => row.id)
+  )
+  if (!tables.every((table) => rows[table].every((row) => here.has(row.id)))) return // not all there: it stays
+  keep('moved', '1')
+  await old.deleteDatabase() // (the app opens again, with this one)
+}
 
 // what a list shows of each entry
 const ENTRY = ['id', 'title', 'start', 'end', 'focus', 'folderOrder', 'status', 'archivedSol3', 'folder'] as const
@@ -275,15 +336,17 @@ async function open() {
           ? 'qalmos is open in another tab or window. close it, then reload this one'
           : 'something went wrong with the data. close qalmos everywhere and open it again'
     })
-    const app = await run.orThrow(
-      createEvoluApp(Schema, {
-        appName: AppName.orThrow('qalmos'),
-        auth: { type: 'InstantStart' },
-        createFirstAppOwner: true,
-        transports: [] // only on this device for now: no sync yet
-      })
-    )
+    const config = {
+      auth: { type: 'InstantStart' },
+      createFirstAppOwner: true,
+      transports: [] // only on this device for now: no sync yet
+    } as const
+    const app = await run.orThrow(createEvoluApp(Schema, { ...config, appName: AppName.orThrow(NAME) }))
     const db = await app.current.get()!.evolu
+    if (!read('moved')) {
+      const old = await run.orThrow(createEvoluApp(OldSchema, { ...config, appName: AppName.orThrow(OLD_NAME) }))
+      await move(await old.current.get()!.evolu, db)
+    }
     db.devicePersistence.then((persistence) => {
       if (persistence === 'NotPersisted') problem.message = 'this browser keeps the data only until the tab closes'
     })
