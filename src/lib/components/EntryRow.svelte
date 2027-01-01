@@ -394,7 +394,7 @@
   }
 
   .cancel {
-    --color: var(--accent); /* focus's own color */
+    --color: var(--blue); /* focus's own color */
     --tint: 24%;
   }
 

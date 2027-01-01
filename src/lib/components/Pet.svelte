@@ -1,8 +1,10 @@
 <script lang="ts">
   import forest from '#lib/pet/forest.png'
   import strawberry from '#lib/pet/strawberry.png'
+  import Fireworks from './Fireworks.svelte'
   import { BITES, FOOD, foodAt, pet, petFrames, pets, showPet, SIZE, walkTo } from '#lib/pet.svelte.ts'
 
+  // (snow: this scene shows the sky chosen, snow or fireworks)
   let { snow = false }: { snow?: boolean } = $props()
 
   // snow: flakes of one or two of the scene's pixels (a pixel is 1% of its width), falling at their own pace,
@@ -48,7 +50,10 @@
 </script>
 
 <button type="button" class="scene" aria-label="pet" style:--forest="url({forest})" onclick={tapped}>
-  {#if snow && pets.snow}
+  {#if snow && pets.sky === 'fireworks'}
+    <Fireworks />
+  {/if}
+  {#if snow && pets.sky === 'snow'}
     {#each FLAKES as flake, i (i)}
       <i
         class="flake"

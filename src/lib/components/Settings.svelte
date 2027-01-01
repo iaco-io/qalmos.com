@@ -5,9 +5,11 @@
 
 <script lang="ts">
   import {
+    Ban,
     BookOpenText,
     Check,
     ChevronRight,
+    Cloud,
     FileDown,
     FileUp,
     Info,
@@ -15,6 +17,7 @@
     PawPrint,
     SlidersHorizontal,
     Snowflake,
+    Sparkles,
     Sunrise,
     Undo2,
     X
@@ -32,9 +35,11 @@
   import { isoDay } from '#lib/dates.ts'
   import { shownNotebook } from '#lib/ui.svelte.ts'
   import { check, SAYS, updateIcon, updates, VERSION } from '#lib/version.svelte.ts'
-  import { choosePet, KINDS, pets, toggleSnow } from '#lib/pet.svelte.ts'
+  import { choosePet, chooseSky, KINDS, pets, SKIES } from '#lib/pet.svelte.ts'
   import turtle from '#lib/pet/turtle-idle-1.png'
   import capybara from '#lib/pet/idle-1.png'
+  const SKY_ICONS = { nothing: Ban, snow: Snowflake, fireworks: Sparkles }
+
   // each pet's picture cropped to the pet itself ([x, y, width, height] in its 32 px drawing), shown at 2×
   const LOOKS = {
     turtle: { src: turtle, crop: [7, 15, 23, 16] },
@@ -196,9 +201,25 @@
         </div>
       </li>
       <li>
-        <button type="button" role="switch" aria-checked={pets.snow} onclick={toggleSnow}>
-          <Snowflake size={20} strokeWidth={1.75} aria-hidden="true" />snow<span class="switch"></span>
-        </button>
+        <!-- over the pet: nothing, snow or fireworks -->
+        <div class="pet">
+          <Cloud size={20} strokeWidth={1.75} aria-hidden="true" />sky
+          <span class="pets" role="radiogroup" aria-label="sky">
+            {#each SKIES as sky (sky)}
+              {@const Icon = SKY_ICONS[sky]}
+              <button
+                type="button"
+                class="sky"
+                role="radio"
+                aria-checked={pets.sky === sky}
+                aria-label={sky}
+                onclick={() => chooseSky(sky)}
+              >
+                <Icon size={20} strokeWidth={1.75} />
+              </button>
+            {/each}
+          </span>
+        </div>
       </li>
       <li>
         <button type="button" onclick={() => (about = true)}>
@@ -457,6 +478,15 @@
     cursor: pointer;
   }
 
+  /* a sky's icon: grey, lit when chosen */
+  .sky {
+    color: var(--text-muted);
+  }
+
+  .sky[aria-checked='true'] {
+    color: var(--accent);
+  }
+
   .pets button[aria-checked='true'] {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
@@ -470,38 +500,6 @@
     width: 64px;
     max-width: none;
     image-rendering: pixelated;
-  }
-
-  /* a switch: a knob sliding right and lit when on */
-  .switch {
-    position: relative;
-    width: 2.75rem;
-    height: 1.5rem;
-    margin-left: auto;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text) 16%, transparent);
-    transition: background 0.2s;
-  }
-
-  .switch::after {
-    content: '';
-    position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    background: #fff; /* white in both themes */
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-    transition: translate 0.2s;
-  }
-
-  [aria-checked='true'] > .switch {
-    background: var(--accent);
-  }
-
-  [aria-checked='true'] > .switch::after {
-    translate: 1.25rem 0;
   }
 
   li > button {

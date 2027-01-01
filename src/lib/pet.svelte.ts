@@ -5,18 +5,22 @@ import { keep, read } from './stored.ts'
 // which pet: a turtle (the first one) or a capybara, chosen in the settings, kept on this device
 export const KINDS = ['turtle', 'capybara'] as const
 export type Kind = (typeof KINDS)[number]
+// and over it: nothing, snow (the first) or fireworks
+export const SKIES = ['nothing', 'snow', 'fireworks'] as const
+export type Sky = (typeof SKIES)[number]
 const chosen = read('pet')
+const sky = read('sky') ?? (read('snow') === 'off' ? 'nothing' : 'snow') // (snow was once a switch)
 export const pets = $state({
   kind: (KINDS.find((kind) => kind === chosen) ?? 'turtle') as Kind,
-  snow: read('snow') !== 'off' // snow falling on it, on by default
+  sky: (SKIES.find((one) => one === sky) ?? 'snow') as Sky
 })
 export function choosePet(kind: Kind) {
   pets.kind = kind
   keep('pet', kind)
 }
-export function toggleSnow() {
-  pets.snow = !pets.snow
-  keep('snow', pets.snow ? null : 'off')
+export function chooseSky(sky: Sky) {
+  pets.sky = sky
+  keep('sky', sky)
 }
 
 // its drawings (each 32 × 32, facing left): walking, and standing (played forth and back)
