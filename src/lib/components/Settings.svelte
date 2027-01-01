@@ -5,7 +5,6 @@
 
 <script lang="ts">
   import {
-    Ban,
     BookOpenText,
     Check,
     ChevronRight,
@@ -14,6 +13,7 @@
     FileUp,
     Info,
     KeyRound,
+    Minus,
     PawPrint,
     SlidersHorizontal,
     Snowflake,
@@ -39,7 +39,7 @@
   import { choosePet, chooseSky, KINDS, pets, SKIES } from '#lib/pet.svelte.ts'
   import turtle from '#lib/pet/turtle-idle-1.png'
   import capybara from '#lib/pet/idle-1.png'
-  const SKY_ICONS = { nothing: Ban, snow: Snowflake, fireworks: Sparkles }
+  const SKY_ICONS = { nothing: Minus, snow: Snowflake, fireworks: Sparkles }
 
   // each pet's picture cropped to the pet itself ([x, y, width, height] in its 32 px drawing), shown at 2×
   const LOOKS = {
@@ -262,7 +262,7 @@
       <li>
         <!-- everything on this device deleted, asked first: to start clean (export a backup before) -->
         <button type="button" class="erase" onclick={() => (erasing = true)}>
-          <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />delete everything
+          <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />delete all
         </button>
       </li>
     </ul>
@@ -319,10 +319,10 @@
 </Popup>
 
 <Popup open={erasing} onclose={() => (erasing = false)}>
-  <p class="ask"><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />delete everything on this device?</p>
+  <p class="ask"><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />delete all?</p>
   <div class="answers">
     <button type="button" class="no" aria-label="back" onclick={() => (erasing = false)}><Undo2 size={20} /></button>
-    <button type="button" class="yes" aria-label="delete everything" onclick={erase}><Trash2 size={20} /></button>
+    <button type="button" class="yes" aria-label="delete all" onclick={erase}><Trash2 size={20} /></button>
   </div>
 </Popup>
 
