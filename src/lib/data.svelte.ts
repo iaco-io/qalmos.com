@@ -277,16 +277,7 @@ export const problem = $state({ message: '' })
 
 const CANT_SAVE = 'sorry, qalmos does not work in here, try another browser'
 
-// the database before this one (qalmos2), left in the browser's storage: removed, files and all (its data came
-// over by a backup). for a while only, then this goes
-async function removeQalmos2() {
-  const root = await navigator.storage.getDirectory()
-  for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys())
-    if (name.startsWith('.qalmos2-')) await root.removeEntry(name, { recursive: true })
-}
-
 async function open() {
-  await removeQalmos2().catch(console.error)
   try {
     const run = createRun(createEvoluDeps())
     run.deps.evoluError.subscribe(() => {
