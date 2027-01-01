@@ -324,7 +324,16 @@ export const problem = $state({ message: '' })
 
 const CANT_SAVE = 'sorry, qalmos does not work in here, try another browser'
 
+// once moved, the old database's folders (its files, and Evolu's own for it) are removed from the browser's
+// storage, so nothing of it stays, not even freed bytes. nothing holds them then: it's never opened again
+async function removeOld() {
+  const root = await navigator.storage.getDirectory()
+  for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys())
+    if (name.startsWith(`.${OLD_NAME}-`)) await root.removeEntry(name, { recursive: true }).catch(console.error)
+}
+
 async function open() {
+  if (read('moved')) await removeOld().catch(console.error)
   try {
     const run = createRun(createEvoluDeps())
     run.deps.evoluError.subscribe(() => {
