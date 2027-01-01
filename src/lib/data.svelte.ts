@@ -20,7 +20,7 @@ import type { AppOwnerEvolu } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
 import { keep, read } from './stored.ts'
 import { ordinal, sol3 } from './dates.ts'
-import { nameOf, upgrade, VERSION, type Row, type Rows } from './versions.ts'
+import { changed, nameOf, newest, upgrade, VERSION, type Row, type Rows } from './versions.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
 
@@ -104,10 +104,19 @@ const SCHEMAS: Record<number, typeof Schema> = {
 }
 const TABLES = ['folder', 'agenda', 'reminder'] as const
 const counted = {
-  agenda: query((db) => db.selectFrom('agenda').select('id')),
-  folder: query((db) => db.selectFrom('folder').select('id')),
-  reminder: query((db) => db.selectFrom('reminder').select('id'))
+  agenda: query((db) => db.selectFrom('agenda').select(['id', 'updatedAt', 'createdAt'])),
+  folder: query((db) => db.selectFrom('folder').select(['id', 'updatedAt', 'createdAt'])),
+  reminder: query((db) => db.selectFrom('reminder').select(['id', 'updatedAt', 'createdAt']))
 }
+// each row here, by its id: when it was last edited (updatedAt is empty till a row's first change)
+const edited = async (db: AppOwnerEvolu<typeof Schema>) =>
+  new Map<unknown, string>(
+    [
+      ...(await db.loadQuery(counted.folder, { cache: false })),
+      ...(await db.loadQuery(counted.agenda, { cache: false })),
+      ...(await db.loadQuery(counted.reminder, { cache: false }))
+    ].map((row) => [row.id, changed(row)])
+  )
 
 // rows (brought to the newest version) written here as they are: the trash stays trashed
 function write(db: AppOwnerEvolu<typeof Schema>, rows: Rows) {
@@ -128,8 +137,8 @@ function write(db: AppOwnerEvolu<typeof Schema>, rows: Rows) {
   return count
 }
 
-// at a start: a database of an older version, still on this device, is copied into this one (through the steps
-// to the newest), counted, and only then deleted (the app then opens again); until then it stays as it was, and
+// at a start: a database of an older version, still on this device, is merged into this one (through the steps
+// to the newest; a row only if it's new here, or edited later than here), counted, and only then deleted (the app then opens again); until then it stays as it was, and
 // the next start tries again. once moved, its folders in the browser's storage are removed, so nothing of it
 // stays, not even freed bytes (nothing holds them then: it's never opened again)
 const movedKey = (version: number) => (version === 1 ? 'moved' : `moved${version}`)
@@ -155,14 +164,8 @@ async function upgradeOld(db: AppOwnerEvolu<typeof Schema>, open: (version: numb
       agenda: [...(await all('agenda'))],
       reminder: [...(await all('reminder'))]
     } as Rows
-    write(db, upgrade(rows, version))
-    const here = new Set<unknown>(
-      [
-        ...(await db.loadQuery(counted.folder, { cache: false })),
-        ...(await db.loadQuery(counted.agenda, { cache: false })),
-        ...(await db.loadQuery(counted.reminder, { cache: false }))
-      ].map((row) => row.id)
-    )
+    write(db, newest(upgrade(rows, version), await edited(db))) // merged with what's here
+    const here = await edited(db)
     if (!TABLES.every((table) => rows[table].every((row) => here.has(row.id)))) return // not all there: it stays
     keep(movedKey(version), '1')
     await old.deleteDatabase() // (the app opens again)

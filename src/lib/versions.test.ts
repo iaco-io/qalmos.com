@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { nameOf, upgrade, VERSION } from './versions.ts'
+import { nameOf, newest, upgrade, VERSION } from './versions.ts'
 
 describe('versions', () => {
   test('names', () => {
@@ -27,5 +27,23 @@ describe('versions', () => {
   test('the newest stays as it is', () => {
     const rows = { agenda: [{ id: 'a' }], folder: [], reminder: [] }
     expect(upgrade(rows, VERSION)).toBe(rows)
+  })
+  test('merged: only rows not there, or edited later than there', () => {
+    const rows = {
+      agenda: [
+        { id: 'new', updatedAt: '2027-01-01T10:00:00.000Z' },
+        { id: 'older', updatedAt: '2027-01-01T10:00:00.000Z' },
+        { id: 'newer', updatedAt: '2027-01-01T12:00:00.000Z' },
+        { id: 'never changed, made later', updatedAt: null, createdAt: '2027-01-01T12:00:00.000Z' }
+      ],
+      folder: [],
+      reminder: []
+    }
+    const here = new Map([
+      ['older', '2027-01-01T11:00:00.000Z'],
+      ['newer', '2027-01-01T11:00:00.000Z'],
+      ['never changed, made later', '2027-01-01T11:00:00.000Z']
+    ])
+    expect(newest(rows, here).agenda.map((row) => row.id)).toEqual(['new', 'newer', 'never changed, made later'])
   })
 })

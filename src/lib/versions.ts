@@ -33,3 +33,15 @@ export function upgrade(rows: Rows, from: number) {
   for (let version = from; version < VERSION; version++) rows = STEPS[version](rows)
   return rows
 }
+
+// what of the old rows goes into the newest database, merged with what's there (it may have come from another
+// device that moved first): a row not there yet, or edited later than the one there. so a
+// device slow to move can't bring back old values over newer edits
+export const changed = (row: Row) => String(row.updatedAt ?? row.createdAt ?? '') // (updatedAt: empty till a first change)
+export function newest(rows: Rows, here: Map<unknown, string>): Rows {
+  const later = (row: Row) => {
+    const there = here.get(row.id)
+    return there === undefined || changed(row) > there
+  }
+  return { agenda: rows.agenda.filter(later), folder: rows.folder.filter(later), reminder: rows.reminder.filter(later) }
+}
