@@ -38,9 +38,9 @@
     return { night, hours, minutes: left % 60 }
   })
 
-  // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done again; the first one of the day not done
-  // glows. send comes first, apart (the line doesn't reach it); a long press on any opens which to show (sleep
-  // always shows)
+  // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done
+  // again; the first one of the day not done glows. send comes first, apart (the line doesn't reach it); a long
+  // press on any opens which to show (any, but at least one stays)
   const steps = $state([
     { label: 'send', icon: Send, color: 'var(--blue)', done: false, on: true },
     { label: 'breakfast', icon: Salad, color: 'var(--orange)', done: false, on: true },
@@ -58,6 +58,7 @@
   const shown = $derived(steps.filter((step) => step.on))
   const next = $derived(shown.find((step) => step.label !== 'send' && !step.done))
   const sendShown = $derived(steps[0].on)
+  const joined = $derived(shown.length - (sendShown ? 1 : 0) > 1) // the line: only between two steps or more
   let choosing = $state(false)
 </script>
 
@@ -70,7 +71,7 @@
   </div>
   {#if line}<hr />{/if}
   {#if chips}
-    <div class="row" style:--n={shown.length} style:--from={sendShown ? 1 : 0}>
+    <div class="row" class:joined style:--n={shown.length} style:--from={sendShown ? 1 : 0}>
       {#each shown as step (step.label)}
         <button
           type="button"
@@ -98,13 +99,14 @@
     </div>
     <Popup open={choosing} onclose={() => (choosing = false)}>
       <ul class="choose">
-        {#each steps.filter((step) => step.label !== 'sleep') as step (step.label)}
+        {#each steps as step (step.label)}
           <li>
             <button
               type="button"
               class="pick"
               style:--step={step.color}
               aria-pressed={step.on}
+              disabled={step.on && shown.length === 1}
               onclick={() => (step.on = !step.on)}
             >
               <step.icon size={18} strokeWidth={1.75} aria-hidden="true" />{step.label}
@@ -171,14 +173,14 @@
 
   /* the day's path: a line, its 6 steps on it */
   /* send, then (apart) the day's steps on their line */
-  /* all five circles evenly spaced; the line runs only under the day's steps (from the second circle's middle) */
+  /* the circles evenly spaced, with the same space at both ends; the line runs only under the day's steps */
   .row {
     --circle: 1.7rem;
     position: relative;
     display: flex;
-    justify-content: space-between;
+    justify-content: space-evenly; /* the same space between the circles, and at both ends */
     align-items: center;
-    width: 96%;
+    width: 100%;
     height: 2.5rem; /* as tall as the chips it replaces, so the bar keeps its height */
     margin: var(--space-2) 0 0;
   }
@@ -206,6 +208,11 @@
     font: inherit;
   }
 
+  /* the last one on can't go */
+  .pick:disabled {
+    opacity: 0.6;
+  }
+
   .pick[aria-pressed='true'] {
     background: color-mix(in srgb, var(--step) 18%, transparent);
     color: var(--text);
@@ -221,12 +228,13 @@
     flex: none;
   }
 
-  .row::before {
+  .row.joined::before {
     content: '';
     position: absolute;
     top: 50%;
-    left: calc(var(--circle) * (var(--from) + 0.5) + var(--from) * (100% - var(--n) * var(--circle)) / (var(--n) - 1));
-    right: calc(var(--circle) / 2);
+    --gap: calc((100% - var(--n) * var(--circle)) / (var(--n) + 1));
+    left: calc(var(--gap) * (var(--from) + 1) + var(--circle) * (var(--from) + 0.5));
+    right: calc(var(--gap) + var(--circle) / 2);
     border-top: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); /* the steps' line: a visible grey */
   }
 
