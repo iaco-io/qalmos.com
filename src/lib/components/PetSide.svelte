@@ -292,6 +292,7 @@
 
   /* the time left, in percent of a whole day, in the sleep step, its % smaller */
   .count {
+    translate: 0 -1px;
     font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
