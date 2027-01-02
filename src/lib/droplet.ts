@@ -33,7 +33,7 @@ export function droplet(element: Element) {
     width: `${box.width}px`,
     height: `${box.height}px`,
     borderRadius: getComputedStyle(element).borderRadius,
-    outline: `2px solid ${color || 'var(--accent)'}`, // the chip's own color, otherwise mint
+    outline: `2px solid ${style.getPropertyValue('--droplet').trim() || color || 'var(--accent)'}`, // its own color, otherwise mint
     pointerEvents: 'none',
     zIndex: '20'
   })

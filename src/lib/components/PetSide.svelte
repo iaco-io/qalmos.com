@@ -245,6 +245,7 @@
 
   /* not done yet: a hairline and icon in its colour; done: filled with it */
   .step {
+    --droplet: var(--step); /* the ring, in the circle's color */
     position: relative;
     display: grid;
     place-items: center;
