@@ -39,7 +39,7 @@
   })
 
   // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done
-  // again; the first one of the day not done glows. send comes first, apart (the line doesn't reach it); a long
+  // again. send comes first, always filled (a tap only ripples), apart (the line doesn't reach it); a long
   // press on any opens which to show (any, but at least one stays)
   const steps = $state([
     { label: 'send', icon: Send, color: 'var(--blue)', done: false, on: true },
@@ -56,7 +56,6 @@
     { label: 'sleep', icon: Sleep, color: 'var(--purple)', done: false, on: true }
   ])
   const shown = $derived(steps.filter((step) => step.on))
-  const next = $derived(shown.find((step) => step.label !== 'send' && !step.done))
   const sendShown = $derived(steps[0].on)
   const joined = $derived(shown.length - (sendShown ? 1 : 0) > 1) // the line: only between two steps or more
   let choosing = $state(false)
@@ -76,15 +75,14 @@
         <button
           type="button"
           class="step"
-          class:done={step.done}
-          class:next={step === next}
+          class:done={step.done || step.label === 'send'}
           class:stack={step.label === 'sleep'}
-          aria-pressed={step.done}
+          aria-pressed={step.label === 'send' ? undefined : step.done}
           aria-label={step.label}
           style:--step={step.color}
           {@attach hold(() => (choosing = true))}
           onclick={(event) => {
-            step.done = !step.done
+            if (step.label !== 'send') step.done = !step.done // (send: always filled, a tap only ripples)
             droplet(event.currentTarget)
           }}
         >
@@ -243,7 +241,7 @@
     border-top: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); /* the steps' line: a visible grey */
   }
 
-  /* not done yet: a hairline and icon in its colour; done: filled with it; next: a soft glow too */
+  /* not done yet: a hairline and icon in its colour; done: filled with it */
   .step {
     position: relative;
     display: grid;
@@ -262,12 +260,6 @@
   .step.done {
     box-shadow: none;
     background: color-mix(in srgb, var(--step) 30%, var(--bg));
-  }
-
-  .step.next {
-    box-shadow:
-      inset 0 0 0 0.5px var(--step),
-      0 0 0 3px color-mix(in srgb, var(--step) 16%, transparent);
   }
 
   /* while pressed, it lights up in its colour, as the care page's buttons do */
