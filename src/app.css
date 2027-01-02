@@ -178,10 +178,11 @@ h3 {
   margin: 0;
 }
 
-/* form controls don't inherit the font's settings by themselves */
+/* form controls don't inherit the font by themselves: the app's, always */
 button,
 input,
 textarea {
+  font-family: inherit;
   font-feature-settings: inherit;
   font-variation-settings: inherit;
 }

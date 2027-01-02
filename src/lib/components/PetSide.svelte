@@ -251,6 +251,7 @@
     border-radius: 50%;
     background: var(--bg);
     color: var(--step);
+    font: inherit; /* the app's font (a button takes the system's, whose 0 has a line in it) */
   }
 
   .step.done {
