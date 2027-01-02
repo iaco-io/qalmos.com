@@ -51,7 +51,7 @@
     entry: Entry
     opened: string | null // the entry whose buttons are shown (one at a time)
     trash?: boolean // in the trash: the first button takes it out
-    withDay?: boolean // its day shows above its time (the overdue entries)
+    withDay?: boolean // its day shows above its time (the overdue entries, the future)
     onask: (what: Question) => void
   } = $props()
 

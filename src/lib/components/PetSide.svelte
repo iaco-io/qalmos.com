@@ -35,8 +35,9 @@
     const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
     const night = minutes >= NIGHT || minutes < SUNRISE
     const left = Math.ceil(((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60))
-    const hours = Math.floor(left / 60)
-    return { night, hours, minutes: left % 60 }
+    // how much of the day (or night) is left, in percent (at most 99, two digits)
+    const length = night ? SUNRISE + 24 * 60 - NIGHT : NIGHT - SUNRISE
+    return { night, percent: Math.min(99, Math.ceil((left / length) * 100)) }
   })
 
   // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done
@@ -95,7 +96,7 @@
                 strokeWidth={2.5}
                 aria-hidden="true"
               />{/if}
-            <span class="count">{pad(countdown.hours, 2)}<span class="tick">:</span>{pad(countdown.minutes, 2)}</span>
+            <span class="count">{countdown.percent}<small>%</small></span>
           {:else}
             <step.icon size={15} strokeWidth={1.75} aria-hidden="true" />
           {/if}
@@ -282,32 +283,24 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.05rem;
-    padding-bottom: 3px; /* the icon and time a little up */
+    gap: 0.1rem;
+    padding-bottom: 1px; /* the pair a hair up, optically centred */
   }
 
   .step.stack :global(svg) {
     translate: 0 -1.5px; /* the icon a little higher, apart from the time */
   }
 
-  /* the time till night, in the sleep step: small, its colon blinking */
+  /* what's left of the day (or night), in the sleep step, its % smaller */
   .count {
-    translate: 0 -1px;
-    font-size: 0.56rem;
+    font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     line-height: 1;
     text-box: trim-both cap alphabetic; /* the digits' own height, centred like the icon */
   }
 
-  .tick {
-    font-feature-settings: 'case'; /* at the digits' middle, as inter does for a colon between digits (its own span breaks that) */
-    animation: tick 2s steps(1) infinite;
-  }
-
-  @keyframes tick {
-    50% {
-      opacity: 0;
-    }
+  .count small {
+    font-size: 0.6em;
   }
 </style>

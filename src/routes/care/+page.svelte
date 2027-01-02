@@ -132,7 +132,10 @@
     const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
     const night = minutes >= NIGHT || minutes < SUNRISE
     const left = Math.ceil((((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60)) % (24 * 60))
-    return { night, time: clock(left), label: night ? 'till sunrise' : 'till night' }
+    // and how much of the day (or night) that is, in percent (at most 99, two digits)
+    const length = night ? SUNRISE + 24 * 60 - NIGHT : NIGHT - SUNRISE
+    const percent = Math.min(99, Math.ceil((left / length) * 100))
+    return { night, percent, time: clock(left), label: night ? 'till sunrise' : 'till night' }
   })
 
   // a tap ripples the button, or the circle in it (a ring, a round button, a checkbox) so the rest stays still
@@ -141,12 +144,12 @@
 </script>
 
 <div class="care">
-  <!-- how long till the night (or, at night, till sunrise), over the middle of the arc -->
-  <p class="until" aria-label="{countdown.label} {countdown.time}">
+  <!-- how much is left till the night (or, at night, till sunrise), over the middle of the arc: PP% (HH:MM) -->
+  <p class="until" aria-label="{countdown.percent}% {countdown.label} {countdown.time}">
     <span class="count">
       <span class="sign" aria-hidden="true">
         {#if countdown.night}<Sleep size={14} strokeWidth={1.7} />{:else}+{/if}
-      </span>{countdown.time.slice(0, 2)}<span class="tick"> : </span>{countdown.time.slice(3)}
+      </span>{countdown.percent}% ({countdown.time.slice(0, 2)}<span class="tick">:</span>{countdown.time.slice(3)})
     </span>
   </p>
   <div class="head">

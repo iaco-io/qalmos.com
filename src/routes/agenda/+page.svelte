@@ -149,7 +149,7 @@
       {entry}
       bind:opened
       trash={view.list === 'trash'}
-      withDay={showOverdue}
+      withDay={showOverdue || view.list === 'future'}
       onask={(what) => (asking = { what, entry })}
     />
   {:else}
