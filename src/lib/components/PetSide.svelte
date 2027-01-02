@@ -1,6 +1,6 @@
 <script lang="ts">
   // the pet, on the day's number, over a line and sleep, nutrition and exercise (the agenda's, and care's)
-  import { Apple, Salad, Send, Soup } from '@lucide/svelte'
+  import { Apple, Plus, Salad, Send, Soup } from '@lucide/svelte'
   import Muscle from '#lib/icons/Muscle.svelte'
   import Sleep from '#lib/icons/Sleep.svelte'
   import Pet from './Pet.svelte'
@@ -89,7 +89,12 @@
           }}
         >
           {#if step.label === 'sleep'}
-            <step.icon size={9} strokeWidth={2} aria-hidden="true" />
+            <!-- as over care's arc: zzz at night (till sunrise), + in the day (till night) -->
+            {#if countdown.night}<step.icon size={9} strokeWidth={2} aria-hidden="true" />{:else}<Plus
+                size={9}
+                strokeWidth={2.5}
+                aria-hidden="true"
+              />{/if}
             <span class="count">{pad(countdown.hours, 2)}<span class="tick">:</span>{pad(countdown.minutes, 2)}</span>
           {:else}
             <step.icon size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -283,10 +288,11 @@
     flex-direction: column;
     justify-content: center;
     gap: 0.05rem;
+    padding-bottom: 3px; /* the icon and time a little up */
   }
 
   .step.stack :global(svg) {
-    translate: 0 -1.5px; /* the zzz a little higher, apart from the time */
+    translate: 0 -1.5px; /* the icon a little higher, apart from the time */
   }
 
   /* the time till night, in the sleep step: small, its colon blinking */
