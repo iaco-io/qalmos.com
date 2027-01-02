@@ -132,9 +132,8 @@
     const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
     const night = minutes >= NIGHT || minutes < SUNRISE
     const left = Math.ceil((((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60)) % (24 * 60))
-    // and how much of the day (or night) that is, in percent (at most 99, two digits)
-    const length = night ? SUNRISE + 24 * 60 - NIGHT : NIGHT - SUNRISE
-    const percent = Math.min(99, Math.ceil((left / length) * 100))
+    // and in percent of a whole day (24 h = 100%)
+    const percent = Math.ceil((left / (24 * 60)) * 100)
     return { night, percent, time: clock(left), label: night ? 'till sunrise' : 'till night' }
   })
 

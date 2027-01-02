@@ -35,9 +35,8 @@
     const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
     const night = minutes >= NIGHT || minutes < SUNRISE
     const left = Math.ceil(((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60))
-    // how much of the day (or night) is left, in percent (at most 99, two digits)
-    const length = night ? SUNRISE + 24 * 60 - NIGHT : NIGHT - SUNRISE
-    return { night, percent: Math.min(99, Math.ceil((left / length) * 100)) }
+    // the time left, in percent of a whole day (24 h = 100%)
+    return { night, percent: Math.ceil((left / (24 * 60)) * 100) }
   })
 
   // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done
@@ -291,7 +290,7 @@
     translate: 0 -1.5px; /* the icon a little higher, apart from the time */
   }
 
-  /* what's left of the day (or night), in the sleep step, its % smaller */
+  /* the time left, in percent of a whole day, in the sleep step, its % smaller */
   .count {
     font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
