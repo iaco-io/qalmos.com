@@ -148,7 +148,9 @@
     <span class="count">
       <span class="sign" aria-hidden="true">
         {#if countdown.night}<Sleep size={14} strokeWidth={1.7} />{:else}+{/if}
-      </span>{countdown.percent}% ({countdown.time.slice(0, 2)}<span class="tick">:</span>{countdown.time.slice(3)})
+      </span>{countdown.percent}<small>%</small> ({countdown.time.slice(0, 2)}<span class="tick">
+        :
+      </span>{countdown.time.slice(3)})
     </span>
   </p>
   <div class="head">
@@ -705,6 +707,11 @@
     display: block;
     margin: 0.27em 0.2em 0 0;
     color: var(--purple);
+  }
+
+  /* its % smaller than the digits */
+  .until small {
+    font-size: 0.7em;
   }
 
   /* its colon blinks, a second on, a second off */
