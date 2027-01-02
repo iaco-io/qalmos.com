@@ -141,19 +141,19 @@
   <div class="about" bind:clientHeight={above} onclick={splash} role="presentation">
     <section class="banner">
       <div class="photo" aria-hidden="true">{USER.initial}</div>
-      <!-- first line: the name, settings and pro; below: the other buttons -->
+      <!-- first line: the name, settings at the far right; below: the other buttons, pro at the far right -->
       <div class="line">
         <h1>{USER.name}</h1>
-        <button type="button" class="icon" aria-label="settings" onclick={() => (settings.open = true)}>
+        <button type="button" class="icon settings" aria-label="settings" onclick={() => (settings.open = true)}>
           <SlidersHorizontal size={22} strokeWidth={1.5} />
         </button>
-        <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>
       </div>
       <div class="line">
         <button type="button" class="icon" aria-label="not synced yet">
           <CloudOff size={22} strokeWidth={1.5} />
         </button>
         <button type="button" class="icon" aria-label="share"><QrCode size={22} strokeWidth={1.5} /></button>
+        <button type="button" class="pro"><Star size={16} strokeWidth={2} fill="currentColor" />PRO</button>
       </div>
     </section>
 
@@ -327,6 +327,11 @@
     min-width: 0;
   }
 
+  /* settings at the far right, its round glow ending with pro and the tiles */
+  .settings {
+    margin-left: auto;
+  }
+
   /* the buttons below the name line up with its start */
   .line:last-child {
     margin-left: -0.6rem;
@@ -389,7 +394,7 @@
     display: flex;
     align-items: center;
     gap: 0.2rem;
-    margin-left: var(--space-1);
+    margin-left: auto; /* at the far right */
     padding: 0.45rem 0.8rem;
     border: none;
     border-radius: 999px;
@@ -437,7 +442,7 @@
     display: flex;
     align-items: center;
     gap: 0.2rem;
-    margin: 0 -0.5rem 0 auto; /* its words end with the tiles; its glow goes past them */
+    margin-left: auto; /* its glow ends with the tiles */
     padding: 0.2rem 0.5rem;
     border: none;
     border-radius: 999px;
