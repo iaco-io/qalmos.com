@@ -144,7 +144,7 @@
       <!-- first line: the name, settings at the far right; below: the other buttons, pro at the far right -->
       <div class="line">
         <h1>{USER.name}</h1>
-        <button type="button" class="icon settings" aria-label="settings" onclick={() => (settings.open = true)}>
+        <button type="button" class="icon open-settings" aria-label="settings" onclick={() => (settings.open = true)}>
           <SlidersHorizontal size={22} strokeWidth={1.5} />
         </button>
       </div>
@@ -328,7 +328,7 @@
   }
 
   /* settings at the far right, its round glow ending with pro and the tiles */
-  .settings {
+  .open-settings {
     margin-left: auto;
   }
 
