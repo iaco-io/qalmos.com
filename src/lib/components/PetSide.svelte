@@ -1,16 +1,16 @@
 <script lang="ts">
   // the pet, on the day's number, over a line and sleep, nutrition and exercise (the agenda's, and care's)
-  import { Carrot, ClockArrowRight, Minus, TriangleAlert } from '@lucide/svelte'
+  import { Apple, Salad, Send, Soup } from '@lucide/svelte'
   import Muscle from '#lib/icons/Muscle.svelte'
   import Sleep from '#lib/icons/Sleep.svelte'
   import Pet from './Pet.svelte'
-  import Nutrition from './Nutrition.svelte'
   import { droplet } from '#lib/droplet.ts'
+  import { hold } from '#lib/hold.ts'
+  import Popup from './Popup.svelte'
   import { day } from '#lib/ui.svelte.ts'
   import { dayOfYear, pad } from '#lib/dates.ts'
-  import { EXERCISE, NUTRIENTS, SLEEP } from '#lib/placeholders.ts'
 
-  // the day's number behind the pet, its line, and the chips under it: on the agenda (care has none of them);
+  // the day's number behind the pet, its line, and the day's steps under it: on the agenda (care has none of them);
   // snow falling on the pet, on care
   let {
     chips = true,
@@ -22,17 +22,43 @@
   // day of the year of the selected day, always 3 digits: 001 … 366
   const ordinal = $derived(pad(dayOfYear(day.selected), 3))
 
-  // sleep, nutrition and exercise (made up for now): a share of the day, or an icon for the rest
-  const ICONS = { warning: TriangleAlert, none: Minus, soon: ClockArrowRight }
-  const sleep = typeof SLEEP === 'number' ? SLEEP : ICONS[SLEEP]
-  const exercise = typeof EXERCISE === 'number' ? EXERCISE : ICONS[EXERCISE]
-  const nutrients = NUTRIENTS
+  // as over care's arc: in the day, the time till night (21:30); in the night, till sunrise (06:30)
+  const SUNRISE = 6 * 60 + 30
+  const NIGHT = 21 * 60 + 30
+  let clockNow = $state(new Date())
+  $effect(() => {
+    const timer = setInterval(() => (clockNow = new Date()), 10_000)
+    return () => clearInterval(timer)
+  })
+  const countdown = $derived.by(() => {
+    const minutes = clockNow.getHours() * 60 + clockNow.getMinutes() + clockNow.getSeconds() / 60
+    const night = minutes >= NIGHT || minutes < SUNRISE
+    const left = Math.ceil(((night ? SUNRISE : NIGHT) - minutes + 24 * 60) % (24 * 60))
+    const hours = Math.floor(left / 60)
+    return { night, hours, minutes: left % 60 }
+  })
 
-  const actions = [
-    { label: 'sleep', icon: Sleep, color: 'var(--purple)', value: sleep, unit: '%' },
-    { label: 'nutrition', icon: Carrot, color: 'var(--orange)', value: 'pies' as const },
-    { label: 'exercise', icon: Muscle, color: 'var(--green)', value: exercise, unit: '%' }
-  ]
+  // the day's steps (not kept yet: a new start begins with none done): a tap marks one done, or not done again; the first one of the day not done
+  // glows. send comes first, apart (the line doesn't reach it); a long press on any opens which to show (sleep
+  // always shows)
+  const steps = $state([
+    { label: 'send', icon: Send, color: 'var(--blue)', done: false, on: true },
+    { label: 'breakfast', icon: Salad, color: 'var(--orange)', done: false, on: true },
+    { label: 'exercise', icon: Muscle, color: 'var(--green)', done: false, on: true },
+    { label: 'meal', icon: Soup, color: 'color-mix(in srgb, var(--orange) 70%, var(--red))', done: false, on: true },
+    {
+      label: 'fruit',
+      icon: Apple,
+      color: 'color-mix(in srgb, var(--orange) 75%, var(--yellow))',
+      done: false,
+      on: false
+    },
+    { label: 'sleep', icon: Sleep, color: 'var(--purple)', done: false, on: true }
+  ])
+  const shown = $derived(steps.filter((step) => step.on))
+  const next = $derived(shown.find((step) => step.label !== 'send' && !step.done))
+  const sendShown = $derived(steps[0].on)
+  let choosing = $state(false)
 </script>
 
 <div class="pet-side">
@@ -44,34 +70,49 @@
   </div>
   {#if line}<hr />{/if}
   {#if chips}
-    <div class="actions">
-      {#each actions as action (action.label)}
+    <div class="row" style:--n={shown.length} style:--from={sendShown ? 1 : 0}>
+      {#each shown as step (step.label)}
         <button
           type="button"
-          class="chip"
-          style:--chip-color={action.color}
-          aria-label={action.label}
-          onclick={(event) => droplet(event.currentTarget)}
+          class="step"
+          class:done={step.done}
+          class:next={step === next}
+          class:stack={step.label === 'sleep'}
+          aria-pressed={step.done}
+          aria-label={step.label}
+          style:--step={step.color}
+          {@attach hold(() => (choosing = true))}
+          onclick={(event) => {
+            step.done = !step.done
+            droplet(event.currentTarget)
+          }}
         >
-          <action.icon size={20} strokeWidth={1.5} color={action.color} aria-hidden="true" />
-          {#if action.value === 'pies'}
-            <Nutrition levels={nutrients} />
-          {:else if typeof action.value === 'number'}
-            <span class="value">
-              {action.value}{#if action.unit}<small class="unit">{action.unit}</small>{/if}
-            </span>
+          {#if step.label === 'sleep'}
+            <step.icon size={9} strokeWidth={2} aria-hidden="true" />
+            <span class="count">{pad(countdown.hours, 2)}<span class="tick">:</span>{pad(countdown.minutes, 2)}</span>
           {:else}
-            <!-- a state shown as an icon; only the warning is red -->
-            <action.value
-              class={action.value === TriangleAlert ? 'state warning' : 'state'}
-              size={16}
-              strokeWidth={2}
-              aria-hidden="true"
-            />
+            <step.icon size={15} strokeWidth={1.75} aria-hidden="true" />
           {/if}
         </button>
       {/each}
     </div>
+    <Popup open={choosing} onclose={() => (choosing = false)}>
+      <ul class="choose">
+        {#each steps.filter((step) => step.label !== 'sleep') as step (step.label)}
+          <li>
+            <button
+              type="button"
+              class="pick"
+              style:--step={step.color}
+              aria-pressed={step.on}
+              onclick={() => (step.on = !step.on)}
+            >
+              <step.icon size={18} strokeWidth={1.75} aria-hidden="true" />{step.label}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </Popup>
   {/if}
 </div>
 
@@ -128,50 +169,133 @@
     border-top: 1px solid var(--border);
   }
 
-  .actions {
+  /* the day's path: a line, its 6 steps on it */
+  /* send, then (apart) the day's steps on their line */
+  /* all five circles evenly spaced; the line runs only under the day's steps (from the second circle's middle) */
+  .row {
+    --circle: 1.7rem;
+    position: relative;
     display: flex;
-    width: 100%;
-    margin-top: var(--space-2);
-    flex-wrap: wrap;
-    justify-content: center;
+    justify-content: space-between;
+    align-items: center;
+    width: 96%;
+    height: 2.5rem; /* as tall as the chips it replaces, so the bar keeps its height */
+    margin: var(--space-2) 0 0;
+  }
+
+  /* which steps show: each lit in its colour when on */
+  .choose {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .value {
-    text-box: trim-both cap alphabetic;
-  }
-
-  .unit {
-    font-size: 0.7em;
-  }
-
-  .chip :global(.state) {
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 999px;
+    background: none;
     color: var(--text-muted);
+    font: inherit;
   }
 
-  .chip :global(.warning) {
-    color: var(--red);
+  .pick[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--step) 18%, transparent);
+    color: var(--text);
   }
 
-  .chip {
-    flex: 1;
-    background: color-mix(in srgb, var(--glass) 25%, transparent); /* same as the weekbar pills */
-    gap: 0.2rem;
-    height: 2.5rem;
-    padding: 0 0.25rem;
-    font-size: 0.85rem;
+  .pick[aria-pressed='true'] :global(svg) {
+    color: var(--step);
+  }
+
+  /* (icons as blocks: inline, they sat on a text baseline, a little high in their circles) */
+  .step :global(svg) {
+    display: block;
+    flex: none;
+  }
+
+  .row::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--circle) * (var(--from) + 0.5) + var(--from) * (100% - var(--n) * var(--circle)) / (var(--n) - 1));
+    right: calc(var(--circle) / 2);
+    border-top: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); /* the steps' line: a visible grey */
+  }
+
+  /* not done yet: a hairline and icon in its colour; done: filled with it; next: a soft glow too */
+  .step {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--circle);
+    height: var(--circle);
+    padding: 0;
+    border: none;
+    box-shadow: inset 0 0 0 0.5px var(--step); /* a hairline (a border rounds up to a whole pixel) */
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--step);
+  }
+
+  .step.done {
+    box-shadow: none;
+    background: color-mix(in srgb, var(--step) 30%, var(--bg));
+  }
+
+  .step.next {
+    box-shadow:
+      inset 0 0 0 0.5px var(--step),
+      0 0 0 3px color-mix(in srgb, var(--step) 16%, transparent);
+  }
+
+  /* while pressed, it lights up in its colour, as the care page's buttons do */
+  .step:active {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--step) 18%, transparent),
+      color-mix(in srgb, var(--step) 18%, transparent)
+    );
+  }
+
+  .count {
+    color: var(--text);
+  }
+
+  /* sleep: a circle like the others, its zzz small over the time till night */
+  .step.stack {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.05rem;
+  }
+
+  .step.stack :global(svg) {
+    translate: 0 -1.5px; /* the zzz a little higher, apart from the time */
+  }
+
+  /* the time till night, in the sleep step: small, its colon blinking */
+  .count {
+    font-size: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     line-height: 1;
+    text-box: trim-both cap alphabetic; /* the digits' own height, centred like the icon */
   }
 
-  /* with a mouse, a chip lights up in its own colour */
-  @media (hover: hover) and (pointer: fine) {
-    .chip:hover {
-      background: color-mix(in srgb, var(--chip-color) 20%, transparent);
+  .tick {
+    animation: tick 2s steps(1) infinite;
+  }
+
+  @keyframes tick {
+    50% {
+      opacity: 0;
     }
-  }
-
-  /* while pressed, buttons light up too (on touch as well) */
-  .chip:active {
-    background: color-mix(in srgb, var(--chip-color) 20%, transparent);
   }
 </style>

@@ -2,18 +2,6 @@
 // (buttons that do nothing yet are marked in their components: the editor's text-style and "more" buttons,
 // chronos' new-timer button, and its chip and the editor's timer, both at 00:00)
 
-const random = (below: number) => Math.floor(Math.random() * below)
-const pick = <T>(items: T[]) => items[random(items.length)]
-
-// sleep, as a share of the day: 29–38% (7–9 hours) is healthy; or a warning, half of the time
-export const SLEEP: number | 'warning' = Math.random() < 0.5 ? 'warning' : 29 + random(10)
-
-// exercise: none, coming up, done (as a share of the day, 1–9%), or a warning
-export const EXERCISE: 'none' | 'soon' | number | 'warning' = pick(['none', 'soon', 1 + random(9), 'warning'])
-
-// nutrition: fiber, carbs, protein and fat, each 0 (none yet), 1 (low), 2 (fair) or 3 (good)
-export const NUTRIENTS = Array.from({ length: 4 }, () => random(4))
-
 // chronos' timers: a name, and the time it ran today
 export const TIMERS = [
   { name: '💪 gym', minutes: 64 },
