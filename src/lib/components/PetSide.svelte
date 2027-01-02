@@ -292,7 +292,8 @@
 
   /* the time till night, in the sleep step: small, its colon blinking */
   .count {
-    font-size: 0.5rem;
+    translate: 0 -1px;
+    font-size: 0.56rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     line-height: 1;
@@ -300,6 +301,7 @@
   }
 
   .tick {
+    font-feature-settings: 'case'; /* at the digits' middle, as inter does for a colon between digits (its own span breaks that) */
     animation: tick 2s steps(1) infinite;
   }
 
