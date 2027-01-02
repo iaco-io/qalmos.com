@@ -7,6 +7,7 @@
   import { droplet } from '#lib/droplet.ts'
   import { hold } from '#lib/hold.ts'
   import Popup from './Popup.svelte'
+  import { sharing } from './ShareScreen.svelte'
   import { day } from '#lib/ui.svelte.ts'
   import { dayOfYear, pad } from '#lib/dates.ts'
 
@@ -82,7 +83,8 @@
           style:--step={step.color}
           {@attach hold(() => (choosing = true))}
           onclick={(event) => {
-            if (step.label !== 'send') step.done = !step.done // (send: always filled, a tap only ripples)
+            if (step.label === 'send') sharing.open = true
+            else step.done = !step.done
             droplet(event.currentTarget)
           }}
         >
