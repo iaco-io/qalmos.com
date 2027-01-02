@@ -36,7 +36,10 @@
   const forDay = dayEntries(() => shown)
   // a list (inbox, a folder…), or its neighbour while the lists slide
   const nextList = listOrder()
-  const forList = listEntries(() => (view.list ? nextList(view.list, shift) : 'inbox'))
+  const forList = listEntries(
+    () => (view.list ? nextList(view.list, shift) : 'inbox'),
+    () => day.today
+  )
   // open entries left on earlier days: a button on today shows them in its place
   const overdue = overdueEntries(() => day.today)
   const showOverdue = $derived(!view.list && view.overdue && sameDay(shown, day.today))
@@ -62,7 +65,10 @@
   // (a folder keeps its own, in the database; a day, or the inbox, trash or archive, one each on this device)
   const taskFolders = folders()
   const folder = $derived(taskFolders.rows.find((one) => one.id === view.list))
-  const sort: Sort = $derived(folder ? (folder.sort ?? 'custom') : view.list ? sorts.list : sorts.day)
+  // (the future: always by day and time)
+  const sort: Sort = $derived(
+    folder ? (folder.sort ?? 'custom') : view.list === 'future' ? 'time' : view.list ? sorts.list : sorts.day
+  )
   const pickSort = (picked: Sort) =>
     folder ? sortFolder(folder.id as FolderId, picked) : sortBy(view.list ? 'list' : 'day', picked)
   const sorted = $derived(view.list ? sortList(forList.rows, sort) : sortDay(forDay.rows, sort))
@@ -74,6 +80,7 @@
         shift === 0 &&
         !searching &&
         !showOverdue &&
+        view.list !== 'future' &&
         view.list !== 'trash' &&
         view.list !== 'archive' &&
         sort !== 'title',
@@ -159,8 +166,8 @@
       {/if}
     </li>
   {/each}
-  <!-- how it's sorted (a day, or a list: not a search, nor the overdue ones) -->
-  {#if !searching && !showOverdue && entries.length > 1}
+  <!-- how it's sorted (a day, or a list: not a search, the overdue ones, nor the future, always by date) -->
+  {#if !searching && !showOverdue && view.list !== 'future' && entries.length > 1}
     <li class="sort-row"><SortButton {sort} onpick={pickSort} /></li>
   {/if}
   {#if more}

@@ -17,7 +17,7 @@ import {
 } from '@evolu/common'
 import type { AppOwnerEvolu } from '@evolu/common'
 import { createEvoluDeps, createRun } from '@evolu/web'
-import { ordinal, sol3 } from './dates.ts'
+import { addDays, ordinal, sol3 } from './dates.ts'
 import { DAY, listOf, pattern, startAt, startOn } from './entries.ts'
 export { dayOf, listOf, timeOf } from './entries.ts'
 
@@ -182,6 +182,16 @@ const overdueQuery = (today: number) =>
       .orderBy('creationSol3', 'desc')
   )
 
+// open entries on days after today (from any folder), the soonest first
+const futureQuery = (tomorrow: number) =>
+  query((db) =>
+    active(db)
+      .where('status', '=', 'open')
+      .where('start', '>=', NonNegativeInt.orThrow(tomorrow * DAY))
+      .orderBy('start')
+      .orderBy('creationSol3')
+  )
+
 // one entry with its description, for its own screen
 const entryQuery = (id: AgendaId) =>
   query((db) =>
@@ -318,9 +328,12 @@ if (browser) {
   evolu.then(async (db) => {
     const update = () => {
       const next: Record<string, number> = {}
+      const future = ordinal(addDays(new Date(), 1)) * DAY
       for (const entry of db.getQueryRows(openQuery)) {
         const list = listOf(entry)
         if (list) next[list] = (next[list] ?? 0) + 1
+        if (list !== 'trash' && list !== 'archive' && entry.start !== null && entry.start >= future)
+          next.future = (next.future ?? 0) + 1
       }
       counts = next
     }
@@ -375,7 +388,7 @@ function live<R>(observed: () => Parameters<Awaited<typeof evolu>['loadQuery']>[
 }
 
 // what a list in the main area can show
-export type List = 'inbox' | 'trash' | 'archive' | FolderId
+export type List = 'inbox' | 'future' | 'trash' | 'archive' | FolderId
 
 export const focusEntries = () => live<Entry>(() => focusQuery)
 
@@ -386,10 +399,11 @@ export const searchEntries = (asked: () => { text: string; limit: number; notes?
     const current = asked()
     return current ? searchQuery(current.text, current.limit, current.notes ?? false) : null
   })
-export const listEntries = (list: () => List) =>
+export const listEntries = (list: () => List, today: () => Date) =>
   live<Entry>(() => {
     const current = list()
     if (current === 'inbox') return inboxQuery
+    if (current === 'future') return futureQuery(ordinal(addDays(today(), 1)))
     if (current === 'trash') return trashQuery
     if (current === 'archive') return archiveQuery
     return folderQuery(current)
@@ -407,7 +421,7 @@ export const entryDetails = (id: () => AgendaId) =>
 // the lists in the folder bar's order, for sliding from one to the next (around the ends)
 export function listOrder() {
   const all = folders()
-  const lists = $derived<List[]>(['inbox', ...all.rows.map((folder) => folder.id), 'archive', 'trash'])
+  const lists = $derived<List[]>(['inbox', ...all.rows.map((folder) => folder.id), 'future', 'archive', 'trash'])
   return (list: List, delta: number) => {
     const index = Math.max(lists.indexOf(list), 0)
     return lists[(index + delta + lists.length * 2) % lists.length]
@@ -425,9 +439,10 @@ export async function add(title: string, on?: Date, time = 0, list?: List) {
   if (!valid.ok) return false
   const db = await evolu
   // on a day: at that time (entries at the same time stay in the order they were added)
-  const start = on ? startAt(on, time) : null
+  // (in the future: tomorrow, so it shows there)
+  const start = on ? startAt(on, time) : list === 'future' ? startAt(addDays(new Date(), 1)) : null
   // in a list: the folder, the archive or the trash shown (the inbox needs nothing)
-  const folder = list && list !== 'inbox' && list !== 'archive' && list !== 'trash' ? list : null
+  const folder = list && list !== 'inbox' && list !== 'future' && list !== 'archive' && list !== 'trash' ? list : null
   const archivedSol3 = list === 'archive' ? now() : null
   const { id } = db.insert('agenda', {
     creationSol3: now(),

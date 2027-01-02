@@ -55,6 +55,19 @@ test('a swipe to the left shows its buttons, and one moves it to tomorrow', asyn
   await expect(row(page, 'buy oat milk')).toHaveCount(0)
 })
 
+test('the future shows what is on later days, and takes new entries for tomorrow', async ({ page }) => {
+  await add(page, 'buy oat milk')
+  await add(page, 'water the plants')
+  await swipe(page, 'buy oat milk', -160)
+  await row(page, 'buy oat milk').getByRole('button', { name: 'move to tomorrow' }).click()
+  await page.locator('.field input').blur()
+  await page.locator('.inbox').click()
+  await page.getByRole('tab', { name: 'future' }).click()
+  await expect(row(page, 'buy oat milk')).toBeVisible()
+  await expect(row(page, 'water the plants')).toHaveCount(0)
+  await add(page, 'call grandma')
+})
+
 test('a new folder, and an entry moved into it from its editor', async ({ page }) => {
   await page.locator('.inbox').click()
   await page.getByRole('button', { name: 'new folder' }).click()

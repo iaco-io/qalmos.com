@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Archive, FolderPlus, Inbox, Trash2 } from '@lucide/svelte'
+  import { Archive, CalendarChevronsRight, FolderPlus, Inbox, Trash2 } from '@lucide/svelte'
   import FolderPopup from './FolderPopup.svelte'
   import { count, folders, reorderFolders, type List } from '#lib/data.svelte.ts'
   import { Reorder, lifting } from '#lib/reorder.svelte.ts'
@@ -10,8 +10,8 @@
   import { Glide } from '#lib/glide.svelte.ts'
   import GlideIndicator from './GlideIndicator.svelte'
 
-  // in place of the week while a list is shown: inbox | the task folders | archive, trash (as icons)
-  // (with no folders yet: inbox, archive, trash | a new folder)
+  // in place of the week while a list is shown: inbox | the task folders | future, archive, trash (as icons)
+  // (with no folders yet: inbox, future, archive, trash | a new folder)
   const all = folders()
 
   // the selected tab scrolls into view (a new folder lands at the end)
@@ -32,6 +32,7 @@
   const deep = (color: string) => `color-mix(in srgb, ${color} var(--ink), black)`
   const COLORS = $derived<Record<string, string>>({
     inbox: deep('var(--blue)'),
+    future: deep('var(--green)'),
     archive: deep('var(--purple)'),
     trash: deep('var(--red)'),
     ...Object.fromEntries(
@@ -106,17 +107,19 @@
   <GlideIndicator {glide} />
   {@render tab('inbox', 'inbox', Inbox, 'var(--blue)')}
   {#if all.rows.length}
-    <!-- inbox | the folders, then a new one | archive, trash -->
+    <!-- inbox | the folders, then a new one | future, archive, trash -->
     <span class="divider" aria-hidden="true"></span>
     {#each moving.rows as folder (folder.id)}
       {@render tab(folder.id, folder.name ?? '', undefined, paint(folder.color), true)}
     {/each}
     {@render create()}
     <span class="divider" aria-hidden="true"></span>
+    {@render tab('future', 'future', CalendarChevronsRight, 'var(--green)')}
     {@render tab('archive', 'archive', Archive, 'var(--purple)')}
     {@render tab('trash', 'trash', Trash2, 'var(--red)')}
   {:else}
-    <!-- no folders yet: inbox, archive, trash | a new folder -->
+    <!-- no folders yet: inbox, future, archive, trash | a new folder -->
+    {@render tab('future', 'future', CalendarChevronsRight, 'var(--green)')}
     {@render tab('archive', 'archive', Archive, 'var(--purple)')}
     {@render tab('trash', 'trash', Trash2, 'var(--red)')}
     <span class="divider" aria-hidden="true"></span>
